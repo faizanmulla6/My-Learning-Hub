@@ -1,0 +1,295 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  CalendarCheck,
+  CheckCircle2,
+  Circle,
+  Loader2,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { api } from '../api';
+import type { Lecture, StudyPlan } from '../types';
+
+interface Props {
+  lectures: Lecture[];
+  onOpenLecture: (id: number) => void;
+}
+
+export function StudyPlanView({ lectures, onOpenLecture }: Props) {
+  const [plans, setPlans] = useState<StudyPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState('');
+
+  const [course, setCourse] = useState('All Courses');
+  const [title, setTitle] = useState('');
+  const [dailyMinutes, setDailyMinutes] = useState(45);
+  const [deadline, setDeadline] = useState('');
+
+  const courseOptions = useMemo(
+    () => Array.from(new Set(lectures.map((l) => l.course || 'Uncategorized'))).sort(),
+    [lectures]
+  );
+
+  const loadPlans = async () => {
+    setLoading(true);
+    try {
+      setPlans(await api.listStudyPlans());
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPlans();
+  }, []);
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGenerating(true);
+    setError('');
+    try {
+      const created = await api.generateStudyPlan({
+        title: title.trim() || `${course} Study Plan`,
+        course,
+        daily_minutes: dailyMinutes,
+        deadline,
+      });
+      setPlans((prev) => [created, ...prev]);
+      setTitle('');
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleToggle = async (planId: number, dayIdx: number, taskIdx: number) => {
+    try {
+      const res = await api.toggleStudyPlanTask(planId, dayIdx, taskIdx);
+      setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, days: res.days } : p)));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleDelete = async (planId: number) => {
+    if (!window.confirm('Delete this study plan?')) return;
+    try {
+      await api.deleteStudyPlan(planId);
+      setPlans((prev) => prev.filter((p) => p.id !== planId));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">AI Study Plans</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Generate a personalized day-by-day study schedule from your courses, daily time target, and deadline.
+        </p>
+      </div>
+
+      {/* Generator Form */}
+      <form
+        onSubmit={handleGenerate}
+        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Course</label>
+            <select
+              value={course}
+              onChange={(e) => setCourse(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+            >
+              <option value="All Courses">All Courses</option>
+              {courseOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Plan Title (optional)</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Ramadan Revision Plan"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Daily Minutes</label>
+            <input
+              type="number"
+              min={15}
+              max={360}
+              value={dailyMinutes}
+              onChange={(e) => setDailyMinutes(Number(e.target.value) || 45)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Target Date (optional)</label>
+            <input
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] text-slate-500">
+            Uses your active AI provider (configured in Settings → AI Providers).
+          </p>
+          <button
+            type="submit"
+            disabled={generating}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          >
+            {generating ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            {generating ? 'Generating Plan...' : 'Generate Study Plan'}
+          </button>
+        </div>
+      </form>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+          Loading study plans...
+        </div>
+      ) : plans.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center space-y-2">
+          <CalendarCheck className="mx-auto h-9 w-9 text-slate-400" />
+          <p className="text-sm font-semibold text-slate-700">No study plans yet</p>
+          <p className="text-xs text-slate-500">
+            Pick a course above and click <strong>Generate Study Plan</strong> to create a structured daily checklist.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {plans.map((plan) => {
+            const totalTasks = plan.days.reduce((a, d) => a + (d.tasks?.length || 0), 0);
+            const doneTasks = plan.days.reduce(
+              (a, d) => a + (d.tasks?.filter((t) => t.done).length || 0),
+              0
+            );
+            const pct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+            return (
+              <div
+                key={plan.id}
+                className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">{plan.title}</h2>
+                    <p className="text-xs text-slate-500">
+                      {plan.course} • {plan.daily_minutes} min/day
+                      {plan.deadline ? ` • Target: ${plan.deadline}` : ''} • {doneTasks}/{totalTasks} tasks ({pct}%)
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleDelete(plan.id)}
+                    className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {plan.days.map((day, dIdx) => (
+                    <div
+                      key={dIdx}
+                      className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2"
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-blue-700">
+                          {day.label || `Day ${day.day || dIdx + 1}`}
+                        </div>
+                        {day.focus && (
+                          <div className="text-[11px] text-slate-500">{day.focus}</div>
+                        )}
+                      </div>
+                      <div className="space-y-1.5">
+                        {(day.tasks || []).map((task, tIdx) => (
+                          <div
+                            key={tIdx}
+                            className="flex items-start gap-2 rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-xs"
+                          >
+                            <button
+                              onClick={() => handleToggle(plan.id, dIdx, tIdx)}
+                              className="mt-0.5 shrink-0 text-emerald-600"
+                            >
+                              {task.done ? (
+                                <CheckCircle2 className="h-4 w-4" />
+                              ) : (
+                                <Circle className="h-4 w-4 text-slate-300" />
+                              )}
+                            </button>
+                            <div className="flex-1 min-w-0">
+                              <span
+                                className={
+                                  task.done
+                                    ? 'line-through text-slate-400'
+                                    : 'text-slate-800 font-medium'
+                                }
+                              >
+                                {task.title}
+                              </span>
+                              <div className="mt-0.5 flex items-center gap-2 text-[10px] text-slate-500">
+                                <span>{task.minutes || 30} min</span>
+                                {task.type && (
+                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 uppercase font-semibold">
+                                    {task.type}
+                                  </span>
+                                )}
+                                {task.lecture_id && (
+                                  <button
+                                    onClick={() => onOpenLecture(task.lecture_id!)}
+                                    className="font-semibold text-blue-600 hover:underline"
+                                  >
+                                    Open Lecture →
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
