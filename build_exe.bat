@@ -56,8 +56,8 @@ if defined ISCC (
     echo SUCCESS: Installer created in installer\output\MyLearningHub-Setup.exe
 ) else (
     echo NOTE: Inno Setup 6 not found. To build the full Windows Setup Installer
-    echo       (Desktop shortcut, Control Panel entry, Uninstaller, Safe Updates), run:
-    echo       winget install JRSoftware.InnoSetup
+    echo       with Desktop shortcut, Control Panel entry, Uninstaller and Safe Updates:
+    echo         winget install JRSoftware.InnoSetup
     echo       Then re-run build_exe.bat
 )
 
