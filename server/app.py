@@ -3,8 +3,11 @@ import hashlib
 import hmac
 import io
 import json
+import shutil
+import importlib.util
 import os
 import re
+import requests
 import urllib.parse
 import secrets
 import uuid
@@ -20,6 +23,9 @@ from ai_service import (
     CONCISE_NOTES_SYSTEM_PROMPT,
     DEFAULT_LANG_RULES,
     EXPERT_NOTE_SYSTEM_PROMPT,
+    LEGACY_CONCISE_NOTES_SYSTEM_PROMPT,
+    LEGACY_EXPERT_NOTE_SYSTEM_PROMPT,
+    LEGACY_DEFAULT_LANG_RULES,
     analyze_transcript_intelligence,
     answer_lecture_question,
     generate_concise_notes,
@@ -34,6 +40,10 @@ from ai_service import (
     transcribe_with_gemini,
     transcribe_with_whisper,
 )
+from academic import append_lessons, create_blueprint
+from backup import bp as backup_bp
+from matn_sync import bp as matn_sync_bp
+from linked_context import build_linked_context
 from verify_service import cross_check_notes
 from db import BASE_DIR, UPLOADS_DIR, get_connection, init_db, utc_now
 from youtube_service import (
@@ -71,7 +81,18 @@ def _load_dotenv_files() -> None:
 _load_dotenv_files()
 
 app = Flask(__name__, static_folder=FRONTEND_DIST, static_url_path="")
-CORS(app)
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+CORS(app, origins=[r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$"])
+
+
+@app.before_request
+def _block_other_websites():
+    """Stop web pages from other sites reading or changing this app's data."""
+    allowed = _LOCAL_HOSTS | {urllib.parse.urlsplit(os.environ.get("APP_BASE_URL", "")).hostname}
+    origin = request.headers.get("Origin")
+    host = urllib.parse.urlsplit("//" + request.host).hostname
+    if host not in allowed or (origin and urllib.parse.urlsplit(origin).hostname not in allowed):
+        return jsonify({"error": "Request from another site was blocked."}), 403
 init_db()
 
 
@@ -123,17 +144,34 @@ def get_settings_dict(conn) -> Dict[str, Any]:
         env_hf = os.environ.get("HUGGINGFACE_API_KEY", "").strip()
         if env_hf:
             providers["huggingface"]["api_key"] = env_hf
+    # Show first-run setup only to a fresh install: no saved flag, no key, no lectures.
+    out["setup_completed"] = (
+        out.get("setup_completed") == "1"
+        or any(
+            (cfg.get("api_key") or "").strip()
+            for name, cfg in providers.items()
+            if name != "ollama"
+        )
+        or conn.execute("SELECT COUNT(*) FROM lectures").fetchone()[0] > 0
+    )
     out.setdefault("obsidian_vault_path", "")
     out.setdefault("mcp_server_url", "https://api.qaf.ai/v1")
     out.setdefault("mcp_api_key", "")
-    out.setdefault("detailed_prompt_template", EXPERT_NOTE_SYSTEM_PROMPT)
-    out.setdefault("concise_prompt_template", CONCISE_NOTES_SYSTEM_PROMPT)
+    # A saved copy of an old default is not a customisation: use the new default.
+    for key, new, old in (
+        ("detailed_prompt_template", EXPERT_NOTE_SYSTEM_PROMPT, LEGACY_EXPERT_NOTE_SYSTEM_PROMPT),
+        ("concise_prompt_template", CONCISE_NOTES_SYSTEM_PROMPT, LEGACY_CONCISE_NOTES_SYSTEM_PROMPT),
+    ):
+        saved = (out.get(key) or "").replace("\r\n", "\n").strip()
+        if not saved or saved == old.strip():
+            out[key] = new
     out["default_detailed_prompt"] = EXPERT_NOTE_SYSTEM_PROMPT
     out["default_concise_prompt"] = CONCISE_NOTES_SYSTEM_PROMPT
     merged_lang_rules = dict(DEFAULT_LANG_RULES)
     if isinstance(out.get("lang_rules"), dict):
         for lk, lv in out["lang_rules"].items():
-            if lv:
+            saved = (lv or "").replace("\r\n", "\n").strip()
+            if saved and saved != LEGACY_DEFAULT_LANG_RULES.get(lk, "").strip():
                 merged_lang_rules[lk] = lv
     out["lang_rules"] = merged_lang_rules
     out["default_lang_rules"] = DEFAULT_LANG_RULES
@@ -345,6 +383,7 @@ def import_video():
                 ("transcript_error", str(exc), utc_now(), lecture_id),
             )
 
+        append_lessons(conn, course, [lecture_id])
         conn.commit()
         lecture = conn.execute(
             "SELECT * FROM lectures WHERE id = ?", (lecture_id,)
@@ -490,6 +529,7 @@ def import_playlist():
             ).fetchone()
             imported.append(row_to_dict(lec_row))
 
+        append_lessons(conn, course, [item["id"] for item in imported])
         conn.commit()
 
         # Extract transcripts in background so large playlists import as a Course immediately
@@ -631,6 +671,7 @@ def import_local_audio():
             ).fetchone()
             imported.append(row_to_dict(row))
 
+        append_lessons(conn, course, [item["id"] for item in imported])
         conn.commit()
         return jsonify(
             {
@@ -837,6 +878,59 @@ def delete_lecture(lecture_id: int):
         conn.close()
 
 
+@app.route("/api/course-resources", methods=["GET"])
+def list_course_resources():
+    course = (request.args.get("course") or "").strip()
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT * FROM course_resources r WHERE r.course = ? AND (
+                (r.kind = 'book' AND EXISTS (SELECT 1 FROM books b WHERE b.id = r.ref_id)) OR
+                (r.kind = 'matn' AND EXISTS (SELECT 1 FROM hifz_matns m WHERE m.id = r.ref_id))
+            ) ORDER BY r.id
+            """,
+            (course,),
+        ).fetchall()
+        return jsonify({"resources": [row_to_dict(r) for r in rows]})
+    finally:
+        conn.close()
+
+
+@app.route("/api/course-resources", methods=["POST"])
+def add_course_resource():
+    data = request.get_json(silent=True) or {}
+    course = (data.get("course") or "").strip()
+    kind = data.get("kind")
+    ref_id = data.get("ref_id")
+    if not course or kind not in ("book", "matn") or not isinstance(ref_id, int):
+        return jsonify({"error": "course, kind (book or matn) and ref_id are required."}), 400
+    table = "books" if kind == "book" else "hifz_matns"
+    conn = get_connection()
+    try:
+        if not conn.execute(f"SELECT 1 FROM {table} WHERE id = ?", (ref_id,)).fetchone():
+            return jsonify({"error": "That book or matn no longer exists."}), 404
+        conn.execute(
+            "INSERT OR IGNORE INTO course_resources (course, kind, ref_id, created_at) VALUES (?, ?, ?, ?)",
+            (course, kind, ref_id, utc_now()),
+        )
+        conn.commit()
+        return jsonify({"ok": True})
+    finally:
+        conn.close()
+
+
+@app.route("/api/course-resources/<int:resource_id>", methods=["DELETE"])
+def delete_course_resource(resource_id: int):
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM course_resources WHERE id = ?", (resource_id,))
+        conn.commit()
+        return jsonify({"ok": True})
+    finally:
+        conn.close()
+
+
 @app.route("/api/courses/rename", methods=["PATCH"])
 def rename_course():
     data = request.get_json(silent=True) or {}
@@ -857,6 +951,13 @@ def rename_course():
                 "UPDATE lectures SET course = ?, updated_at = ? WHERE course = ?",
                 (new_course, utc_now(), old_course),
             )
+        # Keep linked Mutoon and Books with the renamed course.
+        conn.execute(
+            "UPDATE OR IGNORE course_resources SET course = ? WHERE course = ?",
+            (new_course, old_course),
+        )
+        if new_course != old_course:
+            conn.execute("DELETE FROM course_resources WHERE course = ?", (old_course,))
         conn.commit()
         return jsonify({"updated": cur.rowcount, "course": new_course})
     finally:
@@ -871,7 +972,12 @@ def delete_course():
         return jsonify({"error": "Course name is required."}), 400
     conn = get_connection()
     try:
+        conn.execute(
+            "DELETE FROM lecture_resources WHERE lecture_id IN (SELECT id FROM lectures WHERE course = ?)",
+            (course,),
+        )
         cur = conn.execute("DELETE FROM lectures WHERE course = ?", (course,))
+        conn.execute("DELETE FROM course_resources WHERE course = ?", (course,))
         conn.commit()
         return jsonify({"deleted": cur.rowcount, "course": course})
     finally:
@@ -1669,6 +1775,21 @@ def generate_notes_route(lecture_id: int):
     use_structured_formatter = bool(data.get("use_structured_formatter", True))
     custom_instructions = (data.get("custom_instructions") or "").strip()
     conn = get_connection()
+    linked_text = ""
+    if data.get("use_linked_resources", True):
+        link_conn = get_connection()
+        try:
+            row = link_conn.execute("SELECT course FROM lectures WHERE id = ?", (lecture_id,)).fetchone()
+            words = " ".join(
+                r["text"] for r in link_conn.execute(
+                    "SELECT text FROM transcript_segments WHERE lecture_id = ?", (lecture_id,)
+                ).fetchall()
+            )
+            if row:
+                linked_text = build_linked_context(link_conn, lecture_id, row["course"], words)
+        finally:
+            link_conn.close()
+
     try:
         lec = conn.execute(
             "SELECT * FROM lectures WHERE id = ?", (lecture_id,)
@@ -1781,6 +1902,7 @@ def generate_notes_route(lecture_id: int):
             if use_structured_formatter:
                 try:
                     structured_obj, notes_md, short_summary = generate_structured_study_notes(
+                        linked_context=linked_text,
                         lecture_title=lec["title"],
                         segments=[row_to_dict(s) for s in segments],
                         output_language=output_language,
@@ -1790,11 +1912,21 @@ def generate_notes_route(lecture_id: int):
                         reference_context=ref_ctx,
                         custom_instructions=custom_instructions,
                         verified_islamic_context=verified_islamic_ctx,
+                        custom_system_prompt=(
+                            settings["detailed_prompt_template"]
+                            if use_predefined_prompt
+                            and settings["detailed_prompt_template"].replace("\r\n", "\n").strip()
+                            != EXPERT_NOTE_SYSTEM_PROMPT.strip()
+                            else ""
+                        ),
+                        custom_lang_rules=settings.get("lang_rules", {}),
                     )
                     structured_json_str = json.dumps(structured_obj, ensure_ascii=False)
-                except Exception:
+                except Exception as structured_exc:
                     # Graceful fallback to standard Markdown generator if provider fails JSON mode
+                    app.logger.warning("Structured notes failed: %s", structured_exc)
                     notes_md, short_summary = generate_study_notes(
+                        linked_context=linked_text,
                         lecture_title=lec["title"],
                         segments=[row_to_dict(s) for s in segments],
                         output_language=output_language,
@@ -1809,8 +1941,13 @@ def generate_notes_route(lecture_id: int):
                         custom_lang_rules=settings.get("lang_rules", {}),
                     )
                     structured_json_str = ""
+                    notes_md = (
+                        "> **Note:** The structured format could not be generated, "
+                        "so these notes are in plain Markdown.\n\n" + notes_md
+                    )
             else:
                 notes_md, short_summary = generate_study_notes(
+                    linked_context=linked_text,
                     lecture_title=lec["title"],
                     segments=[row_to_dict(s) for s in segments],
                     output_language=output_language,
@@ -1873,6 +2010,21 @@ def generate_notes_route(lecture_id: int):
 def generate_concise_notes_route(lecture_id: int):
     data = request.get_json(silent=True) or {}
     conn = get_connection()
+    linked_text = ""
+    if data.get("use_linked_resources", True):
+        link_conn = get_connection()
+        try:
+            row = link_conn.execute("SELECT course FROM lectures WHERE id = ?", (lecture_id,)).fetchone()
+            words = " ".join(
+                r["text"] for r in link_conn.execute(
+                    "SELECT text FROM transcript_segments WHERE lecture_id = ?", (lecture_id,)
+                ).fetchall()
+            )
+            if row:
+                linked_text = build_linked_context(link_conn, lecture_id, row["course"], words)
+        finally:
+            link_conn.close()
+
     try:
         lec = conn.execute(
             "SELECT * FROM lectures WHERE id = ?", (lecture_id,)
@@ -1901,6 +2053,7 @@ def generate_concise_notes_route(lecture_id: int):
         provider_key, provider_cfg = get_active_provider_config(conn)
         settings = get_settings_dict(conn)
         concise_md = generate_concise_notes(
+            linked_context=linked_text,
             lecture_title=lec["title"],
             segments=[row_to_dict(s) for s in segments],
             output_language=output_language,
@@ -1908,6 +2061,7 @@ def generate_concise_notes_route(lecture_id: int):
             provider_cfg=provider_cfg,
             detailed_notes=detailed_md,
             custom_system_prompt=settings.get("concise_prompt_template", ""),
+            custom_lang_rules=settings.get("lang_rules", {}),
         )
         now = utc_now()
         conn.execute(
@@ -2959,6 +3113,11 @@ def update_settings():
                     "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                     (key, str(data[key])),
                 )
+        if "setup_completed" in data:
+            conn.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES ('setup_completed', ?)",
+                ("1" if data["setup_completed"] else "0",),
+            )
         if "providers" in data:
             conn.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES ('providers', ?)",
@@ -2988,6 +3147,21 @@ def update_settings():
         return jsonify(get_settings_dict(conn))
     finally:
         conn.close()
+
+
+@app.route("/api/setup/status", methods=["GET"])
+def setup_status():
+    checks = [
+        ("ffmpeg (needed for audio transcription and Whisper)", shutil.which("ffmpeg") is not None,
+         "Optional. Install ffmpeg and add it to PATH."),
+        ("PDF text extraction (pypdf)", importlib.util.find_spec("pypdf") is not None,
+         "Run start.bat again to install it."),
+        ("YouTube audio download (yt-dlp)", importlib.util.find_spec("yt_dlp") is not None,
+         "Run start.bat again to install it."),
+        ("Offline transcription (Whisper)", importlib.util.find_spec("whisper") is not None,
+         "Optional. Install with: pip install openai-whisper"),
+    ]
+    return jsonify({"checks": [{"label": l, "ok": ok, "help": h} for l, ok, h in checks]})
 
 
 @app.route("/api/settings/test-provider", methods=["POST"])
@@ -3886,6 +4060,8 @@ def scan_folder_import():
                 conn.execute("UPDATE lectures SET url = ? WHERE id = ?", (stream_url, lid))
                 conn.execute("INSERT INTO notes (lecture_id, updated_at) VALUES (?, ?)", (lid, now))
                 imported.append({"id": lid, "title": title, "course": course_name, "url": stream_url})
+        for name in {item["course"] for item in imported}:
+            append_lessons(conn, name, [x["id"] for x in imported if x["course"] == name])
         conn.commit()
         return jsonify({"imported_count": len(imported), "skipped_count": skipped, "imported": imported}), 201
     finally:
@@ -4156,6 +4332,76 @@ def review_hifz_passage_route(passage_id: int):
         conn.close()
 
 
+@app.route("/api/hifz/import-matn", methods=["POST"])
+def import_structured_matn_route():
+    """Import a trilingual Matn JSON ({ matn_id, title: {ar,en,ur}, sections: [{ heading, text: {ar,en,ur}, dalil }] })."""
+    data = request.get_json(silent=True) or {}
+    title_obj = data.get("title")
+    sections = data.get("sections") or []
+    if not isinstance(title_obj, dict) or not isinstance(sections, list) or not sections:
+        return jsonify({"error": "Invalid Matn JSON: requires title object and sections array."}), 400
+    title_en = str(title_obj.get("en") or title_obj.get("ar") or data.get("matn_id") or "Matn").strip()
+    title_ar = str(title_obj.get("ar") or "").strip()
+    category = str(data.get("category") or "Aqeedah").strip().capitalize()
+    conn = get_connection()
+    try:
+        existing = conn.execute(
+            "SELECT id FROM hifz_matns WHERE LOWER(title_en) = LOWER(?) OR (title_ar != '' AND title_ar = ?)",
+            (title_en, title_ar),
+        ).fetchone()
+        if existing:
+            matn_id = int(existing["id"])
+        else:
+            matn_id = int(
+                conn.execute(
+                    "INSERT INTO hifz_matns (title_en, title_ar, category, created_at) VALUES (?, ?, ?, ?)",
+                    (title_en, title_ar, category, utc_now()),
+                ).lastrowid
+            )
+        added = 0
+        for i, sec in enumerate(sections, 1):
+            if not isinstance(sec, dict):
+                continue
+            head = sec.get("heading") if isinstance(sec.get("heading"), dict) else (sec.get("chapter_title") if isinstance(sec.get("chapter_title"), dict) else {})
+            txt = sec.get("text") if isinstance(sec.get("text"), dict) else {}
+            ar_txt = str(txt.get("ar") or "").strip()
+            if not ar_txt:
+                continue
+            p_title = str(head.get("en") or head.get("ar") or f"Section {i}").strip()
+            en_txt = str(txt.get("en") or "").strip()
+            ur_txt = str(txt.get("ur") or "").strip()
+            dalil_str = json.dumps(sec.get("dalil") or sec.get("references") or [], ensure_ascii=False)
+            order_idx = int(sec.get("order") or i)
+            dup = conn.execute(
+                "SELECT id FROM hifz_passages WHERE matn_id = ? AND title = ?",
+                (matn_id, p_title),
+            ).fetchone()
+            if dup:
+                conn.execute(
+                    """
+                    UPDATE hifz_passages
+                    SET order_index=?, arabic_text=?, translation_en=?, translation_ur=?, dalil_json=?
+                    WHERE id=?
+                    """,
+                    (order_idx, ar_txt, en_txt, ur_txt, dalil_str, dup["id"]),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO hifz_passages (matn_id, order_index, title, arabic_text, translation_en, translation_ur, dalil_json, stage)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+                    """,
+                    (matn_id, order_idx, p_title, ar_txt, en_txt, ur_txt, dalil_str),
+                )
+                added += 1
+        conn.commit()
+        return jsonify({"ok": True, "matn_id": matn_id, "added_count": added}), 201
+    finally:
+        conn.close()
+
+
+
+
 @app.route("/api/hifz/matns/<int:matn_id>/bulk-passages", methods=["POST"])
 def bulk_add_hifz_passages_route(matn_id: int):
     data = request.get_json(silent=True) or {}
@@ -4405,6 +4651,240 @@ def archive_import_pdf_route():
         return jsonify({"error": str(exc)}), 500
 
 
+# =====================================================================
+# On-Demand Offline Shamela4 Book Importer (AuthenticIlm/Shamela4_Full_DB)
+# =====================================================================
+_SHAMELA4_REPO = "AuthenticIlm/Shamela4_Full_DB"
+_SHAMELA4_DIR = os.path.join(UPLOADS_DIR, "shamela4")
+_SHAMELA4_CATS_CACHE: list = []
+_SHAMELA4_BOOKS_CACHE: dict = {}
+
+
+def _strip_shamela_html(text: str) -> str:
+    txt = re.sub(r"<[^>]+>", "", str(text or ""))
+    return txt.replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+@app.route("/api/sources/shamela4/categories", methods=["GET"])
+def shamela4_categories_route():
+    global _SHAMELA4_CATS_CACHE
+    if _SHAMELA4_CATS_CACHE:
+        return jsonify({"categories": _SHAMELA4_CATS_CACHE})
+    try:
+        r = requests.get(
+            f"https://huggingface.co/api/datasets/{_SHAMELA4_REPO}/tree/main",
+            timeout=20,
+        )
+        r.raise_for_status()
+        cats = []
+        for it in r.json():
+            if it.get("type") == "directory":
+                path = str(it.get("path") or "")
+                if re.match(r"^\d+__", path):
+                    label = path.split("__", 1)[1].replace("-", " ")
+                    cats.append({"folder": path, "label": label})
+        _SHAMELA4_CATS_CACHE = cats
+        return jsonify({"categories": cats})
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 502
+
+
+@app.route("/api/sources/shamela4/books", methods=["GET"])
+def shamela4_books_route():
+    folder = (request.args.get("category") or "").strip()
+    q = (request.args.get("q") or "").strip().lower()
+    if not folder:
+        return jsonify({"error": "category folder is required."}), 400
+    try:
+        if folder not in _SHAMELA4_BOOKS_CACHE:
+            enc = urllib.parse.quote(folder)
+            r = requests.get(
+                f"https://huggingface.co/api/datasets/{_SHAMELA4_REPO}/tree/main/{enc}",
+                timeout=25,
+            )
+            r.raise_for_status()
+            books = []
+            for it in r.json():
+                if it.get("type") != "directory":
+                    continue
+                path = str(it.get("path") or "")
+                name = path.split("/", 1)[-1]
+                bid_str, _, slug = name.partition("__")
+                title = slug.replace("-", " ").strip() or name
+                books.append(
+                    {
+                        "book_id": int(bid_str) if bid_str.isdigit() else bid_str,
+                        "path": path,
+                        "title": title,
+                        "category": folder.split("__", 1)[-1].replace("-", " "),
+                    }
+                )
+            _SHAMELA4_BOOKS_CACHE[folder] = books
+        all_books = _SHAMELA4_BOOKS_CACHE[folder]
+        filtered = [b for b in all_books if not q or q in b["title"].lower() or q in str(b["book_id"])]
+        return jsonify({"books": filtered[:80], "total": len(filtered)})
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 502
+
+
+@app.route("/api/sources/shamela4/download", methods=["POST"])
+def shamela4_download_route():
+    data = request.get_json(silent=True) or {}
+    path = str(data.get("path") or "").strip()
+    if not path or ".." in path:
+        return jsonify({"error": "Valid book path is required."}), 400
+    try:
+        enc = "/".join(urllib.parse.quote(p) for p in path.split("/"))
+        base = f"https://huggingface.co/datasets/{_SHAMELA4_REPO}/resolve/main/{enc}"
+        meta = requests.get(f"{base}/book_metadata.json", timeout=20).json()
+        book_id = str(meta.get("book_id") or path.split("/")[-1].split("__")[0])
+
+        toc_items = []
+        toc_res = requests.get(f"{base}/toc.jsonl", timeout=30)
+        if toc_res.ok:
+            for ln in toc_res.text.splitlines():
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    obj = json.loads(ln)
+                    toc_items.append({"page_id": obj.get("page_id"), "title": obj.get("title_text") or ""})
+                except Exception:
+                    continue
+
+        pages = []
+        pages_res = requests.get(f"{base}/pages.jsonl", timeout=60)
+        pages_res.raise_for_status()
+        for ln in pages_res.text.splitlines():
+            ln = ln.strip()
+            if not ln:
+                continue
+            try:
+                obj = json.loads(ln)
+                pages.append(
+                    {
+                        "page_id": obj.get("page_id"),
+                        "page_num": obj.get("page_num") or len(pages) + 1,
+                        "part": obj.get("part"),
+                        "body": _strip_shamela_html(obj.get("body") or ""),
+                    }
+                )
+            except Exception:
+                continue
+
+        os.makedirs(_SHAMELA4_DIR, exist_ok=True)
+        record = {
+            "book_id": book_id,
+            "title_ar": meta.get("title_ar") or path.split("/")[-1],
+            "author_ar": meta.get("main_author_name_ar") or "",
+            "category_ar": meta.get("category_name_ar") or "",
+            "page_count": len(pages),
+            "downloaded_at": utc_now(),
+            "toc": toc_items[:400],
+            "pages": pages,
+        }
+        dest = os.path.join(_SHAMELA4_DIR, f"{book_id}.json")
+        with open(dest, "w", encoding="utf-8") as f:
+            json.dump(record, f, ensure_ascii=False)
+        size_kb = round(os.path.getsize(dest) / 1024, 1)
+        return jsonify(
+            {
+                "ok": True,
+                "book": {
+                    "book_id": book_id,
+                    "title_ar": record["title_ar"],
+                    "author_ar": record["author_ar"],
+                    "category_ar": record["category_ar"],
+                    "page_count": len(pages),
+                    "size_kb": size_kb,
+                },
+            }
+        ), 201
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 502
+
+
+@app.route("/api/sources/shamela4/offline", methods=["GET"])
+def shamela4_list_offline_route():
+    os.makedirs(_SHAMELA4_DIR, exist_ok=True)
+    items = []
+    for fn in sorted(os.listdir(_SHAMELA4_DIR)):
+        if not fn.endswith(".json"):
+            continue
+        full = os.path.join(_SHAMELA4_DIR, fn)
+        try:
+            with open(full, encoding="utf-8") as f:
+                data = json.load(f)
+            items.append(
+                {
+                    "book_id": str(data.get("book_id") or fn[:-5]),
+                    "title_ar": data.get("title_ar") or fn[:-5],
+                    "author_ar": data.get("author_ar") or "",
+                    "category_ar": data.get("category_ar") or "",
+                    "page_count": int(data.get("page_count") or len(data.get("pages") or [])),
+                    "size_kb": round(os.path.getsize(full) / 1024, 1),
+                }
+            )
+        except Exception:
+            continue
+    return jsonify({"books": items})
+
+
+@app.route("/api/sources/shamela4/offline/<book_id>", methods=["GET"])
+def shamela4_read_offline_route(book_id: str):
+    safe_id = re.sub(r"[^a-zA-Z0-9_-]", "", book_id)
+    full = os.path.join(_SHAMELA4_DIR, f"{safe_id}.json")
+    if not os.path.isfile(full):
+        return jsonify({"error": "Offline book not found."}), 404
+    with open(full, encoding="utf-8") as f:
+        data = json.load(f)
+    pages = data.get("pages") or []
+    q = (request.args.get("q") or "").strip()
+    page_id_param = request.args.get("page_id")
+    idx = int(request.args.get("page") or 0)
+    if page_id_param:
+        for i, p in enumerate(pages):
+            if str(p.get("page_id")) == str(page_id_param):
+                idx = i
+                break
+    idx = max(0, min(len(pages) - 1, idx)) if pages else 0
+    hits = []
+    if q:
+        for i, p in enumerate(pages):
+            body = p.get("body") or ""
+            pos = body.find(q)
+            if pos >= 0:
+                start = max(0, pos - 40)
+                end = min(len(body), pos + len(q) + 80)
+                hits.append({"index": i, "page_num": p.get("page_num"), "snippet": body[start:end]})
+                if len(hits) >= 25:
+                    break
+    return jsonify(
+        {
+            "book_id": data.get("book_id"),
+            "title_ar": data.get("title_ar"),
+            "author_ar": data.get("author_ar"),
+            "category_ar": data.get("category_ar"),
+            "total_pages": len(pages),
+            "page_index": idx,
+            "page": pages[idx] if pages else None,
+            "toc": data.get("toc") or [],
+            "hits": hits,
+        }
+    )
+
+
+@app.route("/api/sources/shamela4/offline/<book_id>", methods=["DELETE"])
+def shamela4_delete_offline_route(book_id: str):
+    safe_id = re.sub(r"[^a-zA-Z0-9_-]", "", book_id)
+    full = os.path.join(_SHAMELA4_DIR, f"{safe_id}.json")
+    if os.path.isfile(full):
+        os.remove(full)
+    return jsonify({"ok": True})
+
+
+
+
 @app.route("/api/export", methods=["GET"])
 def export_library_backup_route():
     conn = get_connection()
@@ -4436,5 +4916,20 @@ def serve_spa(path: str):
     return jsonify({"message": "My Learning Hub API is running on port 5001."})
 
 
+def app_port() -> int:
+    """APP_PORT, or a number saved in port.txt in the project folder, else 5001."""
+    value = os.environ.get("APP_PORT", "")
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "port.txt")
+    if not value and os.path.isfile(path):
+        with open(path, encoding="utf-8-sig") as handle:
+            value = handle.read()
+    return int(value.strip()) if value.strip().isdigit() else 5001
+
+
+app.register_blueprint(create_blueprint(get_settings_dict))
+app.register_blueprint(backup_bp)
+app.register_blueprint(matn_sync_bp)
+
+
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5001, debug=True)
+    app.run(host="127.0.0.1", port=app_port(), debug=True)

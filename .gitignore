@@ -20,7 +20,11 @@ frontend/node_modules/
 frontend/dist/
 npm-debug.log*
 
-# Misc archives / OS files
+# Misc archives / OS files / EXE builds
 *.zip
 .DS_Store
 Thumbs.db
+dist/
+build/
+installer/output/
+desktop/*.ico

@@ -1,0 +1,44 @@
+{
+  "book_id": "usul-al-thalatha",
+  "title": {
+    "ar": "الأصول الثلاثة وأدلتها",
+    "en": "The Three Fundamental Principles and Their Proofs",
+    "ur": "تین بنیادی اصول اور ان کے دلائل"
+  },
+  "author": {
+    "ar": "الشيخ محمد بن عبد الوهاب",
+    "en": "Shaykh Muhammad ibn Abd al-Wahhab",
+    "ur": "شیخ محمد بن عبدالوہاب"
+  },
+  "category": "Aqeedah",
+  "sections": [
+    {
+      "section_id": "intro-four-matters",
+      "order": 1,
+      "chapter_title": {
+        "ar": "المسائل الأربع",
+        "en": "The Four Matters",
+        "ur": "چار مسائل"
+      },
+      "text": {
+        "ar": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ. اعْلَمْ رَحِمَكَ اللَّهُ أَنَّهُ يَجِبُ عَلَيْنَا تَعَلُّمُ أَرْبَعِ مَسَائِلَ: الأُولَى: الْعِلْمُ؛ وَهُوَ مَعْرِفَةُ اللَّهِ، وَمَعْرِفَةُ نَبِيِّهِ، وَمَعْرِفَةُ دِينِ الإِسْلاَمِ بِالأَدِلَّةِ. الثَّانِيَةُ: الْعَمَلُ بِهِ. الثَّالِثَةُ: الدَّعْوَةُ إِلَيْهِ. الرَّابِعَةُ: الصَّبْرُ عَلَى الأَذَى فِيهِ. وَالدَّلِيلُ قَوْلُهُ تَعَالَى: ﴿وَالْعَصْرِ * إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ * إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ﴾.",
+        "en": "In the Name of Allah, the Most Gracious, the Most Merciful. Know, may Allah have mercy upon you, that it is obligatory upon us to learn four matters: First: Knowledge, which is knowing Allah, knowing His Prophet, and knowing the religion of Islam with proofs. Second: Acting upon it. Third: Calling to it. Fourth: Being patient with the harm encountered in it. The proof is the saying of Allah the Most High: 'By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience.'",
+        "ur": "شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے۔ جان لو، اللہ تم پر رحم فرمائے، کہ ہم پر چار مسائل کا سیکھنا واجب ہے: پہلا: علم؛ اور وہ اللہ کی معرفت، اس کے نبی کی معرفت، اور دینِ اسلام کی معرفت دلائل کے ساتھ حاصل کرنا ہے۔ دوسرا: اس پر عمل کرنا۔ تیسرا: اس کی طرف دعوت دینا۔ چوتھا: اس راہ میں پہنچنے والی تکلیف پر صبر کرنا۔ اس کی دلیل اللہ تعالیٰ کا یہ فرمان ہے: 'زمانے کی قسم! بے شک انسان خسارے میں ہے، سوائے ان لوگوں کے جو ایمان لائے اور نیک اعمال کیے اور آپس میں حق کی وصیت کی اور صبر کی وصیت کی۔'"
+      },
+      "references": [
+        {
+          "type": "quran",
+          "surah": 103,
+          "ayah_start": 1,
+          "ayah_end": 3
+        }
+      ],
+      "tags": [
+        "knowledge",
+        "action",
+        "dawah",
+        "patience"
+      ]
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import type { Lecture, ProgressDashboard } from '../types';
 export type AppView =
   | 'dashboard'
   | 'courses'
+  | 'converter'
   | 'books'
   | 'hifz'
   | 'sources'

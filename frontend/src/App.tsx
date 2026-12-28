@@ -21,6 +21,11 @@ import { AuthModal } from './components/AuthModal';
 import { DashboardView, type AppView } from './components/DashboardView';
 import type { AppSettings, Lecture, UserAccount } from './types';
 
+import { SetupWizard } from './components/SetupWizard';
+import { BackupPanel } from './components/BackupPanel';
+import { MatnConverter } from './components/MatnConverter';
+import { useSubjects } from './components/SubjectPicker';
+
 const StudyPlanView = lazy(() =>
   import('./components/StudyPlanView').then((m) => ({ default: m.StudyPlanView }))
 );
@@ -60,6 +65,10 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [user, setUser] = useState<UserAccount | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showSetup, setShowSetup] = useState(false);
+  const [subjectNav, setSubjectNav] = useState('All');
+  const { subjects, reload: reloadSubjects } = useSubjects();
+  useEffect(reloadSubjects, [lectures, view, reloadSubjects]);
 
   const refreshLectures = async () => {
     const list = await api.listLectures();
@@ -78,6 +87,7 @@ export function App() {
     api.getSettings().then((s) => {
       setSettings(s);
       applyFontPreferences(s.font_preferences);
+      setShowSetup(!s.setup_completed);
     });
   }, []);
 
@@ -93,9 +103,10 @@ export function App() {
 
   const navItems: Array<{ id: AppView; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'courses', label: 'Courses', icon: ListVideo },
+    { id: 'courses', label: 'Academic', icon: ListVideo },
     { id: 'books', label: 'Books Library', icon: BookMarked },
     { id: 'hifz', label: 'Hifz & Mutoon', icon: Brain },
+    { id: 'converter', label: 'PDF to Mutoon', icon: BookOpen },
     { id: 'sources', label: 'Islamic Sources', icon: Library },
     { id: 'study_plan', label: 'Study Plan', icon: CalendarCheck },
     { id: 'import', label: 'YouTube Import', icon: PlusCircle },
@@ -123,15 +134,18 @@ export function App() {
           </div>
         </button>
 
-        <nav className="flex flex-1 flex-col justify-between p-3">
+        <nav className="flex min-h-0 flex-1 flex-col justify-between gap-3 overflow-y-auto p-3">
           <div className="space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = view === item.id;
               return (
+                <div key={item.id}>
                 <button
-                  key={item.id}
-                  onClick={() => setView(item.id)}
+                  onClick={() => {
+                    if (item.id === 'courses') setSubjectNav('All');
+                    setView(item.id);
+                  }}
                   className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition ${
                     active
                       ? 'bg-blue-50 text-blue-700'
@@ -141,6 +155,22 @@ export function App() {
                   <Icon className="h-4 w-4 shrink-0" />
                   {item.label}
                 </button>
+                {item.id === 'courses' && view === 'courses' && (
+                  <div className="ml-6 mt-1 space-y-0.5 border-l border-slate-100 pl-2">
+                    {['All', ...subjects].map((name) => (
+                      <button
+                        key={name}
+                        onClick={() => setSubjectNav(name)}
+                        className={`block w-full rounded-lg px-2 py-1 text-left text-xs ${
+                          subjectNav === name ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-500 hover:bg-slate-50'
+                        }`}
+                      >
+                        {name === 'All' ? 'All subjects' : name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                </div>
               );
             })}
           </div>
@@ -199,7 +229,7 @@ export function App() {
               onClick={() => setView('courses')}
               className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium"
             >
-              Courses
+              Academic
             </button>
             <button
               onClick={() => setView('import')}
@@ -235,12 +265,16 @@ export function App() {
           >
             {view === 'courses' && (
               <CoursesView
+                key={subjectNav}
+                initialSubject={subjectNav}
                 lectures={lectures}
                 onOpenLecture={openLecture}
                 onGoImport={() => setView('import')}
                 onUpdated={refreshLectures}
               />
             )}
+
+            {view === 'converter' && <MatnConverter />}
 
             {view === 'import' && (
               <ImportModule
@@ -285,6 +319,17 @@ export function App() {
 
             {view === 'sources' && <SourcesView onGoBooks={() => setView('books')} />}
 
+            {view === 'settings' && <BackupPanel />}
+
+            {view === 'settings' && (
+              <button
+                onClick={() => setShowSetup(true)}
+                className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700"
+              >
+                Run setup guide
+              </button>
+            )}
+
             {view === 'settings' && (
               <SettingsView
                 onSaved={(s) => {
@@ -297,6 +342,17 @@ export function App() {
           </Suspense>
         </main>
       </div>
+
+      {showSetup && settings && (
+        <SetupWizard
+          settings={settings}
+          onDone={(s) => {
+            setSettings(s);
+            setShowSetup(false);
+            setView('dashboard');
+          }}
+        />
+      )}
 
       {showAuthModal && (
         <AuthModal

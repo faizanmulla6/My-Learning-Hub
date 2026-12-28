@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { CourseRoadmapView } from './CourseRoadmapView';
+import { CourseResourcesPanel } from './CourseResources';
+import { SubjectSelect } from './SubjectPicker';
 import type { Lecture } from '../types';
 
 interface Props {
@@ -24,6 +26,7 @@ interface Props {
   onOpenLecture: (id: number) => void;
   onGoImport: () => void;
   onUpdated: () => void;
+  initialSubject?: string;
 }
 
 interface CourseGroup {
@@ -35,9 +38,9 @@ interface CourseGroup {
   thumbnail: string;
 }
 
-export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated }: Props) {
+export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, initialSubject = 'All' }: Props) {
   const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
-  const [subjectFilter, setSubjectFilter] = useState<string>('All');
+  const [subjectFilter, setSubjectFilter] = useState<string>(initialSubject);
   const [courseSearch, setCourseSearch] = useState<string>('');
   const [lessonLayout, setLessonLayout] = useState<'grid' | 'list' | 'roadmap'>('grid');
   const [courseActionMsg, setCourseActionMsg] = useState<string>('');
@@ -150,9 +153,20 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated }: 
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-600">
-                {activeGroup.subject}
-              </span>
+              <div className="w-56">
+                <SubjectSelect
+                  value={activeGroup.subject}
+                  onChange={async (next) => {
+                    try {
+                      await api.renameCourse(activeGroup.course, activeGroup.course, next);
+                      setSubjectFilter(next);
+                      await onUpdated();
+                    } catch (err) {
+                      window.alert((err as Error).message);
+                    }
+                  }}
+                />
+              </div>
               <h1 className="text-xl font-bold text-slate-900">{activeGroup.course}</h1>
               <p className="text-xs text-slate-500">
                 {activeGroup.lectures.length} lectures • {activeGroup.notesReadyCount} AI notes ready •{' '}
@@ -209,6 +223,8 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated }: 
             </div>
           </div>
         </div>
+
+        <CourseResourcesPanel key={activeGroup.course} course={activeGroup.course} />
 
         {lessonLayout === 'roadmap' ? (
           <CourseRoadmapView lectures={activeGroup.lectures} onOpenLecture={onOpenLecture} />
@@ -305,7 +321,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated }: 
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Courses</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Academic</h1>
           <p className="mt-1 text-sm text-slate-600">
             All imported playlists and lectures organized as Courses. Click any course to view its lectures.
           </p>

@@ -40,6 +40,8 @@ import { buildPdfFontCss } from '../fontPrefs';
 import IntelligencePanel from './IntelligencePanel';
 import VerifiedEvidencePanel from './VerifiedEvidencePanel';
 import { StructuredNotesView } from './StructuredNotesView';
+import { StudyResourcePane } from './CourseResources';
+import { usePlayerControl } from './playerControl';
 import type {
   AIFeatures,
   ChatMessage,
@@ -615,6 +617,76 @@ export function LectureStudio({
   const [savedNotice, setSavedNotice] = useState(false);
   const [obsidianMsg, setObsidianMsg] = useState('');
 
+  const videoBox = useRef<HTMLDivElement>(null);
+  const { control: playerControl, connect: connectPlayer } = usePlayerControl(videoBox, (sec) => {
+    setPlayerStart(Math.floor(sec));
+    setAutoplay(true);
+    setPlayerKey((k) => k + 1);
+  });
+
+  const [useLinked, setUseLinked] = useState(() => localStorage.getItem('mlh.useLinked') !== 'no');
+
+  // Study layouts
+  const [layout, setLayout] = useState<'classic' | 'side' | 'study'>(
+    () => (localStorage.getItem('mlh.layout') as 'classic' | 'side' | 'study') || 'classic'
+  );
+  const [leftPct, setLeftPct] = useState(() => Number(localStorage.getItem('mlh.leftPct')) || 50);
+  const [videoPct, setVideoPct] = useState(() => Number(localStorage.getItem('mlh.videoPct')) || 55);
+  const [fullScreen, setFullScreen] = useState(false);
+  const [noteStatus, setNoteStatus] = useState('');
+  const pendingNote = useRef<{ id: number; text: string } | null>(null);
+  const noteTimer = useRef<number | undefined>(undefined);
+
+  const flushNote = () => {
+    window.clearTimeout(noteTimer.current);
+    const pending = pendingNote.current;
+    if (!pending) return;
+    pendingNote.current = null;
+    api
+      .saveNotes(pending.id, { personal_markdown: pending.text })
+      .then(() => setNoteStatus('Saved'))
+      .catch(() => {
+        pendingNote.current = pendingNote.current ?? pending;
+        setNoteStatus('Not saved. Keep typing to retry.');
+      });
+  };
+
+  const editStudyNote = (text: string) => {
+    setPersonalMd(text);
+    setNoteStatus('Saving…');
+    pendingNote.current = { id: lectureId, text };
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(flushNote, 1200);
+  };
+
+  // Save anything still pending when leaving this lecture.
+  useEffect(() => flushNote, [lectureId]);
+
+  const chooseLayout = (next: 'classic' | 'side' | 'study') => {
+    flushNote();
+    setLayout(next);
+    localStorage.setItem('mlh.layout', next);
+    if (next === 'classic') setFullScreen(false);
+  };
+
+  const startDrag = (axis: 'x' | 'y') => (e: React.PointerEvent<HTMLDivElement>) => {
+    const handle = e.currentTarget;
+    const box = handle.parentElement!.getBoundingClientRect();
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const raw = axis === 'x' ? (ev.clientX - box.left) / box.width : (ev.clientY - box.top) / box.height;
+      const pct = Math.round(Math.min(75, Math.max(25, raw * 100)));
+      (axis === 'x' ? setLeftPct : setVideoPct)(pct);
+      localStorage.setItem(axis === 'x' ? 'mlh.leftPct' : 'mlh.videoPct', String(pct));
+    };
+    const stop = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('lostpointercapture', stop);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('lostpointercapture', stop);
+  };
+
   // Attachments
   const [linkTitle, setLinkTitle] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
@@ -980,7 +1052,8 @@ export function LectureStudio({
         customInstructions,
         verifyWithMcp,
         useIntelligence,
-        useStructuredFormatter
+        useStructuredFormatter,
+        useLinked
       );
       setAiMarkdown(res.notes.ai_markdown);
       setDetail((prev) =>
@@ -1004,7 +1077,7 @@ export function LectureStudio({
     setGeneratingConcise(true);
     setNotesError('');
     try {
-      const res = await api.generateConciseNotes(lectureId, outputLang);
+      const res = await api.generateConciseNotes(lectureId, outputLang, useLinked);
       setConciseMarkdown(res.notes.concise_markdown || '');
       setDetail((prev) =>
         prev ? { ...prev, notes: res.notes } : prev
@@ -1302,6 +1375,52 @@ export function LectureStudio({
     win.document.close();
   };
 
+  const layoutSwitcher = (
+    <div className="no-print inline-flex items-center gap-1 text-xs font-semibold">
+      {([['classic', 'Classic'], ['side', 'Side by side'], ['study', 'Study desk']] as const).map(([key, label]) => (
+        <button
+          key={key}
+          onClick={() => chooseLayout(key)}
+          className={`rounded-lg border px-2.5 py-1.5 ${
+            layout === key ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+      {layout !== 'classic' && (
+        <button
+          onClick={() => setFullScreen((v) => !v)}
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700"
+        >
+          {fullScreen ? 'Exit full screen' : 'Full screen'}
+        </button>
+      )}
+    </div>
+  );
+
+  let structured: StructuredStudyNotes | null = null;
+  try {
+    const raw = detail.notes?.structured_notes_json;
+    structured = raw ? (JSON.parse(raw) as StructuredStudyNotes) : null;
+  } catch {
+    structured = null;
+  }
+  const paneDetailed = structured?.sections?.length ? (
+    <article className="sn-article">
+      <StructuredNotesView data={structured} outputLanguage={outputLang} />
+    </article>
+  ) : (
+    <article dir={isRtl ? 'rtl' : 'ltr'} className={`study-prose ${isRtl ? 'rtl-content' : 'font-serif-study'}`}>
+      <StudyMarkdown markdown={aiMarkdown || 'No detailed notes yet. Generate them in Classic view.'} />
+    </article>
+  );
+  const paneConcise = (
+    <article dir={isRtl ? 'rtl' : 'ltr'} className={`study-prose ${isRtl ? 'rtl-content' : 'font-serif-study'}`}>
+      <StudyMarkdown markdown={conciseMarkdown || 'No concise notes yet. Generate them in Classic view.'} />
+    </article>
+  );
+
   return (
     <div className="space-y-4">
       {/* Subtle fixed border shown around every printed PDF page */}
@@ -1460,9 +1579,34 @@ export function LectureStudio({
       )}
 
       {/* Main Split Workspace */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {layout === 'classic' && (
+        <div className="no-print flex flex-wrap items-center justify-end gap-3">
+          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={useLinked}
+              onChange={(e) => {
+                setUseLinked(e.target.checked);
+                localStorage.setItem('mlh.useLinked', e.target.checked ? 'yes' : 'no');
+              }}
+            />
+            Use linked Mutoon &amp; Books for AI notes
+          </label>
+          {layoutSwitcher}
+        </div>
+      )}
+      <div
+        className={
+          layout === 'classic'
+            ? 'grid grid-cols-1 gap-5 lg:grid-cols-12'
+            : `study-grid study-mode-${layout}${fullScreen ? ' study-full' : ''}`
+        }
+        style={{ '--left': `${leftPct}%`, '--video': `${videoPct}%` } as React.CSSProperties}
+      >
         {/* LEFT PANE: Video Player + Transcript Manager (Module 02) */}
-        <div className="no-print space-y-4 lg:col-span-5">
+        <div className={layout === 'classic' ? 'no-print space-y-4 lg:col-span-5' : 'no-print study-left'}>
+          {/* The player keeps the same place in the tree so switching layout does not restart it. */}
+          <div className="study-video" ref={videoBox}>
           {lecture.youtube_video_id.startsWith('local_') ? (() => {
             const isLocalVideo = /\.(mp4|webm|mkv)(\?|$)/i.test(lecture.local_file_path || lecture.url || '');
             const orderedSiblings = allLectures
@@ -1555,7 +1699,8 @@ export function LectureStudio({
                 className="h-full w-full"
                 src={`https://www.youtube.com/embed/${lecture.youtube_video_id}?start=${playerStart}&autoplay=${
                   autoplay ? 1 : 0
-                }&rel=0`}
+                }&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+                onLoad={connectPlayer}
                 title={lecture.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
@@ -1563,8 +1708,29 @@ export function LectureStudio({
             </div>
           )}
 
+          </div>
+
+          {layout === 'study' && (
+            <>
+              <div className="study-divider-y" onPointerDown={startDrag('y')} title="Drag to resize" />
+              <div className="study-notes rounded-xl border border-slate-200 bg-white p-2">
+                <div className="flex justify-between text-xs">
+                  <span className="font-semibold text-slate-700">Personal Notes</span>
+                  <span className="text-slate-500">{noteStatus}</span>
+                </div>
+                <textarea
+                  dir="auto"
+                  value={personalMd}
+                  onChange={(e) => editStudyNote(e.target.value)}
+                  placeholder="Write your notes while you watch…"
+                  className="w-full flex-1 resize-none rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+            </>
+          )}
+
           {/* Transcript Manager */}
-          <div className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <div style={layout === 'classic' ? undefined : { display: 'none' }} className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Transcript Manager</h2>
@@ -2137,8 +2303,25 @@ export function LectureStudio({
           </div>
         </div>
 
-        {/* RIGHT PANE: AI Study Assistant + Personal Notebook + Attachments + Flashcards */}
-        <div className="space-y-4 lg:col-span-7">
+        {layout !== 'classic' && (
+          <>
+            <div className="study-divider-x" onPointerDown={startDrag('x')} title="Drag to resize" />
+            <StudyResourcePane
+              key={lecture.course || 'Uncategorized'}
+              course={lecture.course || 'Uncategorized'}
+              lectureId={lectureId}
+              detailedNotes={paneDetailed}
+              conciseNotes={paneConcise}
+              attachments={detail.attachments}
+              player={playerControl}
+              onOpenLecture={onOpenLecture}
+              toolbar={layoutSwitcher}
+            />
+          </>
+        )}
+
+        {/* RIGHT PANE */}
+        <div style={layout === 'classic' ? undefined : { display: 'none' }} className="space-y-4 lg:col-span-7">
           {/* Recommended Learning Hub Workflow Bar */}
           <div className="no-print grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-2.5 sm:grid-cols-4">
             <div

@@ -341,7 +341,8 @@ export const api = {
     custom_instructions = '',
     verify_with_mcp = true,
     use_intelligence = true,
-    use_structured_formatter = true
+    use_structured_formatter = true,
+    use_linked_resources = true
   ) =>
     request<{ notes: LectureNotes; status: string }>(
       `/api/lectures/${id}/generate-notes`,
@@ -356,17 +357,18 @@ export const api = {
           verify_with_mcp,
           use_intelligence,
           use_structured_formatter,
+        use_linked_resources,
         }),
       }
     ),
 
-  generateConciseNotes: (id: number, output_language: OutputLanguage) =>
+  generateConciseNotes: (id: number, output_language: OutputLanguage, use_linked_resources = true) =>
     request<{ notes: LectureNotes }>(
       `/api/lectures/${id}/generate-concise-notes`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ output_language }),
+        body: JSON.stringify({ output_language, use_linked_resources }),
       }
     ),
 

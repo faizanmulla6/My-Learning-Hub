@@ -6,6 +6,15 @@ Import YouTube playlists or offline local audio/video folders, transcribe lectur
 
 ---
 
+## Quick Start (Windows)
+
+1. Install Python 3.10 or newer (tick "Add to PATH"). Node.js is needed only if `frontend/dist` is missing.
+2. Double-click `start.bat`. The first run installs packages, so it needs internet.
+3. The browser opens at http://127.0.0.1:5001. A new install shows the setup guide.
+4. To stop the app, close the terminal window.
+
+---
+
 ## Key Features
 
 ### 1. Courses, Playlists & Local Audio Import

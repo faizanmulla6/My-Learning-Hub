@@ -90,7 +90,8 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
         if (cancelled) return;
         pdfDocRef.current = doc;
         setNumPages(doc.numPages);
-        setPage(1);
+        const saved = Number(localStorage.getItem(`mlh.page.${bookId}.${edition}`)) || 1;
+        setPage(Math.min(Math.max(saved, 1), doc.numPages));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -103,6 +104,10 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
       cancelled = true;
     };
   }, [activeUrl]);
+
+  useEffect(() => {
+    if (numPages) localStorage.setItem(`mlh.page.${bookId}.${edition}`, String(page));
+  }, [page]);
 
   useEffect(() => {
     if (!activeUrl) return;

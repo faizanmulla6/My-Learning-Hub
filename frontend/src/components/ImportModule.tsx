@@ -19,6 +19,8 @@ interface Props {
   onImported: () => void;
 }
 
+import { SubjectSelect, useSubjects } from './SubjectPicker';
+
 export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Props) {
   const [mode, setMode] = useState<'video' | 'playlist' | 'local' | 'folder'>('video');
   const [url, setUrl] = useState('');
@@ -33,8 +35,9 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
     >;
   } | null>(null);
   const [folderResult, setFolderResult] = useState('');
-  const [subject, setSubject] = useState('Computer Science');
+  const [subject, setSubject] = useState('Aqeedah');
   const [course, setCourse] = useState('');
+  const { courses } = useSubjects();
   const [topic, setTopic] = useState('');
   const [outputLang, setOutputLang] = useState<OutputLanguage>(defaultLanguage);
 
@@ -462,18 +465,18 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Subject</label>
-            <input
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="e.g. Physics, AI, History"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-            />
+            <SubjectSelect value={subject} onChange={setSubject} />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Course</label>
+            <datalist id="subject-courses">
+              {courses.filter((c) => c.subject === subject).map((c) => (
+                <option key={c.course} value={c.course} />
+              ))}
+            </datalist>
             <input
               type="text"
+              list="subject-courses"
               value={course}
               onChange={(e) => setCourse(e.target.value)}
               placeholder={mode === 'playlist' ? 'Auto from playlist title' : 'e.g. CS229'}

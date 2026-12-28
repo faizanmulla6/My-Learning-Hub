@@ -373,6 +373,36 @@ def init_db() -> None:
 
         CREATE INDEX IF NOT EXISTS idx_ink_book_page ON pdf_ink_strokes(book_id, edition, page_number);
 
+        CREATE TABLE IF NOT EXISTS sync_points (
+            lecture_id INTEGER NOT NULL,
+            passage_id INTEGER NOT NULL,
+            start_seconds INTEGER NOT NULL,
+            end_seconds INTEGER,
+            PRIMARY KEY (lecture_id, passage_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS subjects (
+            name TEXT PRIMARY KEY
+        );
+
+        CREATE TABLE IF NOT EXISTS lecture_resources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lecture_id INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            ref_id INTEGER NOT NULL,
+            pages TEXT DEFAULT '',
+            UNIQUE(lecture_id, kind, ref_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS course_resources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            course TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            ref_id INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(course, kind, ref_id)
+        );
+
         CREATE TABLE IF NOT EXISTS hifz_matns (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title_en TEXT NOT NULL,
@@ -388,12 +418,22 @@ def init_db() -> None:
             title TEXT NOT NULL,
             arabic_text TEXT NOT NULL,
             translation_en TEXT DEFAULT '',
+            translation_ur TEXT DEFAULT '',
+            dalil_json TEXT DEFAULT '[]',
             stage INTEGER DEFAULT 0,
             next_review_at TEXT DEFAULT '',
             last_reviewed_at TEXT DEFAULT ''
         );
         """
     )
+
+    hp_cols = {
+        row["name"] for row in cur.execute("PRAGMA table_info(hifz_passages)").fetchall()
+    }
+    if "translation_ur" not in hp_cols:
+        cur.execute("ALTER TABLE hifz_passages ADD COLUMN translation_ur TEXT DEFAULT ''")
+    if "dalil_json" not in hp_cols:
+        cur.execute("ALTER TABLE hifz_passages ADD COLUMN dalil_json TEXT DEFAULT '[]'")
 
     now = utc_now()
     if cur.execute("SELECT COUNT(*) FROM books").fetchone()[0] == 0:

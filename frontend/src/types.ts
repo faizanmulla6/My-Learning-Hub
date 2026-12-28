@@ -325,6 +325,7 @@ export interface McpFeaturesConfig {
 }
 
 export interface AppSettings {
+  setup_completed?: boolean;
   active_provider: string;
   providers: Record<string, ProviderConfig>;
   daily_target_minutes: number;

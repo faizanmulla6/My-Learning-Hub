@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, FileText, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
+import { PdfToMutoonPanel } from './PdfToMutoonPanel';
+
+interface HifzDalil {
+  type?: string;
+  surah?: number;
+  ayah_start?: number;
+  ayah_end?: number;
+  reference?: string;
+}
 
 interface HifzPassage {
   id: number;
@@ -8,6 +17,8 @@ interface HifzPassage {
   title: string;
   arabic_text: string;
   translation_en: string;
+  translation_ur?: string;
+  dalil_json?: string;
   stage: number;
   next_review_at?: string;
 }
@@ -40,6 +51,7 @@ export function HifzView() {
   const [activeMatnId, setActiveMatnId] = useState<number | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [recallMode, setRecallMode] = useState<'read' | 'half' | 'hidden'>('read');
+  const [transLang, setTransLang] = useState<'en' | 'ur'>('en');
 
   const [showAddMatn, setShowAddMatn] = useState(false);
   const [newMatnTitle, setNewMatnTitle] = useState('');
@@ -51,6 +63,7 @@ export function HifzView() {
   const [newPEn, setNewPEn] = useState('');
 
   const [showBulk, setShowBulk] = useState(false);
+  const [showPdfConvert, setShowPdfConvert] = useState(false);
   const [bulkAr, setBulkAr] = useState('');
   const [bulkEn, setBulkEn] = useState('');
   const [splitMode, setSplitMode] = useState<'blank' | 'line' | 'delimiter'>('blank');
@@ -180,6 +193,23 @@ export function HifzView() {
     if (file.name.toLowerCase().endsWith('.json')) {
       try {
         const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === 'object' && parsed.title && Array.isArray(parsed.sections)) {
+          const res = await fetch('/api/hifz/import-matn', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(parsed),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setShowBulk(false);
+            setActiveMatnId(data.matn_id);
+            setActiveIdx(0);
+            setBulkMsg(`Imported trilingual Matn JSON (${data.added_count} sections added)!`);
+            setTimeout(() => setBulkMsg(''), 4000);
+            await load();
+            return;
+          }
+        }
         const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.passages) ? parsed.passages : [];
         if (!list.length) {
           setBulkMsg('JSON file had no passages array.');
@@ -215,6 +245,12 @@ export function HifzView() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setShowPdfConvert((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-800 hover:bg-indigo-100"
+          >
+            <FileText className="h-4 w-4" /> PDF → Mutoon JSON
+          </button>
           {activeMatn && (
             <button
               onClick={() => setShowBulk((v) => !v)}
@@ -236,6 +272,20 @@ export function HifzView() {
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">
           {bulkMsg}
         </div>
+      )}
+
+      {showPdfConvert && (
+        <PdfToMutoonPanel
+          onClose={() => setShowPdfConvert(false)}
+          onImported={async (matnId, message) => {
+            setShowPdfConvert(false);
+            setActiveMatnId(matnId);
+            setActiveIdx(0);
+            setBulkMsg(message);
+            setTimeout(() => setBulkMsg(''), 4500);
+            await load();
+          }}
+        />
       )}
 
       {showBulk && activeMatn && (
@@ -495,11 +545,69 @@ export function HifzView() {
                         {recallMode === 'half' ? hideHalfWords(current.arabic_text) : current.arabic_text}
                       </p>
                     )}
-                    {current.translation_en && recallMode === 'read' && (
-                      <p className="mt-4 border-t border-emerald-200/70 pt-3 text-sm leading-relaxed text-slate-700">
-                        {current.translation_en}
-                      </p>
+                    {(current.translation_en || current.translation_ur) && recallMode === 'read' && (
+                      <div className="mt-4 border-t border-emerald-200/70 pt-3 space-y-2">
+                        {current.translation_en && current.translation_ur && (
+                          <div className="inline-flex rounded-md border border-emerald-200 bg-white p-0.5 text-[11px] font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => setTransLang('en')}
+                              className={`rounded px-2 py-0.5 ${transLang === 'en' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+                            >
+                              EN
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTransLang('ur')}
+                              className={`rounded px-2 py-0.5 ${transLang === 'ur' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+                            >
+                              اردو
+                            </button>
+                          </div>
+                        )}
+                        {transLang === 'ur' && current.translation_ur ? (
+                          <p
+                            dir="rtl"
+                            className="text-right whitespace-pre-line text-slate-800"
+                            style={{ fontFamily: 'var(--font-urdu-translation)', fontSize: '1.08rem', lineHeight: 2.1 }}
+                          >
+                            {current.translation_ur}
+                          </p>
+                        ) : (
+                          <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                            {current.translation_en || current.translation_ur}
+                          </p>
+                        )}
+                      </div>
                     )}
+                    {(() => {
+                      let dalils: HifzDalil[] = [];
+                      try {
+                        const p = JSON.parse(current.dalil_json || '[]');
+                        if (Array.isArray(p)) dalils = p;
+                      } catch {
+                        dalils = [];
+                      }
+                      if (!dalils.length || recallMode !== 'read') return null;
+                      return (
+                        <div className="mt-3 flex flex-wrap gap-1.5" dir="ltr">
+                          {dalils.map((d, di) => {
+                            const label =
+                              d.type === 'quran' && d.surah
+                                ? `Quran ${d.surah}:${d.ayah_start}${d.ayah_end && d.ayah_end !== d.ayah_start ? `–${d.ayah_end}` : ''}`
+                                : d.reference || d.type || 'Dalil';
+                            return (
+                              <span
+                                key={di}
+                                className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800"
+                              >
+                                {label}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Stage Marking */}

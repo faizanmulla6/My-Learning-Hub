@@ -3,11 +3,13 @@ import {
   BookOpen,
   Download,
   ExternalLink,
+  HardDrive,
   Library,
   Loader2,
   Search,
   Sparkles,
 } from 'lucide-react';
+import { Shamela4OfflineTab } from './Shamela4OfflineTab';
 
 const SHAMELA_CATEGORIES = [
   { id: 0, label: 'All Categories' },
@@ -42,7 +44,7 @@ interface Props {
 }
 
 export function SourcesView({ onGoBooks }: Props) {
-  const [tab, setTab] = useState<'shamela' | 'archive'>('shamela');
+  const [tab, setTab] = useState<'shamela' | 'shamela4' | 'archive'>('shamela');
   const [msg, setMsg] = useState('');
 
   // Shamela state
@@ -234,7 +236,15 @@ export function SourcesView({ onGoBooks }: Props) {
             tab === 'shamela' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Sparkles className="h-3.5 w-3.5" /> Shamela Classical Library
+          <Sparkles className="h-3.5 w-3.5" /> Shamela Live Search
+        </button>
+        <button
+          onClick={() => setTab('shamela4')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+            tab === 'shamela4' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <HardDrive className="h-3.5 w-3.5" /> Offline Shamela4 (8,500+)
         </button>
         <button
           onClick={() => setTab('archive')}
@@ -252,7 +262,12 @@ export function SourcesView({ onGoBooks }: Props) {
         </div>
       )}
 
-      {tab === 'shamela' ? (
+      {tab === 'shamela4' ? (
+        <Shamela4OfflineTab
+          onSendToHifz={(title, arabic) => void sendToHifz(title, arabic)}
+          notify={notify}
+        />
+      ) : tab === 'shamela' ? (
         <div className="space-y-4">
           <form onSubmit={handleShamelaSearch} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-12">
             <input
