@@ -7,7 +7,8 @@
 
 #define MyAppName "My Learning Hub"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "My Learning Hub"
+#define MyAppDeveloper "Mohammed Faizan"
+#define MyAppPublisher "Cmech Droid Tech Solutions"
 #define MyAppURL "http://127.0.0.1:5001"
 #define MyAppExeName "MyLearningHub.exe"
 
@@ -15,14 +16,25 @@
 AppId={{8F4E2D1A-7C3B-4B9E-A123-6D5E8F9A0B1C}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
+AppComments=Developed by {#MyAppDeveloper} — {#MyAppPublisher}
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoDescription={#MyAppName} Installer (by {#MyAppDeveloper})
+VersionInfoCopyright=Copyright (c) 2026 {#MyAppDeveloper} / {#MyAppPublisher}
+VersionInfoVersion=1.0.0.0
 DefaultDirName={localappdata}\Programs\{#MyAppName}
+DisableDirPage=no
 DefaultGroupName={#MyAppName}
-DisableProgramGroupPage=yes
+DisableProgramGroupPage=no
+CreateUninstallRegKey=yes
+UninstallDisplayName={#MyAppName}
+UninstallFilesDir={app}\uninstall
 PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=output
 OutputBaseFilename=MyLearningHub-Setup
 SetupIconFile=..\desktop\app.ico
