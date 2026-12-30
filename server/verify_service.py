@@ -1,5 +1,7 @@
 import json
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List
 
 import requests
@@ -159,10 +161,29 @@ def verify_quran_item(
     mcp_servers: List[Dict[str, Any]] = None,
     mcp_rpc_fn=None,
     mcp_features: Dict[str, bool] = None,
+    dead_servers: set = None,
+    dead_lock: threading.Lock = None,
 ) -> Dict[str, Any]:
     feats = {**DEFAULT_MCP_FEATURES, **(mcp_features or {})}
     surah_ayah = (item.get("surah_ayah") or "").strip()
     search_phrase = (item.get("search_phrase") or item.get("quote") or "").strip()
+
+    def _is_dead(u: str) -> bool:
+        if dead_servers is None:
+            return False
+        if dead_lock:
+            with dead_lock:
+                return u in dead_servers
+        return u in dead_servers
+
+    def _mark_dead(u: str) -> None:
+        if dead_servers is None:
+            return
+        if dead_lock:
+            with dead_lock:
+                dead_servers.add(u)
+        else:
+            dead_servers.add(u)
 
     def _fetch_mcp_tafsir_and_asbab(s_num: int, a_num: int) -> Dict[str, Any]:
         tafsirs: List[Dict[str, str]] = []
@@ -173,7 +194,10 @@ def verify_quran_item(
             if not srv.get("enabled", True):
                 continue
             url = srv.get("url") or ""
+            if _is_dead(url):
+                continue
             if "tafsir.dalail.ai" in url:
+                explain_ok = False
                 try:
                     res = mcp_rpc_fn(
                         url,
@@ -191,9 +215,10 @@ def verify_quran_item(
                             },
                         },
                     )
+                    explain_ok = True
                     txt = _extract_mcp_text(res)
                     if txt:
-                        tafsirs.append({"source": "Dalail.ai (Al-Muyassar)", "text": txt[:650]})
+                        tafsirs.append({"source": "Dalail.ai (Al-Muyassar)", "text": txt[:4000]})
                         if feats.get("include_asbab", True):
                             m_asbab = re.search(
                                 r"(?:asbab|revelation|سبب النزول|أسباب النزول)[:\s\-]*([^\n]{20,500})",
@@ -205,8 +230,8 @@ def verify_quran_item(
                                 if cand:
                                     asbab = cand
                 except Exception:
-                    pass
-                if feats.get("include_asbab", True) and not asbab:
+                    _mark_dead(url)
+                if explain_ok and feats.get("include_asbab", True) and not asbab and not _is_dead(url):
                     try:
                         res_a = mcp_rpc_fn(
                             url,
@@ -230,11 +255,11 @@ def verify_quran_item(
                     )
                     txt = _extract_mcp_text(res)
                     if txt:
-                        tafsirs.append({"source": "Tafsir.net", "text": txt[:650]})
+                        tafsirs.append({"source": "Tafsir.net", "text": txt[:4000]})
                 except Exception:
-                    pass
+                    _mark_dead(url)
 
-        summary_parts = [f"[{t['source']}] {t['text'][:380]}" for t in tafsirs]
+        summary_parts = [f"[{t['source']}] {t['text'][:900]}" for t in tafsirs]
         return {
             "tafsirs": tafsirs,
             "asbab": asbab,
@@ -245,34 +270,35 @@ def verify_quran_item(
     m = re.search(r"(\d{1,3})\s*[:：]\s*(\d{1,3})", surah_ayah)
     if m:
         s_num, a_num = int(m.group(1)), int(m.group(2))
-        ref = f"{s_num}:{a_num}"
-        try:
-            resp = requests.get(
-                f"https://api.alquran.cloud/v1/ayah/{ref}/editions/quran-uthmani,en.sahih",
-                timeout=12,
-            )
-            if resp.ok:
-                editions = resp.json().get("data") or []
-                if len(editions) >= 2:
-                    ar = editions[0]
-                    en = editions[1]
-                    surah_name = ar.get("surah", {}).get("englishName", "")
-                    rich = _fetch_mcp_tafsir_and_asbab(s_num, a_num)
-                    return {
-                        "type": "quran",
-                        "include": True,
-                        "quote_in_notes": item.get("quote", ""),
-                        "reference": f"{surah_name} ({ref})",
-                        "status": "verified",
-                        "verified_arabic": ar.get("text", ""),
-                        "verified_translation": en.get("text", ""),
-                        "tafsir_summary": rich["tafsir_summary"],
-                        "tafsirs": rich["tafsirs"],
-                        "asbab_nuzul": rich["asbab"],
-                        "source_url": f"https://quran.com/{s_num}/{a_num}",
-                    }
-        except Exception:
-            pass
+        if 1 <= s_num <= 114 and 1 <= a_num <= 286:
+            ref = f"{s_num}:{a_num}"
+            try:
+                resp = requests.get(
+                    f"https://api.alquran.cloud/v1/ayah/{ref}/editions/quran-uthmani,en.sahih",
+                    timeout=8,
+                )
+                if resp.ok:
+                    editions = resp.json().get("data") or []
+                    if len(editions) >= 2:
+                        ar = editions[0]
+                        en = editions[1]
+                        surah_name = ar.get("surah", {}).get("englishName", "")
+                        rich = _fetch_mcp_tafsir_and_asbab(s_num, a_num)
+                        return {
+                            "type": "quran",
+                            "include": True,
+                            "quote_in_notes": item.get("quote", ""),
+                            "reference": f"{surah_name} ({ref})",
+                            "status": "verified",
+                            "verified_arabic": ar.get("text", ""),
+                            "verified_translation": en.get("text", ""),
+                            "tafsir_summary": rich["tafsir_summary"],
+                            "tafsirs": rich["tafsirs"],
+                            "asbab_nuzul": rich["asbab"],
+                            "source_url": f"https://quran.com/{s_num}/{a_num}",
+                        }
+            except Exception:
+                pass
 
     # 2. Phrase search fallback on AlQuran Cloud
     if search_phrase:
@@ -280,7 +306,7 @@ def verify_quran_item(
             q_clean = search_phrase[:80]
             resp = requests.get(
                 f"https://api.alquran.cloud/v1/search/{requests.utils.quote(q_clean)}/all/en.sahih",
-                timeout=12,
+                timeout=8,
             )
             if resp.ok:
                 matches = resp.json().get("data", {}).get("matches") or []
@@ -327,6 +353,8 @@ def verify_hadith_item(
     mcp_servers: List[Dict[str, Any]] = None,
     mcp_rpc_fn=None,
     mcp_features: Dict[str, bool] = None,
+    dead_servers: set = None,
+    dead_lock: threading.Lock = None,
 ) -> Dict[str, Any]:
     feats = {**DEFAULT_MCP_FEATURES, **(mcp_features or {})}
     phrase = (item.get("search_phrase") or item.get("quote") or "").strip()
@@ -337,10 +365,15 @@ def verify_hadith_item(
         for srv in mcp_servers:
             if not srv.get("enabled", True):
                 continue
-            if "khizanat-almaarif" in (srv.get("url") or ""):
+            url = srv.get("url") or ""
+            if "khizanat-almaarif" in url:
+                if dead_servers is not None:
+                    with (dead_lock or threading.Lock()):
+                        if url in dead_servers:
+                            continue
                 try:
                     res = mcp_rpc_fn(
-                        srv["url"],
+                        url,
                         srv.get("api_key", ""),
                         "tools/call",
                         {
@@ -368,7 +401,9 @@ def verify_hadith_item(
                             "source_url": "",
                         }
                 except Exception:
-                    pass
+                    if dead_servers is not None and dead_lock is not None:
+                        with dead_lock:
+                            dead_servers.add(url)
 
     # 2. Fallback / supplement with Qaf.ai v1 API
     if not qaf_api_key:
@@ -391,7 +426,7 @@ def verify_hadith_item(
                     "Content-Type": "application/json",
                 },
                 json={"query": phrase[:180]},
-                timeout=15,
+                timeout=8,
             )
             if resp.ok:
                 results = resp.json().get("results") or []
@@ -496,7 +531,7 @@ def verify_salaf_tafsir_item(
                     "Content-Type": "application/json",
                 },
                 json={"query": phrase[:180]},
-                timeout=15,
+                timeout=8,
             )
             if resp.ok:
                 results = resp.json().get("results") or []
@@ -542,40 +577,72 @@ def cross_check_notes(
         provider_key=provider_key,
         provider_cfg=provider_cfg,
     )
-    quran_results = [
-        verify_quran_item(
-            q,
-            mcp_servers=mcp_servers,
-            mcp_rpc_fn=mcp_rpc_fn,
-            mcp_features=feats,
-        )
-        for q in extracted.get("quran", [])[:15]
-    ]
-    hadith_results = [
-        verify_hadith_item(
-            h,
-            qaf_api_key,
-            mcp_servers=mcp_servers,
-            mcp_rpc_fn=mcp_rpc_fn,
-            mcp_features=feats,
-        )
-        for h in extracted.get("hadith", [])[:15]
-    ]
-    salaf_results = (
-        [
-            verify_salaf_tafsir_item(
+
+    # Deduplicate identical references before firing network lookups
+    def _dedup(items: List[Dict[str, str]], key_field: str, limit: int) -> List[Dict[str, str]]:
+        seen, out = set(), []
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            k = (it.get(key_field) or it.get("search_phrase") or it.get("quote") or "").strip().lower()
+            if not k or k in seen:
+                continue
+            seen.add(k)
+            out.append(it)
+            if len(out) >= limit:
+                break
+        return out
+
+    q_items = _dedup(extracted.get("quran", []), "surah_ayah", 15)
+    h_items = _dedup(extracted.get("hadith", []), "search_phrase", 15)
+    s_items = (
+        _dedup(extracted.get("salaf_tafsir", []), "search_phrase", 10)
+        if feats.get("classical_citations", True)
+        else []
+    )
+
+    dead_servers: set = set()
+    dead_lock = threading.Lock()
+
+    # Run all Quran, Hadith, and Classical/Salaf checks concurrently instead of sequentially!
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        q_futs = [
+            pool.submit(
+                verify_quran_item,
+                q,
+                mcp_servers=mcp_servers,
+                mcp_rpc_fn=mcp_rpc_fn,
+                mcp_features=feats,
+                dead_servers=dead_servers,
+                dead_lock=dead_lock,
+            )
+            for q in q_items
+        ]
+        h_futs = [
+            pool.submit(
+                verify_hadith_item,
+                h,
+                qaf_api_key,
+                mcp_servers=mcp_servers,
+                mcp_rpc_fn=mcp_rpc_fn,
+                mcp_features=feats,
+                dead_servers=dead_servers,
+                dead_lock=dead_lock,
+            )
+            for h in h_items
+        ]
+        s_futs = [
+            pool.submit(
+                verify_salaf_tafsir_item,
                 s,
                 qaf_api_key,
                 mcp_servers=mcp_servers,
                 mcp_rpc_fn=mcp_rpc_fn,
             )
-            for s in extracted.get("salaf_tafsir", [])[:10]
+            for s in s_items
         ]
-        if feats.get("classical_citations", True)
-        else []
-    )
-    return {
-        "quran": quran_results,
-        "hadith": hadith_results,
-        "salaf_tafsir": salaf_results,
-    }
+        return {
+            "quran": [f.result() for f in q_futs],
+            "hadith": [f.result() for f in h_futs],
+            "salaf_tafsir": [f.result() for f in s_futs],
+        }

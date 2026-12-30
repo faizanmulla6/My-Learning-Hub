@@ -739,6 +739,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           key: keyof FontPreferences;
           label: string;
           desc: string;
+          usedIn: string;
           kind: 'font' | 'size';
           options: { value: string; label: string }[];
           sample?: { text: string; dir?: 'rtl' | 'ltr'; lang?: string };
@@ -765,7 +766,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               {
                 key: 'main_heading',
                 label: 'Main Heading (H1 / H2)',
-                desc: 'Lecture titles & major section headings in notes & PDF',
+                desc: 'Lecture titles & major section headings',
+                usedIn: 'Structured Notes, Markdown Notes, PDF Export',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: '1. Overview & Objectives', dir: 'ltr' },
@@ -774,22 +776,25 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'sub_heading',
                 label: 'Sub Heading (H3)',
                 desc: 'Subtopics, card titles & sub-sections',
+                usedIn: 'Structured Notes, Markdown Notes, PDF Export',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: '1.1 Core Principles of Tawheed', dir: 'ltr' },
               },
               {
                 key: 'body_text',
-                label: 'Notes Body Text',
-                desc: 'Explanations, bullet lists, tables & study cards',
+                label: 'Notes & App Body',
+                desc: 'General prose, lists, tables & study cards',
+                usedIn: 'App UI, Notes, Sources Hub (EN), Evidence Panel, Cross-Check, PDF',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Knowledge must precede speech and righteous action.', dir: 'ltr' },
               },
               {
                 key: 'reference_text',
-                label: 'References, Citations & UI Badges',
-                desc: 'Source citations, labels, tags & exam UI badges',
+                label: 'References, Citations & Badges',
+                desc: 'English citation lines, tags & chips',
+                usedIn: 'References Section (EN), Quote Footers, Evidence & Cross-Check Badges, Exam Badges, PDF Headers/Footers',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: '[Surah Al-Asr 103:1–3 · Verified]', dir: 'ltr' },
@@ -800,6 +805,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_en_heading',
                 label: 'Exam Heading & Topics',
                 desc: 'Exam title, score banner & module headings',
+                usedIn: 'Course Exam (EN)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Comprehensive Mastery Exam', dir: 'ltr' },
@@ -808,6 +814,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_en_prompt',
                 label: 'Exam Question Prompt',
                 desc: 'Question stem shown on every English exam card',
+                usedIn: 'Course Exam (EN)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Which four matters are obligatory to learn?', dir: 'ltr' },
@@ -816,6 +823,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_en_options',
                 label: 'Exam Options, Tiles & Inputs',
                 desc: 'MCQ buttons, word bank chips, match pairs & text box',
+                usedIn: 'Course Exam (EN)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Knowledge, Action, Da’wah, Patience', dir: 'ltr' },
@@ -824,6 +832,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_en_explanation',
                 label: 'Explanation, Answer Key & AI Feedback',
                 desc: 'Revealed answers, explanations & AI Study Diagnosis',
+                usedIn: 'Course Exam (EN)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Strong grasp of foundational proofs.', dir: 'ltr' },
@@ -832,6 +841,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_en_size',
                 label: 'English Exam Text Size',
                 desc: 'Base font size for English exam questions & explanations',
+                usedIn: 'Course Exam (EN)',
                 kind: 'size',
                 options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) <= 1.25),
               },
@@ -845,9 +855,19 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
             notesFields: [
               {
+                key: 'urdu_heading',
+                label: 'Urdu Headings (H1 / H2 / H3)',
+                desc: 'Titles, section banners & sub-headings in Urdu notes',
+                usedIn: 'Structured Notes (Urdu), PDF Export',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'اہم حقائق، حوالہ جات اور تصدیق شدہ حوالے', dir: 'rtl', lang: 'ur' },
+              },
+              {
                 key: 'urdu_body',
                 label: 'Urdu Notes Body',
-                desc: 'Main paragraphs, headings, tables & HadeethEnc Urdu',
+                desc: 'Main paragraphs, lists, tables & Q&A in Urdu',
+                usedIn: 'Structured Notes (Urdu), Markdown (Urdu), HadeethEnc (UR), PDF Export',
                 kind: 'font',
                 options: toFontOpts(URDU_FONT_OPTIONS),
                 sample: { text: 'علم، عمل، دعوت اور صبر دین کی بنیادی باتیں ہیں۔', dir: 'rtl', lang: 'ur' },
@@ -856,9 +876,19 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'urdu_translation',
                 label: 'Urdu Translations (Ayah / Hadith)',
                 desc: 'Translation lines underneath Quran & Hadith Arabic quotes',
+                usedIn: 'Quote Cards (Urdu), QuranEnc (UR), Hifz & Mutoon (UR), PDF Export',
                 kind: 'font',
                 options: toFontOpts(URDU_FONT_OPTIONS),
                 sample: { text: 'اور تمہارے رب نے فرمایا: مجھے پکارو، میں تمہاری دعا قبول کروں گا۔', dir: 'rtl', lang: 'ur' },
+              },
+              {
+                key: 'urdu_reference',
+                label: 'Urdu References & Citation Details',
+                desc: 'Prevents missing glyphs when Urdu text appears in Quran/Hadith references',
+                usedIn: 'References Section (Urdu titles & summaries), PDF Export',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'سورۃ البقرہ، 2:229 — طلاق دو مرتبہ ہے کا حکم۔', dir: 'rtl', lang: 'ur' },
               },
             ],
             examFields: [
@@ -866,6 +896,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ur_heading',
                 label: 'Exam Heading & Topics (Urdu)',
                 desc: 'Urdu topic labels & module headings in exams',
+                usedIn: 'Course Exam (UR)',
                 kind: 'font',
                 options: toFontOpts(URDU_FONT_OPTIONS),
                 sample: { text: 'توحید اور عبادت کی اقسام', dir: 'rtl', lang: 'ur' },
@@ -874,6 +905,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ur_prompt',
                 label: 'Exam Question Prompt (Urdu)',
                 desc: 'Urdu question text on every exam card',
+                usedIn: 'Course Exam (UR)',
                 kind: 'font',
                 options: toFontOpts(URDU_FONT_OPTIONS),
                 sample: { text: 'اس جملے میں ایک غلط لفظ کی نشاندہی کریں:', dir: 'rtl', lang: 'ur' },
@@ -882,6 +914,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ur_options',
                 label: 'Exam Options, Word Bank & Tiles (Urdu)',
                 desc: 'MCQ buttons, fill-in-blank chips, match dropdowns & tiles',
+                usedIn: 'Course Exam (UR)',
                 kind: 'font',
                 options: toFontOpts(URDU_FONT_OPTIONS),
                 sample: { text: 'ارکانِ اسلام · ارکانِ ایمان · احسان', dir: 'rtl', lang: 'ur' },
@@ -890,6 +923,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ur_explanation',
                 label: 'Explanation, AI Feedback & Study Advice (Urdu)',
                 desc: 'AI Study Diagnosis, strengths, topics to revise & explanations',
+                usedIn: 'Course Exam (UR)',
                 kind: 'font',
                 options: toFontOpts(URDU_FONT_OPTIONS),
                 sample: { text: 'علم کی اہمیت کے بارے میں درست فہم حاصل ہوا۔', dir: 'rtl', lang: 'ur' },
@@ -898,6 +932,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ur_size',
                 label: 'Urdu Exam Text Size',
                 desc: 'Base font size for Urdu exam prompts, options & AI feedback',
+                usedIn: 'Course Exam (UR)',
                 kind: 'size',
                 options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) >= 0.95 && Number(o.value) <= 1.45),
               },
@@ -913,10 +948,20 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               {
                 key: 'roman_urdu_body',
                 label: 'Roman Urdu Notes Body',
-                desc: 'Dedicated font when notes are generated in Roman Urdu',
+                desc: 'Paragraphs, lists & translations in Roman Urdu notes',
+                usedIn: 'Structured Notes (Roman Urdu), Quote Translations (RU), PDF Export',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Ilm ke baghair amal durust nahi hota.', dir: 'ltr' },
+              },
+              {
+                key: 'roman_urdu_reference',
+                label: 'Roman Urdu References & Citations',
+                desc: 'Reference titles & details in Roman Urdu notes',
+                usedIn: 'References Section (Roman Urdu), PDF Export',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Surah Al-Baqarah 2:229 — Talaq ka hukm', dir: 'ltr' },
               },
             ],
             examFields: [
@@ -924,6 +969,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ru_heading',
                 label: 'Exam Heading & Topics (Roman Urdu)',
                 desc: 'Roman Urdu exam headings & topic chips',
+                usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Usool-e-Salasah Imtehan', dir: 'ltr' },
@@ -932,6 +978,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ru_prompt',
                 label: 'Exam Question Prompt (Roman Urdu)',
                 desc: 'Question stems written in Roman Urdu',
+                usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Ibadat ki sab se ahem shart kya hai?', dir: 'ltr' },
@@ -940,6 +987,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ru_options',
                 label: 'Exam Options, Tiles & Inputs (Roman Urdu)',
                 desc: 'MCQ buttons, word bank chips & text answers',
+                usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Ikhlas · Ittiba-e-Sunnat', dir: 'ltr' },
@@ -948,6 +996,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ru_explanation',
                 label: 'Explanation & AI Feedback (Roman Urdu)',
                 desc: 'Answer key explanations & AI study diagnosis',
+                usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
                 sample: { text: 'Aap ka jawab bilkul durust hai.', dir: 'ltr' },
@@ -956,6 +1005,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ru_size',
                 label: 'Roman Urdu Exam Text Size',
                 desc: 'Base font size for Roman Urdu exam questions',
+                usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'size',
                 options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) <= 1.25),
               },
@@ -971,26 +1021,56 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               {
                 key: 'quran_arabic',
                 label: 'Quran Ayat (Mushaf / Uthmani Script)',
-                desc: 'Used for Quranic verses across Notes, Sources Hub & PDF',
+                desc: 'Pure Arabic Quranic verses only (never applied to Urdu summaries)',
+                usedIn: 'Quran Quote Cards, References (Arabic Ayat), QuranEnc, Evidence Panel, Cross-Check, PDF',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'وَمَا خَلَقْتُ الْجِنَّ وَالْإِنسَ إِلَّا لِيَعْبُدُونِ', dir: 'rtl', lang: 'ar' },
               },
               {
                 key: 'hadith_arabic',
-                label: 'Hadith & Classical Arabic Quotes',
-                desc: 'Dedicated font for Hadith & classical Arabic statements',
+                label: 'Hadith & Scholar Arabic Quotes',
+                desc: 'Pure Arabic Hadith matns & scholarly quotations',
+                usedIn: 'Hadith/Scholar Cards, References (Arabic Hadith), HadeethEnc (AR), Evidence Panel, Cross-Check, PDF',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ', dir: 'rtl', lang: 'ar' },
               },
               {
                 key: 'arabic_body',
-                label: 'Arabic Notes, Books & Tafsir Body',
-                desc: 'Used for Arabic notes, Shamela books & Tafsir reading',
+                label: 'Arabic Notes & Tafsir Body',
+                desc: 'Arabic lecture prose, headings, definitions & tafsir passages',
+                usedIn: 'Structured Notes (Arabic), Definitions Arabic Column, Al-Sa’di & Dalail.ai Tafsir, Salaf Citations, PDF',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'اعْلَمْ رَحِمَكَ اللَّهُ أَنَّهُ يَجِبُ عَلَيْنَا تَعَلُّمُ أَرْبَعِ مَسَائِلَ', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'arabic_reference',
+                label: 'Arabic References & Citations',
+                desc: 'Pure Arabic reference titles & non-verse Arabic notes',
+                usedIn: 'References Section (Arabic titles & details), PDF Export',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'صحيح البخاري، كتاب الإيمان', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'books_arabic',
+                label: 'Books Library & Shamela Reader',
+                desc: 'Dedicated font for classical book titles & reading pages',
+                usedIn: 'Books Library, Offline Shamela4 Reader, Shamela Live Search, Turath Theme Preview',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'شرح العقيدة الطحاوية - عبد العزيز الراجحي', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'matn_arabic',
+                label: 'Hifz & Synced Mutoon Arabic',
+                desc: 'Dedicated font for memorization & timestamp-synced matn texts',
+                usedIn: 'Hifz & Mutoon Cards, Lecture Studio Synced Matn Panel',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'الأُصُولُ الثَّلَاثَةُ الَّتِي يَجِبُ عَلَى الإِنْسَانِ مَعْرِفَتُهَا', dir: 'rtl', lang: 'ar' },
               },
             ],
             examFields: [
@@ -998,6 +1078,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ar_heading',
                 label: 'Exam Heading & Topics (Arabic)',
                 desc: 'Arabic module titles & topic labels in exams',
+                usedIn: 'Course Exam (AR)',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'الأُصُولُ الثَّلَاثَةُ وَأَدِلَّتُهَا', dir: 'rtl', lang: 'ar' },
@@ -1006,6 +1087,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ar_prompt',
                 label: 'Exam Question Prompt & Arabic Quotes',
                 desc: 'Arabic exam stems & embedded Arabic quotes in any exam',
+                usedIn: 'Course Exam (AR & Inline Arabic)',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'مَا مَعْنَى الْحَنِيفِيَّةِ مِلَّةِ إِبْرَاهِيمَ؟', dir: 'rtl', lang: 'ar' },
@@ -1014,6 +1096,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ar_options',
                 label: 'Exam Options, Word Bank & Tiles (Arabic)',
                 desc: 'Arabic MCQ options, tiles, word bank & error-spot tokens',
+                usedIn: 'Course Exam (AR)',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'إِفْرَادُ اللَّهِ بِالْعِبَادَةِ', dir: 'rtl', lang: 'ar' },
@@ -1022,6 +1105,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ar_explanation',
                 label: 'Explanation, AI Feedback & Study Advice (Arabic)',
                 desc: 'Arabic explanations, answer keys & AI diagnosis',
+                usedIn: 'Course Exam (AR)',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'التَّوْحِيدُ أَعْظَمُ مَا أَمَرَ اللَّهُ بِهِ.', dir: 'rtl', lang: 'ar' },
@@ -1030,6 +1114,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 key: 'exam_ar_size',
                 label: 'Arabic Exam Text Size',
                 desc: 'Base font size for Arabic exam prompts & options',
+                usedIn: 'Course Exam (AR)',
                 kind: 'size',
                 options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) >= 1.12),
               },
@@ -1050,6 +1135,9 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             <div>
               <label className="block text-xs font-bold text-slate-800">{f.label}</label>
               <p className="text-[11px] text-slate-500">{f.desc}</p>
+              <p className="mt-0.5 text-[10px] font-medium text-indigo-700">
+                Used in: <span className="text-slate-600">{f.usedIn}</span>
+              </p>
             </div>
             <select
               value={fp[f.key]}
@@ -1067,7 +1155,12 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 dir={f.sample.dir}
                 lang={f.sample.lang}
                 style={{
-                  fontFamily: `'${fp[f.key]}', sans-serif`,
+                  fontFamily:
+                    f.sample.lang === 'ar'
+                      ? `'${fp[f.key]}', 'Amiri', 'Noto Naskh Arabic', serif`
+                      : f.sample.lang === 'ur'
+                      ? `'${fp[f.key]}', 'Noto Naskh Arabic', serif`
+                      : `'${fp[f.key]}', 'Plus Jakarta Sans', sans-serif`,
                   lineHeight: f.sample.dir === 'rtl' ? 1.95 : 1.5,
                   fontSize: f.sample.lang === 'ar' ? '1.15rem' : f.sample.lang === 'ur' ? '0.98rem' : '0.82rem',
                 }}
@@ -1167,7 +1260,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                       <div
                         dir="rtl"
                         className="mt-1 text-right text-sm"
-                        style={{ fontFamily: 'var(--font-hadith-arabic)', color: rt.text }}
+                        style={{ fontFamily: 'var(--font-books-arabic)', color: rt.text }}
                       >
                         بِسْمِ اللَّهِ
                       </div>
@@ -1294,6 +1387,56 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 <span className="external-source-mark">
                   External source · not in speaker transcript
                 </span>
+              </div>
+
+              {/* References Section Live Preview */}
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  References Section Preview (Language &amp; Script Matched)
+                </div>
+                <ul className="sn-ref-list">
+                  <li className="sn-ref-item">
+                    <div className="sn-ref-head" dir="rtl">
+                      <span dir="ltr" className="sn-quote-kind sn-kind-quran">QURAN</span>
+                      <span className="sn-ref-text-ur" dir="rtl" lang="ur">سورۃ البقرہ، 2:229</span>
+                    </div>
+                    <div className="sn-ref-arabic-detail sn-ref-detail-ur" dir="rtl" lang="ur">
+                      طلاق دو مرتبہ ہے کا حکم۔
+                    </div>
+                  </li>
+                  <li className="sn-ref-item">
+                    <div className="sn-ref-head" dir="rtl">
+                      <span dir="ltr" className="sn-quote-kind sn-kind-quran">QURAN</span>
+                      <span className="sn-ref-text-ar" dir="rtl" lang="ar">سورة العصر 103:1-3</span>
+                    </div>
+                    <div className="sn-ref-arabic-detail sn-ref-quran" dir="rtl" lang="ar">
+                      ﴿وَالْعَصْرِ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ﴾
+                    </div>
+                  </li>
+                  <li className="sn-ref-item">
+                    <div className="sn-ref-head" dir="rtl">
+                      <span dir="ltr" className="sn-quote-kind sn-kind-hadith">HADITH</span>
+                      <span className="sn-ref-text-ar" dir="rtl" lang="ar">صحيح البخاري 1</span>
+                    </div>
+                    <div className="sn-ref-arabic-detail sn-ref-hadith" dir="rtl" lang="ar">
+                      إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى
+                    </div>
+                  </li>
+                  <li className="sn-ref-item">
+                    <div className="sn-ref-head" dir="ltr">
+                      <span className="sn-quote-kind sn-kind-quran">QURAN</span>
+                      <span className="sn-ref-text">Surah Al-Baqarah 2:229</span>
+                      <span className="sn-ref-detail">— Divorce is twice</span>
+                    </div>
+                  </li>
+                  <li className="sn-ref-item">
+                    <div className="sn-ref-head" dir="ltr">
+                      <span className="sn-quote-kind sn-kind-scholar">SCHOLAR</span>
+                      <span className="sn-ref-text-ru">Imam Ibn al-Qayyim</span>
+                      <span className="sn-ref-detail-ru">— Ilm aur amal ki ahmiyat</span>
+                    </div>
+                  </li>
+                </ul>
               </div>
 
               <div className="ce-doc rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3" dir="ltr">

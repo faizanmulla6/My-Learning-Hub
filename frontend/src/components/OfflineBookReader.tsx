@@ -105,7 +105,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
               dir="rtl"
               lang="ar"
               className="truncate text-lg font-bold"
-              style={{ fontFamily: 'var(--font-hadith-arabic)', color: theme.text }}
+              style={{ fontFamily: 'var(--font-books-arabic)', color: theme.text }}
             >
               {reader?.title_ar || 'Loading…'}
             </h1>
@@ -296,7 +296,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
                     {reader.page?.part ? `Part ${reader.page.part} · ` : ''}
                     Page {reader.page?.page_num ?? reader.page_index + 1} / {reader.total_pages}
                   </span>
-                  <span dir="rtl" className="font-semibold" style={{ fontFamily: 'var(--font-hadith-arabic)' }}>
+                  <span dir="rtl" className="font-semibold" style={{ fontFamily: 'var(--font-books-arabic)' }}>
                     {reader.title_ar}
                   </span>
                 </div>
@@ -306,7 +306,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
                   lang="ar"
                   className="min-h-[460px] whitespace-pre-wrap text-right"
                   style={{
-                    fontFamily: 'var(--font-hadith-arabic)',
+                    fontFamily: 'var(--font-books-arabic)',
                     fontSize: `${fontScale}rem`,
                     lineHeight: 2.35,
                     color: theme.text,

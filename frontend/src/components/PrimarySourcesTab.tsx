@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BookMarked, BookOpen, Loader2, Plus, Search } from 'lucide-react';
+import { IslamHouseTab } from './IslamHouseTab';
 
 interface TranslationMeta {
   key: string;
@@ -44,7 +45,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
 
   // QuranEnc + Al-Sa'di
   const [translations, setTranslations] = useState<TranslationMeta[]>([]);
-  const [transKey, setTransKey] = useState('english_rwwad');
+  const [transKey, setTransKey] = useState('english_hilali_khan');
   const [surah, setSurah] = useState(1);
   const [ayah, setAyah] = useState(1);
   const [qLoading, setQLoading] = useState(false);
@@ -52,7 +53,8 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
   const [sadiText, setSadiText] = useState('');
 
   // HadeethEnc
-  const [hLang, setHLang] = useState<'en' | 'ar' | 'ur'>('en');
+  const [hLang, setHLang] = useState<'en' | 'ar' | 'ur' | 'roman'>('en');
+  const hApiLang = hLang === 'roman' ? 'en' : hLang;
   const [hCats, setHCats] = useState<HadeethCategory[]>([]);
   const [hCatId, setHCatId] = useState('');
   const [hList, setHList] = useState<HadeethBrief[]>([]);
@@ -67,11 +69,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
   const [kData, setKData] = useState<unknown>(null);
   const [kNote, setKNote] = useState('');
 
-  // IslamHouse
-  const [ihConfigured, setIhConfigured] = useState<boolean | null>(null);
-  const [ihMsg, setIhMsg] = useState('');
-  const [ihBooks, setIhBooks] = useState<Array<{ id: number; title: string; description?: string; attachments?: Array<{ url: string; extension_type?: string }> }>>([]);
-  const [ihLoading, setIhLoading] = useState(false);
+  // IslamHouse v3 now uses its built-in public API (rendered by IslamHouseTab)
 
   useEffect(() => {
     fetch('/api/sources/quranenc/translations')
@@ -93,14 +91,6 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
         if (d.source_note) setKNote(d.source_note);
       })
       .catch(() => {});
-
-    fetch('/api/sources/islamhouse/status')
-      .then((r) => r.json())
-      .then((d) => {
-        setIhConfigured(Boolean(d.configured));
-        setIhMsg(d.message || '');
-      })
-      .catch(() => setIhConfigured(false));
   }, []);
 
   useEffect(() => {
@@ -109,7 +99,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
     setHList([]);
     setHOne(null);
     setHLoading(true);
-    fetch(`/api/sources/hadeethenc/categories?lang=${encodeURIComponent(hLang)}`)
+    fetch(`/api/sources/hadeethenc/categories?lang=${encodeURIComponent(hApiLang)}`)
       .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
         if (cancelled) return;
@@ -156,7 +146,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
     setHLoading(true);
     setHOne(null);
     try {
-      const r = await fetch(`/api/sources/hadeethenc/list?lang=${hLang}&category_id=${encodeURIComponent(hCatId)}`);
+      const r = await fetch(`/api/sources/hadeethenc/list?lang=${hApiLang}&category_id=${encodeURIComponent(hCatId)}`);
       const d = await r.json();
       setHList(Array.isArray(d.data) ? d.data : []);
     } catch {
@@ -169,7 +159,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
   const openHadeethOne = async (id: string) => {
     setHLoading(true);
     try {
-      const r = await fetch(`/api/sources/hadeethenc/one/${encodeURIComponent(id)}?lang=${hLang}`);
+      const r = await fetch(`/api/sources/hadeethenc/one/${encodeURIComponent(id)}?lang=${hApiLang}`);
       const d = await r.json();
       if (r.ok) setHOne(d.hadith || null);
     } catch {
@@ -199,21 +189,6 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
     }
   };
 
-  const loadIslamHouse = async () => {
-    setIhLoading(true);
-    try {
-      const r = await fetch('/api/sources/islamhouse/books?lang=en&page=1&limit=20');
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || 'IslamHouse fetch failed.');
-      const list = Array.isArray(d.data?.data) ? d.data.data : [];
-      setIhBooks(list);
-    } catch (err) {
-      notify((err as Error).message);
-    } finally {
-      setIhLoading(false);
-    }
-  };
-
   return (
     <div className="space-y-4">
       {/* Sub-navigation */}
@@ -222,7 +197,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
           ['quranenc', "QuranEnc + Al-Sa'di Tafsir"],
           ['hadeethenc', 'HadeethEnc (AR / EN / UR)'],
           ['kutub', 'Hadith Books (Kutub)'],
-          ['islamhouse', 'IslamHouse PDFs'],
+          ['islamhouse', 'IslamHouse Library (v3)'],
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -346,18 +321,19 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3.5">
             <select
               value={hLang}
-              onChange={(e) => setHLang(e.target.value as 'en' | 'ar' | 'ur')}
+              onChange={(e) => setHLang(e.target.value as 'en' | 'ar' | 'ur' | 'roman')}
               className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
             >
               <option value="en">English</option>
               <option value="ar">العربية</option>
               <option value="ur">اردو</option>
+              <option value="roman">Roman Urdu</option>
             </select>
             <select
               value={hCatId}
               onChange={(e) => setHCatId(e.target.value)}
-              dir={hLang === 'en' ? 'ltr' : 'rtl'}
-              className={`min-w-[220px] flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 ${hLang === 'ur' ? 'app-urdu-ui' : hLang === 'ar' ? 'app-arabic-body !text-sm' : 'text-xs'}`}
+              dir={hApiLang === 'en' ? 'ltr' : 'rtl'}
+              className={`min-w-[220px] flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 ${hApiLang === 'ur' ? 'app-urdu-ui' : hApiLang === 'ar' ? 'app-arabic-body !text-sm' : 'text-xs'}`}
             >
               {hCats.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -376,9 +352,15 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
             </button>
           </div>
 
+          {hLang === 'roman' && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
+              HadeethEnc publishes native <strong>Arabic, English &amp; Urdu</strong> editions only — showing English results for Roman Urdu selection.
+            </div>
+          )}
+
           {hOne && (() => {
-            const isUr = hLang === 'ur';
-            const isAr = hLang === 'ar';
+            const isUr = hApiLang === 'ur';
+            const isAr = hApiLang === 'ar';
             const bodyCls = isUr
               ? 'app-urdu-body text-right'
               : isAr
@@ -397,7 +379,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
             return (
               <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5" dir={isUr || isAr ? 'rtl' : 'ltr'}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className={`flex-1 ${titleCls}`} lang={hLang}>{hOne.title}</h3>
+                  <h3 className={`flex-1 ${titleCls}`} lang={hApiLang}>{hOne.title}</h3>
                   <button
                     type="button"
                     dir="ltr"
@@ -407,7 +389,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                     <Plus className="h-3 w-3" /> Send to Hifz
                   </button>
                 </div>
-                <p className={`${bodyCls} text-slate-900`} lang={hLang}>{hOne.hadeeth}</p>
+                <p className={`${bodyCls} text-slate-900`} lang={hApiLang}>{hOne.hadeeth}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {hOne.attribution && (
                     <span className={`rounded-full bg-white px-3 py-0.5 font-semibold text-slate-700 ${pillCls}`}>
@@ -425,7 +407,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                     <div className={`font-bold text-indigo-900 ${isUr ? 'app-urdu-ui !font-bold' : isAr ? 'app-arabic-body !font-bold' : 'text-xs'}`} dir={isUr || isAr ? 'rtl' : 'ltr'}>
                       {isUr ? 'تشریح / وضاحت' : isAr ? 'الشرح' : 'Explanation'}
                     </div>
-                    <p className={`whitespace-pre-line text-slate-800 ${bodyCls}`} lang={hLang}>{hOne.explanation}</p>
+                    <p className={`whitespace-pre-line text-slate-800 ${bodyCls}`} lang={hApiLang}>{hOne.explanation}</p>
                   </div>
                 )}
               </div>
@@ -438,12 +420,12 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                 <button
                   key={item.id}
                   type="button"
-                  dir={hLang === 'en' ? 'ltr' : 'rtl'}
+                  dir={hApiLang === 'en' ? 'ltr' : 'rtl'}
                   onClick={() => void openHadeethOne(item.id)}
                   className={`rounded-xl border border-slate-200 bg-white p-3 font-semibold text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40 ${
-                    hLang === 'ur'
+                    hApiLang === 'ur'
                       ? 'app-urdu-ui text-right'
-                      : hLang === 'ar'
+                      : hApiLang === 'ar'
                         ? 'app-arabic-body !text-base text-right'
                         : 'app-body-text text-left text-xs'
                   }`}
@@ -496,51 +478,8 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
         </div>
       )}
 
-      {/* 4. IslamHouse PDF Catalog */}
-      {sub === 'islamhouse' && (
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-          {ihConfigured === false ? (
-            <p className="text-xs text-slate-600">{ihMsg || 'Set ISLAMHOUSE_API_KEY in .env to browse IslamHouse books.'}</p>
-          ) : (
-            <>
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-emerald-700">{ihMsg}</p>
-                <button
-                  type="button"
-                  onClick={() => void loadIslamHouse()}
-                  disabled={ihLoading}
-                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
-                >
-                  {ihLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />} Load Books
-                </button>
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {ihBooks.map((b) => (
-                  <div key={b.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
-                    <div dir="auto" className="text-xs font-bold text-slate-900">{b.title}</div>
-                    {b.description && <p dir="auto" className="line-clamp-2 text-[11px] text-slate-600">{b.description}</p>}
-                    {Array.isArray(b.attachments) && b.attachments.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {b.attachments.slice(0, 4).map((att, ai) => (
-                          <a
-                            key={ai}
-                            href={att.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
-                          >
-                            {att.extension_type || 'Download'}
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      {/* 4. IslamHouse Library (API v3 — Free & Open) */}
+      {sub === 'islamhouse' && <IslamHouseTab notify={notify} />}
     </div>
   );
 }

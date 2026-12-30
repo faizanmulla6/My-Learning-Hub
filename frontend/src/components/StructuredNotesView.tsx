@@ -10,6 +10,24 @@ function isRtlLang(lang: string): boolean {
   return lang === 'Urdu' || lang === 'Arabic';
 }
 
+function hasArabicScript(text?: string): boolean {
+  return /[\u0600-\u06FF]/.test(text || '');
+}
+
+function isLikelyUrduText(text: string, docLang: string): boolean {
+  if (!text) return false;
+  // Exclusive Urdu letters/punctuation never used in pure Arabic text
+  if (/[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1\u06C2\u06C3\u06D2\u06D3\u06D4]/.test(text)) {
+    return true;
+  }
+  // Quranic brackets or Uthmani markers indicate pure Arabic Quranic text
+  if (/[﴿﴾ٱٰۣۡ۟۠ۢۤۥۦۧۨ]/.test(text)) return false;
+  // In an Urdu document, short/unvowelled reference labels & summaries belong to Urdu
+  const harakat = (text.match(/[\u064B-\u0652\u0670]/g) || []).length;
+  if (docLang === 'Urdu' && harakat <= 2) return true;
+  return false;
+}
+
 function gradingBadgeClass(grading?: string): string {
   const g = (grading || '').toLowerCase();
   if (g.includes('sahih')) return 'sn-badge sn-badge-sahih';
@@ -238,7 +256,14 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
 export function StructuredNotesView({ data, outputLanguage }: Props) {
   const lang = data.language || outputLanguage || 'English';
   const isRtl = isRtlLang(lang);
-  const rootClass = isRtl ? 'sn-doc sn-rtl' : lang === 'Roman Urdu' ? 'sn-doc sn-roman' : 'sn-doc sn-ltr';
+  const rootClass =
+    lang === 'Arabic'
+      ? 'sn-doc sn-ar'
+      : lang === 'Urdu'
+      ? 'sn-doc sn-rtl'
+      : lang === 'Roman Urdu'
+      ? 'sn-doc sn-roman'
+      : 'sn-doc sn-ltr';
 
   let sectionNum = 1;
   const labels = {
@@ -347,29 +372,59 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
           />
           <ul className="sn-ref-list">
             {data.verified_references.map((v, i) => {
-              const hasArabicDetail = /[\u0600-\u06FF]/.test(v.detail || '');
+              const refText = v.reference || '';
+              const detailText = v.detail || '';
+              const refHasRtl = hasArabicScript(refText);
+              const refIsUrdu = refHasRtl && isLikelyUrduText(refText, lang);
+              const detailHasRtl = hasArabicScript(detailText);
+              const detailIsUrdu = detailHasRtl && isLikelyUrduText(detailText, lang);
+              const refHeadRtl = refHasRtl || isRtl;
+
+              const refCls = refHasRtl
+                ? refIsUrdu
+                  ? 'sn-ref-text-ur'
+                  : 'sn-ref-text-ar'
+                : lang === 'Roman Urdu'
+                ? 'sn-ref-text-ru'
+                : 'sn-ref-text';
+
+              const detailBlockCls = detailIsUrdu
+                ? 'sn-ref-arabic-detail sn-ref-detail-ur'
+                : v.kind === 'quran'
+                ? 'sn-ref-arabic-detail sn-ref-quran'
+                : v.kind === 'hadith'
+                ? 'sn-ref-arabic-detail sn-ref-hadith'
+                : 'sn-ref-arabic-detail sn-ref-detail-ar';
+
               return (
                 <li key={i} className="sn-ref-item">
-                  <div className="sn-ref-head" dir="ltr">
-                    <span className={`sn-quote-kind sn-kind-${v.kind || 'scholar'}`}>
+                  <div className="sn-ref-head" dir={refHeadRtl ? 'rtl' : 'ltr'}>
+                    <span dir="ltr" className={`sn-quote-kind sn-kind-${v.kind || 'scholar'}`}>
                       {(v.kind || 'ref').toUpperCase()}
                     </span>
-                    <span className="sn-ref-text">{v.reference}</span>
-                    {v.detail && !hasArabicDetail ? (
-                      <span className="sn-ref-detail">— {v.detail}</span>
+                    <span
+                      className={refCls}
+                      dir={refHasRtl ? 'rtl' : 'ltr'}
+                      lang={refHasRtl ? (refIsUrdu ? 'ur' : 'ar') : undefined}
+                    >
+                      {refText}
+                    </span>
+                    {detailText && !detailHasRtl ? (
+                      <span
+                        className={lang === 'Roman Urdu' ? 'sn-ref-detail-ru' : 'sn-ref-detail'}
+                        dir="ltr"
+                      >
+                        — {detailText}
+                      </span>
                     ) : null}
                   </div>
-                  {v.detail && hasArabicDetail ? (
+                  {detailText && detailHasRtl ? (
                     <div
-                      className={
-                        v.kind === 'quran'
-                          ? 'sn-ref-arabic-detail sn-ref-quran'
-                          : 'sn-ref-arabic-detail sn-ref-hadith'
-                      }
+                      className={detailBlockCls}
                       dir="rtl"
-                      lang="ar"
+                      lang={detailIsUrdu ? 'ur' : 'ar'}
                     >
-                      {v.detail}
+                      {detailText}
                     </div>
                   ) : null}
                 </li>

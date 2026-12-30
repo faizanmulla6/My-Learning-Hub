@@ -158,7 +158,7 @@ export function BooksView() {
                 <div
                   className="text-sm text-slate-700"
                   dir="rtl"
-                  style={{ fontFamily: 'var(--font-hadith-arabic)' }}
+                  style={{ fontFamily: 'var(--font-books-arabic)' }}
                 >
                   {selected.title_ar}
                 </div>
@@ -291,7 +291,7 @@ export function BooksView() {
                   <p
                     className="text-right text-base text-slate-700"
                     dir="rtl"
-                    style={{ fontFamily: 'var(--font-hadith-arabic)' }}
+                    style={{ fontFamily: 'var(--font-books-arabic)' }}
                   >
                     {book.title_ar}
                   </p>

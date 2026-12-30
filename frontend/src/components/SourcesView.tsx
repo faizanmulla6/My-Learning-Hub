@@ -375,7 +375,7 @@ export function SourcesView({ onGoBooks }: Props) {
                 dir="rtl"
                 lang="ar"
                 className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-right text-slate-900"
-                style={{ fontFamily: 'var(--font-hadith-arabic)', fontSize: '1.15rem', lineHeight: 2.1 }}
+                style={{ fontFamily: 'var(--font-books-arabic)', fontSize: '1.15rem', lineHeight: 2.1 }}
               >
                 {openPage.text}
               </pre>
@@ -400,7 +400,7 @@ export function SourcesView({ onGoBooks }: Props) {
                       dir="rtl"
                       lang="ar"
                       className="mt-2 line-clamp-3 text-right text-sm text-slate-700"
-                      style={{ fontFamily: 'var(--font-hadith-arabic)', lineHeight: 1.9 }}
+                      style={{ fontFamily: 'var(--font-books-arabic)', lineHeight: 1.9 }}
                     >
                       {item.preview}
                     </p>

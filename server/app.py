@@ -285,8 +285,10 @@ def get_settings_dict(conn) -> Dict[str, Any]:
         "exam_en_explanation": "Plus Jakarta Sans",
         "exam_en_size": "1",
         # Urdu (RTL)
+        "urdu_heading": "Noto Naskh Arabic",
         "urdu_body": "Noto Naskh Arabic",
         "urdu_translation": "Noto Naskh Arabic",
+        "urdu_reference": "Noto Naskh Arabic",
         "exam_ur_heading": "Noto Naskh Arabic",
         "exam_ur_prompt": "Noto Naskh Arabic",
         "exam_ur_options": "Noto Naskh Arabic",
@@ -294,6 +296,7 @@ def get_settings_dict(conn) -> Dict[str, Any]:
         "exam_ur_size": "1.12",
         # Roman Urdu (LTR)
         "roman_urdu_body": "Plus Jakarta Sans",
+        "roman_urdu_reference": "Plus Jakarta Sans",
         "exam_ru_heading": "Plus Jakarta Sans",
         "exam_ru_prompt": "Plus Jakarta Sans",
         "exam_ru_options": "Plus Jakarta Sans",
@@ -303,6 +306,9 @@ def get_settings_dict(conn) -> Dict[str, Any]:
         "quran_arabic": "Digital Khatt V1",
         "hadith_arabic": "Amiri",
         "arabic_body": "Amiri",
+        "arabic_reference": "Amiri",
+        "books_arabic": "Amiri",
+        "matn_arabic": "Scheherazade New",
         "exam_ar_heading": "Amiri",
         "exam_ar_prompt": "Scheherazade New",
         "exam_ar_options": "Scheherazade New",
@@ -3620,6 +3626,37 @@ def _qaf_v1_rpc(api_key: str, method: str, params: Dict[str, Any] = None):
     return {}
 
 
+_MCP_SESSION_CACHE: Dict[str, Tuple[float, str]] = {}
+_MCP_SESSION_LOCK = __import__("threading").Lock()
+_MCP_SESSION_TTL = 300.0
+
+
+def _mcp_init_session(req, url: str, headers: Dict[str, str]) -> str:
+    init_payload = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2024-11-05",
+            "capabilities": {},
+            "clientInfo": {"name": "MyLearningHub", "version": "1.0.0"},
+        },
+    }
+    init_resp = req.post(url, headers=headers, json=init_payload, timeout=8)
+    if init_resp.status_code == 401:
+        www_auth = init_resp.headers.get("www-authenticate", "")
+        if "oauth-protected-resource" in www_auth:
+            raise ValueError(
+                "This MCP server requires OAuth browser sign-in (it does not accept static API keys like qaf_sk_...)."
+            )
+        raise ValueError(f"MCP unauthorized (401): {init_resp.text[:250]}")
+    sid = init_resp.headers.get("mcp-session-id") or init_resp.headers.get("Mcp-Session-Id") or ""
+    if sid:
+        with _MCP_SESSION_LOCK:
+            _MCP_SESSION_CACHE[url] = (time.time(), sid)
+    return sid
+
+
 def _mcp_rpc(url: str, api_key: str, method: str, params: Dict[str, Any] = None):
     import requests as req
 
@@ -3633,32 +3670,30 @@ def _mcp_rpc(url: str, api_key: str, method: str, params: Dict[str, Any] = None)
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
-    # Perform MCP Streamable HTTP initialize handshake to obtain Mcp-Session-Id if required
-    init_payload = {
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "initialize",
-        "params": {
-            "protocolVersion": "2024-11-05",
-            "capabilities": {},
-            "clientInfo": {"name": "MyLearningHub", "version": "1.0.0"},
-        },
-    }
-    init_resp = req.post(url, headers=headers, json=init_payload, timeout=20)
-    if init_resp.status_code == 401:
-        www_auth = init_resp.headers.get("www-authenticate", "")
-        if "oauth-protected-resource" in www_auth:
-            raise ValueError(
-                "This MCP server requires OAuth browser sign-in (it does not accept static API keys like qaf_sk_...)."
-            )
-        raise ValueError(f"MCP unauthorized (401): {init_resp.text[:250]}")
-
-    sid = init_resp.headers.get("mcp-session-id") or init_resp.headers.get("Mcp-Session-Id")
+    # Reuse cached Mcp-Session-Id for 5 min to halve HTTP round-trips during Cross-Check
+    sid = ""
+    with _MCP_SESSION_LOCK:
+        cached = _MCP_SESSION_CACHE.get(url)
+        if cached and time.time() - cached[0] < _MCP_SESSION_TTL:
+            sid = cached[1]
+    if not sid:
+        sid = _mcp_init_session(req, url, headers)
     if sid:
         headers["Mcp-Session-Id"] = sid
 
     payload = {"jsonrpc": "2.0", "id": 2, "method": method, "params": params or {}}
-    resp = req.post(url, headers=headers, json=payload, timeout=25)
+    resp = req.post(url, headers=headers, json=payload, timeout=12)
+    # If cached session expired, re-initialize once and retry
+    if resp.status_code in (400, 404) and sid:
+        with _MCP_SESSION_LOCK:
+            _MCP_SESSION_CACHE.pop(url, None)
+        sid = _mcp_init_session(req, url, headers)
+        if sid:
+            headers["Mcp-Session-Id"] = sid
+        else:
+            headers.pop("Mcp-Session-Id", None)
+        resp = req.post(url, headers=headers, json=payload, timeout=12)
+
     if not resp.ok:
         raise ValueError(f"MCP error ({resp.status_code}): {resp.text[:300]}")
 

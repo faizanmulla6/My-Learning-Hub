@@ -170,7 +170,7 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
               onClick={() => mine && !marking && play(mine)}
               title={mine ? 'Play the explanation' : undefined}
               className={mine && !marking ? 'cursor-pointer' : ''}
-              style={{ fontFamily: 'var(--font-hadith-arabic)', fontSize: size, lineHeight: 2.2 }}
+              style={{ fontFamily: 'var(--font-matn-arabic)', fontSize: size, lineHeight: 2.2 }}
             >
               {p.arabic_text}
             </p>

@@ -92,7 +92,7 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Com
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{app}\stop_server.bat"; Parameters: "--silent"; Flags: runhidden waituntilterminated
+Filename: "{app}\stop_server.bat"; Parameters: "--silent"; RunOnceId: "StopServer"; Flags: runhidden waituntilterminated
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\server\__pycache__"

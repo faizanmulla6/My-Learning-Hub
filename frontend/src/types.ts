@@ -331,8 +331,10 @@ export interface FontPreferences {
   exam_en_explanation: string;
   exam_en_size: string;
   // Urdu (RTL)
+  urdu_heading: string;
   urdu_body: string;
   urdu_translation: string;
+  urdu_reference: string;
   exam_ur_heading: string;
   exam_ur_prompt: string;
   exam_ur_options: string;
@@ -340,6 +342,7 @@ export interface FontPreferences {
   exam_ur_size: string;
   // Roman Urdu (LTR)
   roman_urdu_body: string;
+  roman_urdu_reference: string;
   exam_ru_heading: string;
   exam_ru_prompt: string;
   exam_ru_options: string;
@@ -349,6 +352,9 @@ export interface FontPreferences {
   quran_arabic: string;
   hadith_arabic: string;
   arabic_body: string;
+  arabic_reference: string;
+  books_arabic: string;
+  matn_arabic: string;
   exam_ar_heading: string;
   exam_ar_prompt: string;
   exam_ar_options: string;

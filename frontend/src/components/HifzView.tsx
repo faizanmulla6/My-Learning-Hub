@@ -408,7 +408,7 @@ export function HifzView() {
                   <div>
                     <div className="text-sm font-bold text-slate-900">{m.title_en}</div>
                     {m.title_ar && (
-                      <div dir="rtl" className="text-base text-slate-700" style={{ fontFamily: 'var(--font-hadith-arabic)' }}>
+                      <div dir="rtl" className="text-base text-slate-700" style={{ fontFamily: 'var(--font-matn-arabic)' }}>
                         {m.title_ar}
                       </div>
                     )}
@@ -540,7 +540,7 @@ export function HifzView() {
                         lang="ar"
                         className="text-right text-slate-900"
                         style={{
-                          fontFamily: 'var(--font-hadith-arabic)',
+                          fontFamily: 'var(--font-matn-arabic)',
                           fontSize: '1.55rem',
                           lineHeight: 2.35,
                         }}

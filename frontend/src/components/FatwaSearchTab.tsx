@@ -35,6 +35,8 @@ interface ChannelItem {
 }
 
 interface ApiStatus {
+  tavily_api_key_set: boolean;
+  tavily_api: boolean;
   google_cse_api_key_set: boolean;
   search_engine_id_ar_set: boolean;
   search_engine_id_en_set: boolean;
@@ -74,11 +76,14 @@ interface Props {
 
 export function FatwaSearchTab({ notify }: Props) {
   const [mode, setMode] = useState<'web' | 'youtube'>('web');
+  const [searchEngine, setSearchEngine] = useState<'auto' | 'tavily' | 'duckduckgo'>('auto');
   const [searchScope, setSearchScope] = useState<'scholars' | 'broad'>('scholars');
   const [lang, setLang] = useState<'all' | 'ar' | 'en' | 'custom'>('all');
   const [sites, setSites] = useState<SiteItem[]>([]);
   const [channels, setChannels] = useState<ChannelItem[]>([]);
   const [apis, setApis] = useState<ApiStatus>({
+    tavily_api_key_set: false,
+    tavily_api: false,
     google_cse_api_key_set: false,
     search_engine_id_ar_set: false,
     search_engine_id_en_set: false,
@@ -134,6 +139,7 @@ export function FatwaSearchTab({ notify }: Props) {
   const [editChanLabel, setEditChanLabel] = useState('');
 
   // API keys form
+  const [kTavily, setKTavily] = useState('');
   const [kGoogle, setKGoogle] = useState('');
   const [kCxAr, setKCxAr] = useState('');
   const [kCxEn, setKCxEn] = useState('');
@@ -210,7 +216,13 @@ export function FatwaSearchTab({ notify }: Props) {
     setResultDomainFilter('');
     setNote('');
     try {
-      const sp = new URLSearchParams({ q, lang, mode: searchScope, start: String(start) });
+      const sp = new URLSearchParams({
+        q,
+        lang,
+        mode: searchScope,
+        engine: searchEngine,
+        start: String(start),
+      });
       if (searchScope === 'scholars' && selectedSites.length > 0) {
         sp.set('sites', selectedSites.join(','));
       }
@@ -427,6 +439,7 @@ export function FatwaSearchTab({ notify }: Props) {
     setSavingKeys(true);
     try {
       const payload: Record<string, string> = {};
+      if (kTavily.trim()) payload.tavily_api_key = kTavily.trim();
       if (kGoogle.trim()) payload.google_cse_api_key = kGoogle.trim();
       if (kCxAr.trim()) payload.search_engine_id_ar = kCxAr.trim();
       if (kCxEn.trim()) payload.search_engine_id_en = kCxEn.trim();
@@ -439,6 +452,7 @@ export function FatwaSearchTab({ notify }: Props) {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Could not save keys.');
       setApis(d.apis);
+      setKTavily('');
       setKGoogle('');
       setKCxAr('');
       setKCxEn('');
@@ -497,6 +511,21 @@ export function FatwaSearchTab({ notify }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {mode === 'web' && (
+            <select
+              value={searchEngine}
+              onChange={(e) => setSearchEngine(e.target.value as 'auto' | 'tavily' | 'duckduckgo')}
+              aria-label="Web search engine"
+              title="Choose Auto (Tavily then DuckDuckGo), Tavily API, or Zero-Key DuckDuckGo"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              <option value="auto">
+                {apis.tavily_api ? 'Auto (Tavily → DDG)' : 'Auto (DuckDuckGo)'}
+              </option>
+              <option value="tavily">Tavily API (1,000/mo free)</option>
+              <option value="duckduckgo">DuckDuckGo (Zero-Key)</option>
+            </select>
+          )}
           <button
             type="button"
             onClick={() => { setShowDbManager(true); setDbFilter(''); }}
@@ -508,13 +537,13 @@ export function FatwaSearchTab({ notify }: Props) {
             type="button"
             onClick={() => setShowApiModal(true)}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-              apis.google_cse_ar || apis.google_cse_en || apis.youtube_api
+              apis.tavily_api || apis.youtube_api || apis.google_cse_ar || apis.google_cse_en
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                 : 'border-amber-200 bg-amber-50 text-amber-800'
             }`}
           >
             <KeyRound className="h-3.5 w-3.5" />
-            API Keys {apis.google_cse_ar || apis.google_cse_en || apis.youtube_api ? '(Connected)' : '(Setup)'}
+            API Keys {apis.tavily_api || apis.youtube_api || apis.google_cse_ar || apis.google_cse_en ? '(Connected)' : '(Setup)'}
           </button>
         </div>
       </div>
@@ -619,7 +648,7 @@ export function FatwaSearchTab({ notify }: Props) {
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                Broad (CSE Default)
+                Broad (All Web)
               </button>
               {query && (
                 <button
@@ -993,7 +1022,7 @@ export function FatwaSearchTab({ notify }: Props) {
         </div>
       )}
 
-      {/* ---------------- MODAL 3: API Keys (Google CSE + YouTube Data API) ---------------- */}
+      {/* ---------------- MODAL 3: API Keys (Tavily + YouTube + Legacy Google CSE) ---------------- */}
       {showApiModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowApiModal(false)}>
           <form onSubmit={handleSaveApiKeys} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -1002,13 +1031,27 @@ export function FatwaSearchTab({ notify }: Props) {
               <button type="button" onClick={() => setShowApiModal(false)}><X className="h-4 w-4 text-slate-400" /></button>
             </div>
             <p className="text-[11px] text-slate-500">
-              Stored privately in your local SQLite database (never exposed back to the browser). Leave blank to keep existing saved keys.
+              Stored privately in your local SQLite database (never exposed back to the browser). Leave blank to keep existing saved keys. Zero-key <strong>DuckDuckGo</strong> always works as fallback.
             </p>
             {[
-              { field: 'google_cse_api_key', label: 'Google Custom Search API Key', set: apis.google_cse_api_key_set, val: kGoogle, setter: setKGoogle },
-              { field: 'search_engine_id_ar', label: 'Search Engine ID (Arabic / Default CX)', set: apis.search_engine_id_ar_set, val: kCxAr, setter: setKCxAr },
-              { field: 'search_engine_id_en', label: 'Search Engine ID (English CX)', set: apis.search_engine_id_en_set, val: kCxEn, setter: setKCxEn },
-              { field: 'youtube_api_key', label: 'YouTube Data API v3 Key', set: apis.youtube_api_key_set, val: kYt, setter: setKYt },
+              {
+                field: 'tavily_api_key',
+                label: 'Tavily API Key (Recommended — Free 1,000/mo)',
+                hint: 'No credit card required. Get a free key at app.tavily.com.',
+                link: 'https://app.tavily.com',
+                set: apis.tavily_api_key_set,
+                val: kTavily,
+                setter: setKTavily,
+              },
+              {
+                field: 'youtube_api_key',
+                label: 'YouTube Data API v3 Key',
+                hint: 'Enables inline scholar channel video search & Studio import.',
+                link: '',
+                set: apis.youtube_api_key_set,
+                val: kYt,
+                setter: setKYt,
+              },
             ].map((item) => (
               <div key={item.field} className="space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
@@ -1026,11 +1069,54 @@ export function FatwaSearchTab({ notify }: Props) {
                   type="password"
                   value={item.val}
                   onChange={(e) => item.setter(e.target.value)}
-                  placeholder={item.set ? '•••••••• (enter new value to replace)' : 'Paste key or ID...'}
+                  placeholder={item.set ? '•••••••• (enter new value to replace)' : 'Paste key...'}
                   className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
                 />
+                <div className="text-[10px] text-slate-500">
+                  {item.hint}{' '}
+                  {item.link && (
+                    <a href={item.link} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline">
+                      Open Tavily
+                    </a>
+                  )}
+                </div>
               </div>
             ))}
+
+            <details className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+              <summary className="cursor-pointer text-[11px] font-semibold text-slate-600">
+                Legacy: Google Custom Search (shutting down Jan 1, 2027)
+              </summary>
+              <div className="mt-2.5 space-y-2.5">
+                {[
+                  { field: 'google_cse_api_key', label: 'Google Custom Search API Key', set: apis.google_cse_api_key_set, val: kGoogle, setter: setKGoogle },
+                  { field: 'search_engine_id_ar', label: 'Search Engine ID (Arabic / Default CX)', set: apis.search_engine_id_ar_set, val: kCxAr, setter: setKCxAr },
+                  { field: 'search_engine_id_en', label: 'Search Engine ID (English CX)', set: apis.search_engine_id_en_set, val: kCxEn, setter: setKCxEn },
+                ].map((item) => (
+                  <div key={item.field} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-slate-600">{item.label}</span>
+                      {item.set ? (
+                        <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                          Saved
+                          <button type="button" onClick={() => void clearApiKeyField(item.field)} className="text-rose-600 hover:underline">Clear</button>
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Not set</span>
+                      )}
+                    </div>
+                    <input
+                      type="password"
+                      value={item.val}
+                      onChange={(e) => item.setter(e.target.value)}
+                      placeholder={item.set ? '•••••••• (enter new value to replace)' : 'Legacy key/ID...'}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </details>
+
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowApiModal(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600">Cancel</button>
               <button type="submit" disabled={savingKeys} className="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60">

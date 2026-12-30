@@ -1288,6 +1288,33 @@ export function LectureStudio({
     onUpdated();
   };
 
+  if (!loading && !detail) {
+    return (
+      <div className="mx-auto mt-10 max-w-md space-y-3 rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-sm">
+        <p className="text-sm font-bold text-slate-900">Could not open Lecture Studio</p>
+        <p className="text-xs text-rose-700">
+          {notesError || 'Lecture not found. The server may be running from a different database folder.'}
+        </p>
+        <div className="flex justify-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadDetail()}
+            className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (loading || !detail) {
     return (
       <div className="flex h-64 items-center justify-center text-slate-500">
@@ -1351,11 +1378,17 @@ export function LectureStudio({
       --font-sub-heading: ${getComputedStyle(document.documentElement).getPropertyValue('--font-sub-heading') || "'Plus Jakarta Sans', sans-serif"};
       --font-body: ${getComputedStyle(document.documentElement).getPropertyValue('--font-body') || "'Plus Jakarta Sans', sans-serif"};
       --font-roman-urdu: ${getComputedStyle(document.documentElement).getPropertyValue('--font-roman-urdu') || "'Plus Jakarta Sans', sans-serif"};
+      --font-roman-urdu-reference: ${getComputedStyle(document.documentElement).getPropertyValue('--font-roman-urdu-reference') || "'Plus Jakarta Sans', sans-serif"};
       --font-quran-arabic: ${getComputedStyle(document.documentElement).getPropertyValue('--font-quran-arabic') || "'KFGQPC Uthmanic HAFS', 'Digital Khatt V1', serif"};
       --font-hadith-arabic: ${getComputedStyle(document.documentElement).getPropertyValue('--font-hadith-arabic') || "'Amiri', serif"};
+      --font-books-arabic: ${getComputedStyle(document.documentElement).getPropertyValue('--font-books-arabic') || "'Amiri', serif"};
+      --font-matn-arabic: ${getComputedStyle(document.documentElement).getPropertyValue('--font-matn-arabic') || "'Scheherazade New', serif"};
+      --font-urdu-heading: ${getComputedStyle(document.documentElement).getPropertyValue('--font-urdu-heading') || "'Noto Naskh Arabic', sans-serif"};
       --font-urdu-translation: ${getComputedStyle(document.documentElement).getPropertyValue('--font-urdu-translation') || "'Noto Naskh Arabic', sans-serif"};
       --font-urdu-body: ${getComputedStyle(document.documentElement).getPropertyValue('--font-urdu-body') || "'Noto Naskh Arabic', sans-serif"};
+      --font-urdu-reference: ${getComputedStyle(document.documentElement).getPropertyValue('--font-urdu-reference') || "'Noto Naskh Arabic', sans-serif"};
       --font-arabic-body: ${getComputedStyle(document.documentElement).getPropertyValue('--font-arabic-body') || "'Amiri', serif"};
+      --font-arabic-reference: ${getComputedStyle(document.documentElement).getPropertyValue('--font-arabic-reference') || "'Amiri', serif"};
       --font-reference: ${getComputedStyle(document.documentElement).getPropertyValue('--font-reference') || "'Plus Jakarta Sans', sans-serif"};
     }
     @page {
@@ -1363,20 +1396,20 @@ export function LectureStudio({
       margin: 16mm 13mm 16mm 13mm;
       @bottom-left {
         content: "My Learning Hub • ${safeCourseCss}";
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--font-reference, 'Plus Jakarta Sans', sans-serif);
         font-size: 8pt;
         color: #64748b;
       }
       @bottom-right {
         content: "Page " counter(page) " of " counter(pages);
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: var(--font-reference, 'Plus Jakarta Sans', sans-serif);
         font-size: 8pt;
         font-weight: 600;
         color: #334155;
       }
     }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    html, body { margin: 0; padding: 0; background: #ffffff; color: #1e293b; font-family: 'Plus Jakarta Sans', sans-serif; overflow: visible !important; }
+    html, body { margin: 0; padding: 0; background: #ffffff; color: #1e293b; font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif); overflow: visible !important; }
     .page-border { position: fixed; inset: 0; border: 1pt solid #94a3b8; border-radius: 3pt; pointer-events: none; z-index: 100; }
     .doc-wrap { padding: 5mm 6mm; width: 100%; }
     .meta-box { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; break-inside: avoid; }
@@ -1396,7 +1429,7 @@ export function LectureStudio({
     .study-prose h1 { font-family: var(--font-main-heading); font-size: 14pt; font-weight: 800; color: #0f172a; background: linear-gradient(135deg, #eff6ff, #f8fafc, #ecfdf5); border: 1px solid #bfdbfe; border-bottom: 2.5px solid #2563eb; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; break-after: avoid; }
     .study-prose h2 { font-family: var(--font-main-heading); font-size: 11.2pt; font-weight: 700; color: #1d4ed8; background: #f0f7ff; border-inline-start: 4px solid #2563eb; border-top: 1px solid #dbeafe; border-inline-end: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe; border-radius: 6px; padding: 5px 10px; margin: 14px 0 8px; break-after: avoid; }
     .study-prose h3 { font-family: var(--font-sub-heading); font-size: 10.2pt; font-weight: 700; color: #0f766e; border-bottom: 1px dashed #99f6e4; padding-bottom: 3px; margin: 11px 0 6px; break-after: avoid; }
-    .study-prose p { margin: 5px 0; break-inside: avoid; }
+    .study-prose p { margin: 5px 0; orphans: 3; widows: 3; }
     .study-prose strong { color: #1e3a8a; background: #eef2ff; padding: 0 3px; border-radius: 3px; }
     .study-prose.rtl-content strong { background: transparent; padding: 0; border-radius: 0; color: #1e3a8a; font-weight: 700; }
     .study-prose ul, .study-prose ol { margin: 5px 0 8px; padding-inline-start: 20px; }
@@ -1412,14 +1445,20 @@ export function LectureStudio({
     .arabic-quote-block { font-family: var(--font-quran-arabic); direction: rtl; text-align: right; font-size: 14.5pt; line-height: 2.2; color: #0f172a; border-bottom: 1px dashed #cbd5e1; padding-bottom: 4px; }
     .hadith-quote-block { font-family: var(--font-hadith-arabic); direction: rtl; text-align: right; font-size: 13pt; line-height: 2.15; color: #0f172a; border-bottom: 1px dashed #cbd5e1; padding-bottom: 4px; }
     .quote-ref-line { font-family: var(--font-reference); direction: ltr; text-align: left; font-size: 7.8pt; color: #4f46e5; font-weight: 600; font-style: italic; border: none; border-top: 1px solid #e2e8f0; padding-top: 4px; margin-top: 4px; background: transparent; border-radius: 0; }
-    .study-prose table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0; font-size: 8.8pt; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; break-inside: avoid; }
+    .study-prose table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0; font-size: 8.8pt; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+    .study-prose thead { display: table-header-group; }
     .study-prose th { background: #eff6ff; color: #1e3a8a; font-weight: 700; padding: 6px 8px; border-bottom: 1px solid #cbd5e1; border-inline-end: 1px solid #e2e8f0; text-align: start; }
     .study-prose td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; border-inline-end: 1px solid #e2e8f0; text-align: start; }
-    .study-prose tr { break-inside: avoid; }
+    .study-prose tr { break-inside: avoid; page-break-inside: avoid; }
     .study-prose tbody tr:nth-child(even) { background: #f8fafc; }
     .study-prose code { font-family: 'JetBrains Mono', monospace; font-size: 8pt; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 1px 4px; border-radius: 4px; }
     .study-prose svg { max-width: 100%; height: auto; break-inside: avoid; }
     ${liveSnCss}
+    /* Allow long prose, tables & revision packs to flow across page breaks without leaving blank pages */
+    .sn-body-p, .sn-table-wrap, .sn-revision-pack { break-inside: auto !important; page-break-inside: auto !important; }
+    .sn-body-p { orphans: 3; widows: 3; }
+    .sn-table thead { display: table-header-group; }
+    .sn-table tr, .sn-rev-block { break-inside: avoid !important; page-break-inside: avoid !important; }
   </style>
 </head>
 <body>
@@ -2717,7 +2756,15 @@ export function LectureStudio({
                 </div>
               )}
 
-              {verifyReport && (
+              {verifyReport && (() => {
+                const isMostlyAr = (s?: string) => {
+                  const t = (s || '').trim();
+                  if (!t) return false;
+                  const ar = (t.match(/[\u0600-\u06FF]/g) || []).length;
+                  const la = (t.match(/[A-Za-z]/g) || []).length;
+                  return ar > 0 && (la === 0 || ar > la);
+                };
+                return (
                 <div className="no-print border-b border-slate-200 bg-emerald-50/40 p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900">
@@ -2740,14 +2787,14 @@ export function LectureStudio({
                       {(verifyReport.quran || []).map((q, idx) => (
                         <div
                           key={`q-${idx}`}
-                          className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-1.5"
+                          className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-900">
+                            <span className="app-ref-text text-xs font-bold text-slate-900">
                               Quran: {q.reference}
                             </span>
                             <span
-                              className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                              className={`app-ref-text rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
                                 q.status === 'verified'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : q.status === 'partial'
@@ -2758,21 +2805,24 @@ export function LectureStudio({
                               {q.status}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600">
-                            <strong>In Notes:</strong> {q.quote_in_notes}
-                          </p>
+                          {q.quote_in_notes && (
+                            <p dir={isMostlyAr(q.quote_in_notes) ? 'rtl' : 'ltr'} className={`text-slate-600 ${isMostlyAr(q.quote_in_notes) ? 'app-quran-arabic text-right !text-[1.2rem]' : 'app-body-text text-xs'}`}>
+                              <strong dir="ltr" className="mr-1 font-sans text-xs">In Notes:</strong>
+                              {q.quote_in_notes}
+                            </p>
+                          )}
                           {q.verified_arabic && (
-                            <p className="rtl-content text-sm font-semibold text-slate-900">
+                            <p dir="rtl" lang="ar" className="app-quran-arabic rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 text-right text-slate-900">
                               {q.verified_arabic}
                             </p>
                           )}
                           {q.verified_translation && (
-                            <p className="text-xs text-emerald-900">
+                            <p className="app-body-text text-xs text-emerald-900">
                               <strong>Verified (Sahih Int.):</strong> {q.verified_translation}
                             </p>
                           )}
                           {q.tafsir_summary && (
-                            <p className="rtl-content text-xs text-slate-700 bg-slate-50 p-2 rounded">
+                            <p dir={isMostlyAr(q.tafsir_summary) ? 'rtl' : 'auto'} className={`rounded bg-slate-50 p-2.5 text-slate-700 whitespace-pre-line ${isMostlyAr(q.tafsir_summary) ? 'app-arabic-body text-right' : 'app-body-text text-xs'}`}>
                               {q.tafsir_summary}
                             </p>
                           )}
@@ -2781,7 +2831,7 @@ export function LectureStudio({
                               href={q.source_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                              className="app-ref-text inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
                             >
                               <ExternalLink className="h-3 w-3" />
                               View on Quran.com
@@ -2793,14 +2843,14 @@ export function LectureStudio({
                       {(verifyReport.hadith || []).map((h, idx) => (
                         <div
                           key={`h-${idx}`}
-                          className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-1.5"
+                          className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-900">
+                            <span className="app-ref-text text-xs font-bold text-slate-900">
                               Hadith: {h.reference}
                             </span>
                             <span
-                              className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                              className={`app-ref-text rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
                                 h.status === 'verified'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : 'bg-amber-100 text-amber-800'
@@ -2809,16 +2859,19 @@ export function LectureStudio({
                               {h.status}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600">
-                            <strong>In Notes:</strong> {h.quote_in_notes}
-                          </p>
+                          {h.quote_in_notes && (
+                            <p dir={isMostlyAr(h.quote_in_notes) ? 'rtl' : 'ltr'} className={`text-slate-600 ${isMostlyAr(h.quote_in_notes) ? 'app-hadith-arabic text-right' : 'app-body-text text-xs'}`}>
+                              <strong dir="ltr" className="mr-1 font-sans text-xs">In Notes:</strong>
+                              {h.quote_in_notes}
+                            </p>
+                          )}
                           {h.source_title && (
-                            <p className="text-xs font-semibold text-indigo-900">
+                            <p className="app-ref-text text-xs font-semibold text-indigo-900">
                               Source Match: {h.source_title}
                             </p>
                           )}
                           {h.verified_text && (
-                            <p className="rtl-content text-xs text-slate-800 bg-slate-50 p-2 rounded">
+                            <p dir={isMostlyAr(h.verified_text) ? 'rtl' : 'auto'} className={`rounded bg-slate-50 p-2.5 text-slate-800 whitespace-pre-line ${isMostlyAr(h.verified_text) ? 'app-hadith-arabic text-right' : 'app-body-text text-xs'}`}>
                               {h.verified_text}
                             </p>
                           )}
@@ -2827,7 +2880,7 @@ export function LectureStudio({
                               href={h.source_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                              className="app-ref-text inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
                             >
                               <ExternalLink className="h-3 w-3" />
                               Open Source in Qaf / Turath
@@ -2838,7 +2891,8 @@ export function LectureStudio({
                     </div>
                   )}
                 </div>
-              )}
+                );
+              })()}
 
               <div className="print-clean-container p-6">
                 {/* Print-only metadata header for clean PDF booklet export */}

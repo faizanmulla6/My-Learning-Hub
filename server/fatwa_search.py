@@ -3,9 +3,10 @@
 Features:
 - SQLite-persisted database of ALL sites & YouTube channels (seeded from aramb-dev/fatwa-search
   defaults on first load — users can Add, Edit, Delete ANY site/channel, or Reset to Defaults).
-- Server-side API key management (Google CSE API Key, CX AR, CX EN, YouTube Data API v3 Key)
+- Server-side API key management (Tavily API Key, YouTube Data API v3 Key, plus legacy Google CSE)
   stored in SQLite `settings` (fallback to .env). Secret values are NEVER sent back in plain text.
-- Google Custom Search API with pagination (`start`) + multi-site OR clause + zero-key DuckDuckGo fallback.
+- Tavily Search API (`include_domains` scoped, 1 credit/basic search, 1,000/mo free) + zero-key
+  DuckDuckGo scoped `site:` fallback + user-selectable engine (`auto`, `tavily`, `duckduckgo`, `google_cse`).
 - YouTube Data API v3 with multi-channel support, `QUOTA_EXCEEDED` detection + zero-key direct links.
 """
 
@@ -46,6 +47,14 @@ DEFAULT_AR_SITES: List[Dict[str, str]] = [
     {"domain": "miraath.net", "label": "ميراث الأنبياء", "lang": "ar"},
     {"domain": "al-albany.com", "label": "الألباني", "lang": "ar"},
     {"domain": "rabee.net", "label": "ربيع المدخلي", "lang": "ar"},
+    # Yemen Salafi Scholars (official sites & archives)
+    {"domain": "muqbel.net", "label": "الإمام مقبل الوادعي", "lang": "ar"},
+    {"domain": "al3ilm.net", "label": "شبكة العلم الشرعي", "lang": "ar"},
+    {"domain": "sh-yahia.net", "label": "يحيى الحجوري", "lang": "ar"},
+    {"domain": "abubilal.net", "label": "أبو بلال الحضرمي", "lang": "ar"},
+    {"domain": "alzoukory.com", "label": "عبد الحميد الزعكري", "lang": "ar"},
+    {"domain": "abuamro.com", "label": "أبو عمرو الحجوري", "lang": "ar"},
+    {"domain": "alilmia.net", "label": "الشبكة العلمية السلفية (العدني/باشعيب/المصقري)", "lang": "ar"},
 ]
 
 DEFAULT_EN_SITES: List[str] = [
@@ -229,6 +238,11 @@ def _load_api_keys(conn) -> Dict[str, str]:
         except Exception:
             stored = {}
     return {
+        "tavily_api_key": (
+            stored.get("tavily_api_key")
+            or os.environ.get("TAVILY_API_KEY")
+            or ""
+        ).strip(),
         "google_cse_api_key": (
             stored.get("google_cse_api_key")
             or os.environ.get("GOOGLE_CSE_API_KEY")
@@ -258,6 +272,8 @@ def _load_api_keys(conn) -> Dict[str, str]:
 
 def _api_status(keys: Dict[str, str]) -> Dict[str, Any]:
     return {
+        "tavily_api_key_set": bool(keys["tavily_api_key"]),
+        "tavily_api": bool(keys["tavily_api_key"]),
         "google_cse_api_key_set": bool(keys["google_cse_api_key"]),
         "search_engine_id_ar_set": bool(keys["search_engine_id_ar"]),
         "search_engine_id_en_set": bool(keys["search_engine_id_en"]),
@@ -266,6 +282,75 @@ def _api_status(keys: Dict[str, str]) -> Dict[str, Any]:
         "google_cse_en": bool(keys["google_cse_api_key"] and keys["search_engine_id_en"]),
         "youtube_api": bool(keys["youtube_api_key"]),
     }
+
+
+def _tavily_site_search(
+    query: str, domains: List[str], api_key: str, limit: int = 15
+) -> Dict[str, Any]:
+    """Call Tavily Search API with optional `include_domains` (1 credit/basic search)."""
+    payload: Dict[str, Any] = {
+        "query": query,
+        "search_depth": "basic",
+        "max_results": max(1, min(20, limit)),
+        "include_answer": False,
+    }
+    if domains:
+        payload["include_domains"] = domains[:200]
+    try:
+        r = requests.post(
+            "https://api.tavily.com/search",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=15,
+        )
+    except Exception as exc:
+        return {"ok": False, "status": 502, "error": f"Tavily request failed: {type(exc).__name__}"}
+
+    try:
+        data = r.json()
+    except Exception:
+        data = {}
+
+    if r.status_code != 200:
+        detail = ""
+        if isinstance(data, dict):
+            raw_d = data.get("detail")
+            if isinstance(raw_d, dict):
+                detail = str(raw_d.get("error") or raw_d.get("message") or "")
+            elif raw_d:
+                detail = str(raw_d)
+            elif data.get("error"):
+                detail = str(data.get("error"))
+        # Ensure the key can never echo back in an error string
+        if api_key and detail:
+            detail = detail.replace(api_key, "[redacted]")
+        if r.status_code == 401:
+            msg = "Invalid Tavily API key."
+        elif r.status_code in (429, 432, 433):
+            msg = f"Tavily quota/rate limit reached ({r.status_code})."
+        else:
+            msg = detail or f"Tavily API error ({r.status_code})."
+        return {"ok": False, "status": r.status_code, "error": msg}
+
+    items: List[Dict[str, str]] = []
+    for it in data.get("results") or []:
+        url = str(it.get("url") or "").strip()
+        title = str(it.get("title") or "").strip()
+        if not url.startswith(("http://", "https://")) or not title:
+            continue
+        display_link = urllib.parse.urlsplit(url).netloc.replace("www.", "")
+        items.append(
+            {
+                "title": title,
+                "link": url,
+                "displayLink": display_link,
+                "snippet": str(it.get("content") or "").strip(),
+            }
+        )
+    return {"ok": True, "items": items}
 
 
 def _ddg_site_search(query: str, domains: List[str], limit: int = 12) -> List[Dict[str, str]]:
@@ -347,7 +432,7 @@ def save_fatwa_api_keys():
     try:
         row = conn.execute("SELECT value FROM settings WHERE key = ?", (API_KEYS_KEY,)).fetchone()
         stored = json.loads(row["value"]) if (row and row["value"]) else {}
-        for field in ("google_cse_api_key", "search_engine_id_ar", "search_engine_id_en", "youtube_api_key"):
+        for field in ("tavily_api_key", "google_cse_api_key", "search_engine_id_ar", "search_engine_id_en", "youtube_api_key"):
             if field in data:
                 val = str(data.get(field) or "").strip()
                 if val == "__CLEAR__":
@@ -528,12 +613,15 @@ def delete_channel():
         conn.close()
 
 
-# ---- Web Search (Google CSE w/ Pagination + Zero-Key DuckDuckGo Fallback) ----
+# ---- Web Search (Tavily API + Zero-Key DuckDuckGo Fallback + Legacy Google CSE) ----
 @bp.route("/api/sources/fatwa/search", methods=["GET"])
 def fatwa_web_search():
     query = (request.args.get("q") or "").strip()
     lang = (request.args.get("lang") or "all").strip().lower()
     mode = (request.args.get("mode") or "scholars").strip().lower()
+    engine_pref = (request.args.get("engine") or "auto").strip().lower()
+    if engine_pref not in ("auto", "tavily", "duckduckgo", "google_cse"):
+        engine_pref = "auto"
     sites_param = (request.args.get("sites") or "").strip()
     try:
         start = max(1, int(request.args.get("start") or 1))
@@ -572,12 +660,64 @@ def fatwa_web_search():
     google_url = f"https://www.google.com/search?q={urllib.parse.quote(scoped_query)}"
     ddg_url = f"https://duckduckgo.com/?q={urllib.parse.quote(scoped_query)}"
 
-    api_key = keys["google_cse_api_key"]
-    cx = keys["search_engine_id_en"] if lang == "en" else keys["search_engine_id_ar"]
-    if not cx:
-        cx = keys["search_engine_id_en"] or keys["search_engine_id_ar"]
+    tavily_key = keys["tavily_api_key"]
+    fallback_note = ""
 
-    if api_key and cx:
+    # 1. Tavily API (primary API search: 1,000/mo free, native include_domains)
+    if engine_pref == "tavily" or (engine_pref == "auto" and tavily_key):
+        if not tavily_key:
+            return jsonify(
+                {
+                    "error": "Tavily API key not set. Open API Keys to add your free Tavily key, or switch to DuckDuckGo.",
+                    "google_url": google_url,
+                    "ddg_url": ddg_url,
+                }
+            ), 400
+        tv = _tavily_site_search(query, chosen, tavily_key, limit=15)
+        if tv["ok"]:
+            items = tv["items"]
+            return jsonify(
+                {
+                    "engine": "tavily",
+                    "query": query,
+                    "start": 1,
+                    "total_results": len(items),
+                    "has_more": False,
+                    "domains_searched": chosen[:60],
+                    "items": items,
+                    "google_url": google_url,
+                    "ddg_url": ddg_url,
+                    "note": (
+                        f"Tavily API · {len(items)} results"
+                        + (f" across {len(chosen)} curated sites" if chosen else " (broad web)")
+                    ),
+                }
+            )
+        if engine_pref == "tavily":
+            status = int(tv.get("status") or 502)
+            return jsonify(
+                {
+                    "error": tv.get("error") or "Tavily search failed.",
+                    "google_url": google_url,
+                    "ddg_url": ddg_url,
+                }
+            ), status if status >= 400 else 502
+        fallback_note = f"{tv.get('error') or 'Tavily unavailable'} — fell back to DuckDuckGo (Zero-Key)."
+
+    # 2. Legacy Google CSE (only when explicitly selected before Jan 1, 2027 shutdown)
+    if engine_pref == "google_cse":
+        api_key = keys["google_cse_api_key"]
+        cx = keys["search_engine_id_en"] if lang == "en" else keys["search_engine_id_ar"]
+        if not cx:
+            cx = keys["search_engine_id_en"] or keys["search_engine_id_ar"]
+        if not (api_key and cx):
+            return jsonify(
+                {
+                    "error": "Google CSE key/CX not configured (Google deprecated Custom Search JSON API — use Tavily API or DuckDuckGo).",
+                    "google_url": google_url,
+                    "ddg_url": ddg_url,
+                }
+            ), 400
         q_api = (
             f"({' OR '.join(f'site:{d}' for d in chosen[:10])}) {query}"
             if chosen and (sites_param or lang in ("ar", "en", "custom"))
@@ -617,6 +757,7 @@ def fatwa_web_search():
         except Exception as exc:
             return jsonify({"error": f"Google CSE request failed: {exc}", "google_url": google_url, "ddg_url": ddg_url}), 502
 
+    # 3. DuckDuckGo Zero-Key Scoped Fallback (always available)
     items = _ddg_site_search(query, chosen, limit=12)
     return jsonify(
         {
@@ -629,7 +770,11 @@ def fatwa_web_search():
             "items": items,
             "google_url": google_url,
             "ddg_url": ddg_url,
-            "note": "Zero-Key Mode (DuckDuckGo scoped). Add Google CSE API Key + CX ID via API Keys button for full paginated Google CSE results.",
+            "note": fallback_note
+            or (
+                f"DuckDuckGo (Zero-Key) · {len(items)} results"
+                + ("" if tavily_key else " — add a free Tavily API key (1,000/mo) via API Keys for broader multi-site coverage.")
+            ),
         }
     )
 

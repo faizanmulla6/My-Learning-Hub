@@ -499,10 +499,12 @@ html[data-ui-theme='dark'] .bg-blue-50\/70 {
   background-color: rgba(232, 195, 106, 0.08) !important;
 }
 
+html[data-ui-theme='emerald'] .bg-emerald-50\/30,
 html[data-ui-theme='emerald'] .bg-emerald-50\/35,
 html[data-ui-theme='emerald'] .bg-emerald-50\/40,
 html[data-ui-theme='emerald'] .bg-emerald-50\/50,
 html[data-ui-theme='emerald'] .bg-emerald-50\/70,
+html[data-ui-theme='dark'] .bg-emerald-50\/30,
 html[data-ui-theme='dark'] .bg-emerald-50\/35,
 html[data-ui-theme='dark'] .bg-emerald-50\/40,
 html[data-ui-theme='dark'] .bg-emerald-50\/50,
@@ -512,8 +514,12 @@ html[data-ui-theme='dark'] .bg-emerald-50\/70 {
 
 html[data-ui-theme='emerald'] .bg-indigo-50\/40,
 html[data-ui-theme='dark'] .bg-indigo-50\/40,
+html[data-ui-theme='emerald'] .bg-purple-50\/30,
+html[data-ui-theme='dark'] .bg-purple-50\/30,
 html[data-ui-theme='emerald'] .bg-amber-50\/40,
 html[data-ui-theme='dark'] .bg-amber-50\/40,
+html[data-ui-theme='emerald'] .bg-amber-50\/70,
+html[data-ui-theme='dark'] .bg-amber-50\/70,
 html[data-ui-theme='emerald'] .bg-rose-50\/50,
 html[data-ui-theme='dark'] .bg-rose-50\/50 {
   background-color: var(--fahm-surface-hover) !important;
@@ -539,10 +545,22 @@ html[data-ui-theme='emerald'] .urdu-translation-block,
 html[data-ui-theme='dark'] .urdu-translation-block,
 html[data-ui-theme='emerald'] .sn-ref-text,
 html[data-ui-theme='dark'] .sn-ref-text,
+html[data-ui-theme='emerald'] .sn-ref-text-ru,
+html[data-ui-theme='dark'] .sn-ref-text-ru,
+html[data-ui-theme='emerald'] .sn-ref-text-ur,
+html[data-ui-theme='dark'] .sn-ref-text-ur,
+html[data-ui-theme='emerald'] .sn-ref-text-ar,
+html[data-ui-theme='dark'] .sn-ref-text-ar,
 html[data-ui-theme='emerald'] .sn-ref-arabic-detail,
 html[data-ui-theme='dark'] .sn-ref-arabic-detail,
 html[data-ui-theme='emerald'] .sn-ref-detail,
-html[data-ui-theme='dark'] .sn-ref-detail {
+html[data-ui-theme='dark'] .sn-ref-detail,
+html[data-ui-theme='emerald'] .sn-ref-detail-ru,
+html[data-ui-theme='dark'] .sn-ref-detail-ru,
+html[data-ui-theme='emerald'] .sn-ref-detail-ur,
+html[data-ui-theme='dark'] .sn-ref-detail-ur,
+html[data-ui-theme='emerald'] .sn-ref-detail-ar,
+html[data-ui-theme='dark'] .sn-ref-detail-ar {
   color: var(--fahm-ink) !important;
 }
 
