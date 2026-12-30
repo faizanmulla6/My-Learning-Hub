@@ -57,7 +57,7 @@ from primary_sources import bp as primary_sources_bp
 from course_exam import bp as course_exam_bp
 from linked_context import build_linked_context
 from verify_service import cross_check_notes
-from db import BASE_DIR, CREDENTIALS_DIR, UPLOADS_DIR, get_connection, init_db, utc_now
+from db import BASE_DIR, CREDENTIALS_DIR, DATA_DIR, UPLOADS_DIR, get_connection, init_db, utc_now
 from youtube_service import (
     extract_playlist_id,
     extract_transcript,
@@ -71,8 +71,8 @@ FRONTEND_DIST = os.path.join(BASE_DIR, "frontend", "dist")
 
 def _load_dotenv_files() -> None:
     """Lightweight stdlib loader for .env and .env.local (never overwrites real env vars)."""
-    for fname in (".env", ".env.local"):
-        fpath = os.path.join(BASE_DIR, fname)
+    # The library's folder first, so its values win when it is kept apart from the code.
+    for fpath in [os.path.join(d, f) for d in dict.fromkeys((DATA_DIR, BASE_DIR)) for f in (".env", ".env.local")]:
         if not os.path.isfile(fpath):
             continue
         try:

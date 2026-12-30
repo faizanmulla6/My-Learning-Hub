@@ -6,6 +6,7 @@ import os
 import platform
 import re
 import shutil
+import sys
 from functools import wraps
 from typing import Any, Dict, List
 
@@ -68,7 +69,7 @@ def _whisper_item(skipped: bool) -> Dict[str, str]:
                      use, "Install ffmpeg, then check again.", technical, "computer")
     return _item("whisper", "Whisper", "skipped" if skipped else "missing",
                  "You chose not to use this." if skipped else "Not installed.", use,
-                 "Run pip install openai-whisper in the app's Python environment, then restart the app.",
+                 f'Run "{sys.executable}" -m pip install openai-whisper in a terminal, then restart the app.',
                  technical, "computer")
 
 

@@ -11,9 +11,9 @@ from datetime import datetime
 
 from flask import Blueprint, jsonify, request, send_file
 
-from db import BASE_DIR, DB_PATH, UPLOADS_DIR, init_db
+from db import DATA_DIR, DB_PATH, UPLOADS_DIR, init_db
 
-BACKUP_DIR = os.path.join(BASE_DIR, "backups")
+BACKUP_DIR = os.path.join(DATA_DIR, "backups")
 APP_ID = "my-learning-hub"
 
 

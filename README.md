@@ -47,6 +47,23 @@ flowchart LR
 4. The app opens at **http://127.0.0.1:5001**. A new install opens a short setup guide. Every step can be skipped and finished later in **Settings → System check**.
 5. To stop the app, run **`stop_server.bat`** or close the terminal window.
 
+### Mac (one line)
+
+Open **Terminal**, paste this and press Return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/faizanmulla6/My-Learning-Hub/main/installer/install-mac.sh | bash
+```
+
+It shows what it will do and asks first. Then **My Learning Hub** is in Applications, with its own window and Dock icon. You do not need Python, Node.js, Homebrew or your password.
+
+- **Update:** run the same line again. Your library is kept.
+- **Stop:** quit the app from the Dock.
+- **Remove:** add `-s -- --uninstall` after `bash`. Your library stays until you delete it.
+- **From a copy of the project:** `bash installer/install-mac.sh`
+
+The app starts with an empty library, kept in `~/Library/Application Support/My Learning Hub/library`. To bring one over from a project folder, download a backup there in **Settings → Files and backup** and restore it in the app. API keys and audio or video files are only included if you tick them.
+
 <details>
 <summary><b>Manual setup (macOS / Linux)</b></summary>
 
@@ -230,8 +247,8 @@ My-Learning-Hub/
 │       ├── readerTheme.ts  # 6 Turath-inspired offline book reader palettes
 │       ├── api.ts          # Frontend API client
 │       └── types.ts        # Shared TypeScript types
-├── desktop/                # Desktop launcher & app icon
-├── installer/              # Inno Setup script (upgrade-safe, preserves user data)
+├── desktop/                # Windows launcher & icon; mac/ holds the Mac app
+├── installer/              # Windows Inno Setup script and install-mac.sh (both keep user data)
 ├── samples/                # Preferred trilingual Mutoon JSON template
 ├── uploads/                # Local uploaded audio/PDFs (gitignored)
 ├── .env.example            # Sample environment variables
