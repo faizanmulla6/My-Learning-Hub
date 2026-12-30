@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, FileText, Play, Sparkles } from 'lucide-react';
+import { Captions, CheckCircle2, Circle, FileText, Play } from 'lucide-react';
 import type { Lecture } from '../types';
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 
 export function CourseRoadmapView({ lectures, onOpenLecture }: Props) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6">
+    <div className="rounded-2xl bg-white p-6">
       <div className="relative space-y-0">
         {lectures.map((lec, idx) => {
           const isDone = lec.is_completed === 1;
@@ -42,7 +42,7 @@ export function CourseRoadmapView({ lectures, onOpenLecture }: Props) {
                 {isDone ? (
                   <CheckCircle2 className="h-4 w-4" />
                 ) : (
-                  <span className="font-mono-ts">{idx + 1}</span>
+                  <span className="tabular-nums">{idx + 1}</span>
                 )}
               </div>
 
@@ -69,27 +69,27 @@ export function CourseRoadmapView({ lectures, onOpenLecture }: Props) {
                       }`}
                     >
                       {hasTx ? (
-                        <FileText className="h-3 w-3" />
+                        <Captions className="h-3 w-3" />
                       ) : (
                         <Circle className="h-3 w-3" />
                       )}
-                      {hasTx ? 'Transcript Ready' : 'Pending Transcript'}
+                      {hasTx ? 'Transcript ready' : 'Transcript pending'}
                     </span>
                     {hasNotes && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 font-semibold text-blue-700">
-                        <Sparkles className="h-3 w-3" />
-                        AI Notes Ready
+                      <span className="inline-flex items-center gap-1 font-semibold text-blue-700">
+                        <FileText className="h-3 w-3" />
+                        AI notes ready
                       </span>
                     )}
                     {isDone && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-700">
+                      <span className="font-semibold text-emerald-700">
                         Completed
                       </span>
                     )}
                   </div>
                 </div>
 
-                <span className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 group-hover:border-blue-300 group-hover:text-blue-700">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 group-hover:text-blue-700">
                   <Play className="h-3.5 w-3.5" />
                   {isDone ? 'Review' : 'Study'}
                 </span>

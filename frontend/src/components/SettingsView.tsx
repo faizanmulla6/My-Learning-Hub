@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
+  Bot,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -12,7 +13,6 @@ import {
   RotateCcw,
   Save,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   Type,
 } from 'lucide-react';
@@ -89,7 +89,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
     return (
       <div className="flex h-64 items-center justify-center text-slate-500">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading Settings...
+        Loading settings...
       </div>
     );
   }
@@ -166,11 +166,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Settings & Integrations
+            Settings & integrations
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Configure AI providers, customize default note prompts, manage study targets, Obsidian Vault, and MCP servers.
-          </p>
         </div>
 
         <button
@@ -179,19 +176,19 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {savedToast ? 'All Changes Saved!' : 'Save Settings'}
+          {savedToast ? 'All changes saved' : 'Save settings'}
         </button>
       </div>
 
       {/* Section Tabs */}
       <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5">
         {[
-          { id: 'providers', label: 'AI Providers & Models', icon: Sparkles },
-          { id: 'notes', label: 'Notes Settings', icon: SlidersHorizontal },
-          { id: 'prompts', label: 'Note Prompt Templates', icon: FileCode2 },
-          { id: 'fonts', label: 'Fonts & Languages', icon: Type },
-          { id: 'study', label: 'Study Targets & Obsidian', icon: BookOpen },
-          { id: 'mcp', label: `MCP Servers (${(settings.mcp_servers || []).length})`, icon: PlugZap },
+          { id: 'providers', label: 'AI providers & models', icon: Bot },
+          { id: 'notes', label: 'Notes settings', icon: SlidersHorizontal },
+          { id: 'prompts', label: 'Note prompt templates', icon: FileCode2 },
+          { id: 'fonts', label: 'Fonts & languages', icon: Type },
+          { id: 'study', label: 'Study targets & Obsidian', icon: BookOpen },
+          { id: 'mcp', label: `MCP servers (${(settings.mcp_servers || []).length})`, icon: PlugZap },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -200,7 +197,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               onClick={() => setSection(t.id as SettingsSection)}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition ${
                 section === t.id
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-blue-50 text-blue-700'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
@@ -216,7 +213,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
         <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
           <div>
             <label className="mb-2 block text-xs font-semibold text-slate-600">
-              Select Provider to Configure
+              Choose a provider
             </label>
             <div className="flex flex-wrap gap-2">
               {PROVIDER_ORDER.map((key) => {
@@ -240,7 +237,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                   >
                     <span>{p.label}</span>
                     {isActive && (
-                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      <span className="text-[10px] font-semibold text-emerald-700">
                         Active
                       </span>
                     )}
@@ -250,7 +247,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 space-y-4">
+          <div className="rounded-xl bg-slate-50 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">{currentCfg.label}</h3>
@@ -262,12 +259,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                     : 'Keys are stored locally in your workspace SQLite database.'}
                 </p>
               </div>
-              {selectedProvider === 'assemblyai' ? (
-                <span className="rounded-lg bg-indigo-100 px-3 py-1.5 text-xs font-semibold text-indigo-700">
-                  Transcription Service
-                </span>
-              ) : (
-                settings.active_provider !== selectedProvider && (
+              {selectedProvider !== 'assemblyai' && settings.active_provider !== selectedProvider && (
                   <button
                     onClick={() =>
                       setSettings((prev) =>
@@ -276,15 +268,14 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                     }
                     className="rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50"
                   >
-                    Set as Active Provider
-                  </button>
-                )
+                    Set as active provider
+                </button>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">API Key</label>
+                <label className="mb-1 block text-xs font-medium text-slate-700">API key</label>
                 <div className="relative">
                   <input
                     type={showKey ? 'text' : 'password'}
@@ -295,7 +286,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                     }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-9 text-sm focus:border-blue-500 focus:outline-none"
                   />
-                  <button
+                  <button aria-label={showKey ? 'Hide API key' : 'Show API key'}
                     type="button"
                     onClick={() => setShowKey((v) => !v)}
                     className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
@@ -314,7 +305,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                     disabled={fetchingModels}
                     className="text-[11px] font-semibold text-blue-600 hover:underline disabled:opacity-60"
                   >
-                    {fetchingModels ? 'Fetching...' : 'Fetch All Eligible Models'}
+                    {fetchingModels ? 'Fetching...' : 'Fetch models'}
                   </button>
                 </div>
                 <input
@@ -352,7 +343,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">API Base URL</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">API base URL</label>
               <input
                 type="text"
                 value={currentCfg.base_url}
@@ -374,7 +365,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 ) : (
                   <PlugZap className="h-3.5 w-3.5 text-blue-600" />
                 )}
-                Test Connection
+                Test connection
               </button>
 
               {testResult && (
@@ -410,10 +401,10 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  8-Section Detailed Academic Notes Prompt (Default)
+                  Detailed notes prompt (8 sections, default)
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Edit the structure, headings, or rules used whenever &ldquo;Use 8-Section Academic Format&rdquo; is enabled.
+                  Edit the structure, headings, or rules used whenever &ldquo;Use 8-section academic format&rdquo; is enabled.
                 </p>
               </div>
               <button
@@ -431,7 +422,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Reset to Default
+                Reset to default
               </button>
             </div>
             <textarea
@@ -450,11 +441,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Concise / Visual Revision Notes Prompt
+                  Concise revision notes prompt
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Edit the prompt used when generating Concise Revision Notes (Mermaid mind maps, MUST REMEMBER, Quick Sheet).
-                </p>
               </div>
               <button
                 type="button"
@@ -471,7 +459,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Reset to Default
+                Reset to default
               </button>
             </div>
             <textarea
@@ -490,11 +478,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Language Adaptation Rules (`build_prompt()`)
+                  Per-language prompt rules
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Manually edit the per-language instructions appended by `build_prompt()` for English, Urdu, Roman Urdu, and Arabic.
-                </p>
               </div>
               <button
                 type="button"
@@ -563,7 +548,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Daily Study Target (minutes)
+                Daily study target (minutes)
               </label>
               <input
                 type="number"
@@ -581,7 +566,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Daily Flashcard Target
+                Daily flashcard target
               </label>
               <input
                 type="number"
@@ -599,7 +584,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Default Notes Language
+                Default notes language
               </label>
               <select
                 value={settings.default_output_language}
@@ -622,7 +607,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
 
           <div className="border-t border-slate-100 pt-5">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Obsidian Vault Folder Path
+              Obsidian vault folder path
             </label>
             <p className="mb-2 text-xs text-slate-500">
               Used by &ldquo;Save to Obsidian&rdquo; in Lecture Studio to export Markdown notes with YAML frontmatter and [[wikilinks]].
@@ -654,20 +639,20 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                     setSyncingObsidian(false);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-purple-300 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-800 hover:bg-purple-100 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
               >
-                {syncingObsidian ? 'Syncing...' : 'Sync All Notes to Obsidian'}
+                {syncingObsidian ? 'Syncing...' : 'Sync all notes to Obsidian'}
               </button>
               {obsidianSyncMsg && (
-                <span className="text-xs font-medium text-purple-800">{obsidianSyncMsg}</span>
+                <span className="text-xs font-medium text-slate-700">{obsidianSyncMsg}</span>
               )}
             </div>
           </div>
 
           <div className="border-t border-slate-200 pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-rose-50 p-4">
               <div>
-                <h3 className="text-sm font-bold text-rose-900">Reset Study Data</h3>
+                <h3 className="text-sm font-bold text-rose-900">Reset study data</h3>
                 <p className="text-xs text-rose-700">
                   Clears all imported lectures, playlists, transcripts, notes, flashcards, and uploaded files. Your API keys, prompt templates, and MCP servers are kept.
                 </p>
@@ -675,7 +660,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               <div className="flex items-center gap-2">
                 {resetDone && (
                   <span className="text-xs font-semibold text-emerald-700">
-                    All study data cleared!
+                    All study data cleared
                   </span>
                 )}
                 {confirmReset ? (
@@ -695,9 +680,9 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                           setResetting(false);
                         }
                       }}
-                      className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                      className="rounded-lg border border-rose-600 bg-rose-100 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-200 disabled:opacity-60"
                     >
-                      {resetting ? 'Clearing...' : 'Confirm Clear All Data'}
+                      {resetting ? 'Clearing...' : 'Clear all study data'}
                     </button>
                     <button
                       type="button"
@@ -714,7 +699,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Reset Data
+                    Reset study data
                   </button>
                 )}
               </div>
@@ -751,8 +736,6 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           id: 'en' | 'ur' | 'ru' | 'ar';
           label: string;
           nativeLabel: string;
-          direction: 'LTR' | 'RTL';
-          badgeClass: string;
           notesFields: FontFieldDef[];
           examFields: FontFieldDef[];
         }[] = [
@@ -760,12 +743,10 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             id: 'en',
             label: 'English',
             nativeLabel: 'English',
-            direction: 'LTR',
-            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
             notesFields: [
               {
                 key: 'main_heading',
-                label: 'Main Heading (H1 / H2)',
+                label: 'Main heading (H1 / H2)',
                 desc: 'Lecture titles & major section headings',
                 usedIn: 'Structured Notes, Markdown Notes, PDF Export',
                 kind: 'font',
@@ -774,7 +755,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'sub_heading',
-                label: 'Sub Heading (H3)',
+                label: 'Subheading (H3)',
                 desc: 'Subtopics, card titles & sub-sections',
                 usedIn: 'Structured Notes, Markdown Notes, PDF Export',
                 kind: 'font',
@@ -783,7 +764,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'body_text',
-                label: 'Notes & App Body',
+                label: 'Notes & app body',
                 desc: 'General prose, lists, tables & study cards',
                 usedIn: 'App UI, Notes, Sources Hub (EN), Evidence Panel, Cross-Check, PDF',
                 kind: 'font',
@@ -792,18 +773,18 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'reference_text',
-                label: 'References, Citations & Badges',
+                label: 'References, citations & badges',
                 desc: 'English citation lines, tags & chips',
                 usedIn: 'References Section (EN), Quote Footers, Evidence & Cross-Check Badges, Exam Badges, PDF Headers/Footers',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
-                sample: { text: '[Surah Al-Asr 103:1–3 · Verified]', dir: 'ltr' },
+                sample: { text: '[Surah Al-Asr 103:1–3, Verified]', dir: 'ltr' },
               },
             ],
             examFields: [
               {
                 key: 'exam_en_heading',
-                label: 'Exam Heading & Topics',
+                label: 'Exam heading & topics',
                 desc: 'Exam title, score banner & module headings',
                 usedIn: 'Course Exam (EN)',
                 kind: 'font',
@@ -812,7 +793,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_en_prompt',
-                label: 'Exam Question Prompt',
+                label: 'Exam question prompt',
                 desc: 'Question stem shown on every English exam card',
                 usedIn: 'Course Exam (EN)',
                 kind: 'font',
@@ -821,7 +802,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_en_options',
-                label: 'Exam Options, Tiles & Inputs',
+                label: 'Exam options, tiles & inputs',
                 desc: 'MCQ buttons, word bank chips, match pairs & text box',
                 usedIn: 'Course Exam (EN)',
                 kind: 'font',
@@ -830,7 +811,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_en_explanation',
-                label: 'Explanation, Answer Key & AI Feedback',
+                label: 'Explanation, answer key & AI feedback',
                 desc: 'Revealed answers, explanations & AI Study Diagnosis',
                 usedIn: 'Course Exam (EN)',
                 kind: 'font',
@@ -839,7 +820,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_en_size',
-                label: 'English Exam Text Size',
+                label: 'English exam text size',
                 desc: 'Base font size for English exam questions & explanations',
                 usedIn: 'Course Exam (EN)',
                 kind: 'size',
@@ -851,12 +832,10 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             id: 'ur',
             label: 'Urdu',
             nativeLabel: 'اردو',
-            direction: 'RTL',
-            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
             notesFields: [
               {
                 key: 'urdu_heading',
-                label: 'Urdu Headings (H1 / H2 / H3)',
+                label: 'Urdu headings (H1 / H2 / H3)',
                 desc: 'Titles, section banners & sub-headings in Urdu notes',
                 usedIn: 'Structured Notes (Urdu), PDF Export',
                 kind: 'font',
@@ -865,7 +844,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'urdu_body',
-                label: 'Urdu Notes Body',
+                label: 'Urdu notes body',
                 desc: 'Main paragraphs, lists, tables & Q&A in Urdu',
                 usedIn: 'Structured Notes (Urdu), Markdown (Urdu), HadeethEnc (UR), PDF Export',
                 kind: 'font',
@@ -874,7 +853,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'urdu_translation',
-                label: 'Urdu Translations (Ayah / Hadith)',
+                label: 'Urdu translations (Ayah / Hadith)',
                 desc: 'Translation lines underneath Quran & Hadith Arabic quotes',
                 usedIn: 'Quote Cards (Urdu), QuranEnc (UR), Hifz & Mutoon (UR), PDF Export',
                 kind: 'font',
@@ -883,7 +862,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'urdu_reference',
-                label: 'Urdu References & Citation Details',
+                label: 'Urdu references & citation details',
                 desc: 'Prevents missing glyphs when Urdu text appears in Quran/Hadith references',
                 usedIn: 'References Section (Urdu titles & summaries), PDF Export',
                 kind: 'font',
@@ -894,7 +873,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             examFields: [
               {
                 key: 'exam_ur_heading',
-                label: 'Exam Heading & Topics (Urdu)',
+                label: 'Exam heading & topics (Urdu)',
                 desc: 'Urdu topic labels & module headings in exams',
                 usedIn: 'Course Exam (UR)',
                 kind: 'font',
@@ -903,7 +882,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ur_prompt',
-                label: 'Exam Question Prompt (Urdu)',
+                label: 'Exam question prompt (Urdu)',
                 desc: 'Urdu question text on every exam card',
                 usedIn: 'Course Exam (UR)',
                 kind: 'font',
@@ -912,7 +891,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ur_options',
-                label: 'Exam Options, Word Bank & Tiles (Urdu)',
+                label: 'Exam options, word bank & tiles (Urdu)',
                 desc: 'MCQ buttons, fill-in-blank chips, match dropdowns & tiles',
                 usedIn: 'Course Exam (UR)',
                 kind: 'font',
@@ -921,7 +900,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ur_explanation',
-                label: 'Explanation, AI Feedback & Study Advice (Urdu)',
+                label: 'Explanation, AI feedback & study advice (Urdu)',
                 desc: 'AI Study Diagnosis, strengths, topics to revise & explanations',
                 usedIn: 'Course Exam (UR)',
                 kind: 'font',
@@ -930,7 +909,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ur_size',
-                label: 'Urdu Exam Text Size',
+                label: 'Urdu exam text size',
                 desc: 'Base font size for Urdu exam prompts, options & AI feedback',
                 usedIn: 'Course Exam (UR)',
                 kind: 'size',
@@ -942,12 +921,10 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             id: 'ru',
             label: 'Roman Urdu',
             nativeLabel: 'Roman Urdu',
-            direction: 'LTR',
-            badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
             notesFields: [
               {
                 key: 'roman_urdu_body',
-                label: 'Roman Urdu Notes Body',
+                label: 'Roman Urdu notes body',
                 desc: 'Paragraphs, lists & translations in Roman Urdu notes',
                 usedIn: 'Structured Notes (Roman Urdu), Quote Translations (RU), PDF Export',
                 kind: 'font',
@@ -956,7 +933,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'roman_urdu_reference',
-                label: 'Roman Urdu References & Citations',
+                label: 'Roman Urdu references & citations',
                 desc: 'Reference titles & details in Roman Urdu notes',
                 usedIn: 'References Section (Roman Urdu), PDF Export',
                 kind: 'font',
@@ -967,7 +944,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             examFields: [
               {
                 key: 'exam_ru_heading',
-                label: 'Exam Heading & Topics (Roman Urdu)',
+                label: 'Exam heading & topics (Roman Urdu)',
                 desc: 'Roman Urdu exam headings & topic chips',
                 usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
@@ -976,7 +953,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ru_prompt',
-                label: 'Exam Question Prompt (Roman Urdu)',
+                label: 'Exam question prompt (Roman Urdu)',
                 desc: 'Question stems written in Roman Urdu',
                 usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
@@ -985,16 +962,16 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ru_options',
-                label: 'Exam Options, Tiles & Inputs (Roman Urdu)',
+                label: 'Exam options, tiles & inputs (Roman Urdu)',
                 desc: 'MCQ buttons, word bank chips & text answers',
                 usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
                 options: toFontOpts(LATIN_FONT_OPTIONS),
-                sample: { text: 'Ikhlas · Ittiba-e-Sunnat', dir: 'ltr' },
+                sample: { text: 'Ikhlas, Ittiba-e-Sunnat', dir: 'ltr' },
               },
               {
                 key: 'exam_ru_explanation',
-                label: 'Explanation & AI Feedback (Roman Urdu)',
+                label: 'Explanation & AI feedback (Roman Urdu)',
                 desc: 'Answer key explanations & AI study diagnosis',
                 usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'font',
@@ -1003,7 +980,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ru_size',
-                label: 'Roman Urdu Exam Text Size',
+                label: 'Roman Urdu exam text size',
                 desc: 'Base font size for Roman Urdu exam questions',
                 usedIn: 'Course Exam (Roman Urdu)',
                 kind: 'size',
@@ -1015,12 +992,10 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             id: 'ar',
             label: 'Arabic',
             nativeLabel: 'العربية',
-            direction: 'RTL',
-            badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
             notesFields: [
               {
                 key: 'quran_arabic',
-                label: 'Quran Ayat (Mushaf / Uthmani Script)',
+                label: 'Quran Ayat (Mushaf / Uthmani script)',
                 desc: 'Pure Arabic Quranic verses only (never applied to Urdu summaries)',
                 usedIn: 'Quran Quote Cards, References (Arabic Ayat), QuranEnc, Evidence Panel, Cross-Check, PDF',
                 kind: 'font',
@@ -1029,7 +1004,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'hadith_arabic',
-                label: 'Hadith & Scholar Arabic Quotes',
+                label: 'Hadith & scholar Arabic quotes',
                 desc: 'Pure Arabic Hadith matns & scholarly quotations',
                 usedIn: 'Hadith/Scholar Cards, References (Arabic Hadith), HadeethEnc (AR), Evidence Panel, Cross-Check, PDF',
                 kind: 'font',
@@ -1038,7 +1013,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'arabic_body',
-                label: 'Arabic Notes & Tafsir Body',
+                label: 'Arabic notes & tafsir body',
                 desc: 'Arabic lecture prose, headings, definitions & tafsir passages',
                 usedIn: 'Structured Notes (Arabic), Definitions Arabic Column, Al-Sa’di & Dalail.ai Tafsir, Salaf Citations, PDF',
                 kind: 'font',
@@ -1047,7 +1022,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'arabic_reference',
-                label: 'Arabic References & Citations',
+                label: 'Arabic references & citations',
                 desc: 'Pure Arabic reference titles & non-verse Arabic notes',
                 usedIn: 'References Section (Arabic titles & details), PDF Export',
                 kind: 'font',
@@ -1056,16 +1031,16 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'books_arabic',
-                label: 'Books Library & Shamela Reader',
+                label: 'Books library & Shamela reader',
                 desc: 'Dedicated font for classical book titles & reading pages',
-                usedIn: 'Books Library, Offline Shamela4 Reader, Shamela Live Search, Turath Theme Preview',
+                usedIn: 'Books library, Offline Shamela4 Reader, Shamela Live Search, Turath Theme Preview',
                 kind: 'font',
                 options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
                 sample: { text: 'شرح العقيدة الطحاوية - عبد العزيز الراجحي', dir: 'rtl', lang: 'ar' },
               },
               {
                 key: 'matn_arabic',
-                label: 'Hifz & Synced Mutoon Arabic',
+                label: 'Hifz & synced Mutoon Arabic',
                 desc: 'Dedicated font for memorization & timestamp-synced matn texts',
                 usedIn: 'Hifz & Mutoon Cards, Lecture Studio Synced Matn Panel',
                 kind: 'font',
@@ -1076,7 +1051,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             examFields: [
               {
                 key: 'exam_ar_heading',
-                label: 'Exam Heading & Topics (Arabic)',
+                label: 'Exam heading & topics (Arabic)',
                 desc: 'Arabic module titles & topic labels in exams',
                 usedIn: 'Course Exam (AR)',
                 kind: 'font',
@@ -1085,7 +1060,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ar_prompt',
-                label: 'Exam Question Prompt & Arabic Quotes',
+                label: 'Exam question prompt & Arabic quotes',
                 desc: 'Arabic exam stems & embedded Arabic quotes in any exam',
                 usedIn: 'Course Exam (AR & Inline Arabic)',
                 kind: 'font',
@@ -1094,7 +1069,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ar_options',
-                label: 'Exam Options, Word Bank & Tiles (Arabic)',
+                label: 'Exam options, word bank & tiles (Arabic)',
                 desc: 'Arabic MCQ options, tiles, word bank & error-spot tokens',
                 usedIn: 'Course Exam (AR)',
                 kind: 'font',
@@ -1103,7 +1078,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ar_explanation',
-                label: 'Explanation, AI Feedback & Study Advice (Arabic)',
+                label: 'Explanation, AI feedback & study advice (Arabic)',
                 desc: 'Arabic explanations, answer keys & AI diagnosis',
                 usedIn: 'Course Exam (AR)',
                 kind: 'font',
@@ -1112,7 +1087,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               },
               {
                 key: 'exam_ar_size',
-                label: 'Arabic Exam Text Size',
+                label: 'Arabic exam text size',
                 desc: 'Base font size for Arabic exam prompts & options',
                 usedIn: 'Course Exam (AR)',
                 kind: 'size',
@@ -1130,14 +1105,15 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
         const renderFieldCard = (f: FontFieldDef) => (
           <div
             key={f.key}
-            className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2"
+            className="rounded-xl bg-slate-50 p-3.5 space-y-2"
           >
             <div>
-              <label className="block text-xs font-bold text-slate-800">{f.label}</label>
-              <p className="text-[11px] text-slate-500">{f.desc}</p>
-              <p className="mt-0.5 text-[10px] font-medium text-indigo-700">
-                Used in: <span className="text-slate-600">{f.usedIn}</span>
-              </p>
+              <label
+                className="block text-xs font-bold text-slate-800"
+                title={`${f.desc}. Used in: ${f.usedIn}`}
+              >
+                {f.label}
+              </label>
             </div>
             <select
               value={fp[f.key]}
@@ -1176,9 +1152,9 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           <div className="space-y-5">
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">UI Theme (Optional)</h3>
+                <h3 className="text-sm font-bold text-slate-900">App theme</h3>
                 <p className="text-xs text-slate-500">
-                  Switch between the default Classic Cobalt UI and the optional <strong>Fahm Sanctuary</strong> themes. Changes apply instantly and save on this browser.
+                  Changes apply instantly and save on this browser.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1207,7 +1183,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                           />
                         ))}
                         {active && (
-                          <span className="ml-auto rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="ml-auto text-[10px] font-bold text-blue-700">
                             Active
                           </span>
                         )}
@@ -1222,9 +1198,9 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
 
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Book Reading Color Theme (Turath Style)</h3>
+                <h3 className="text-sm font-bold text-slate-900">Book reading colors (Turath style)</h3>
                 <p className="text-xs text-slate-500">
-                  Choose the default paper &amp; ink palette for reading offline Shamela4 books in <strong>Books Library</strong>. You can also switch colors live inside the reader.
+                  Used for offline Shamela4 books in your <strong>books library</strong>. You can also switch colors inside the reader.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -1275,10 +1251,10 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    Language-Wise Fonts (Notes, Quotes, Books &amp; Exams)
+                    Fonts by language
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Every language has its own place with separate settings for <strong>Notes</strong>, <strong>Quotes / Books</strong>, and <strong>Comprehensive Exams</strong> (including font sizes). Click <strong>Save Settings</strong> to persist.
+                    Press <strong>Save settings</strong> to keep changes.
                   </p>
                 </div>
                 <button
@@ -1292,18 +1268,18 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset Defaults
+                  Reset font defaults
                 </button>
               </div>
 
               {/* Language Tabs */}
               <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
                 {[
-                  { id: 'en', label: 'English (LTR)' },
-                  { id: 'ur', label: 'Urdu — اردو (RTL)' },
-                  { id: 'ru', label: 'Roman Urdu (LTR)' },
-                  { id: 'ar', label: 'Arabic — العربية (RTL)' },
-                  { id: 'all', label: 'View All Languages' },
+                  { id: 'en', label: 'English' },
+                  { id: 'ur', label: 'Urdu (اردو)' },
+                  { id: 'ru', label: 'Roman Urdu' },
+                  { id: 'ar', label: 'Arabic (العربية)' },
+                  { id: 'all', label: 'All languages' },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -1311,7 +1287,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                     onClick={() => setSelectedFontLang(tab.id as 'all' | 'en' | 'ur' | 'ru' | 'ar')}
                     className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${
                       selectedFontLang === tab.id
-                        ? 'border-blue-600 bg-blue-600 text-white'
+                        ? 'border-blue-600 bg-blue-50 text-blue-700'
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
@@ -1323,26 +1299,16 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               {/* Language Groups */}
               <div className="space-y-6">
                 {visibleGroups.map((group) => (
-                  <div key={group.id} className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/30 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-bold text-slate-900">
-                          {group.label}
-                          {group.nativeLabel !== group.label ? ` (${group.nativeLabel})` : ''}
-                        </h4>
-                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${group.badgeClass}`}>
-                          {group.direction}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-medium text-slate-500">
-                        {group.notesFields.length} Notes/Script · {group.examFields.length} Exam Controls
-                      </span>
-                    </div>
+                  <div key={group.id} className="space-y-4">
+                    <h4 className="text-sm font-bold text-slate-900">
+                      {group.label}
+                      {group.nativeLabel !== group.label ? ` (${group.nativeLabel})` : ''}
+                    </h4>
 
                     {/* Notes & Reading */}
                     <div className="space-y-2">
-                      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                        Notes, Readings &amp; Citations
+                      <div className="text-[11px] font-semibold text-slate-600">
+                        Notes, readings &amp; citations
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {group.notesFields.map(renderFieldCard)}
@@ -1351,8 +1317,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
 
                     {/* Exams */}
                     <div className="space-y-2 border-t border-slate-200/70 pt-3">
-                      <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
-                        Comprehensive Exam Fonts &amp; Size
+                      <div className="text-[11px] font-semibold text-slate-600">
+                        Exam fonts &amp; size
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {group.examFields.map(renderFieldCard)}
@@ -1365,8 +1331,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
 
             {/* Live Preview Card (Notes + Exam) */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Live Preview — Study Notes &amp; Exam Card
+              <h4 className="text-xs font-semibold text-slate-600">
+                Live preview
               </h4>
 
               <div className="study-prose rounded-xl border border-slate-200 bg-white p-5">
@@ -1391,8 +1357,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
 
               {/* References Section Live Preview */}
               <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                  References Section Preview (Language &amp; Script Matched)
+                <div className="text-[11px] font-semibold text-slate-600">
+                  References preview
                 </div>
                 <ul className="sn-ref-list">
                   <li className="sn-ref-item">
@@ -1462,7 +1428,10 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 {(selectedFontLang === 'ru' || selectedFontLang === 'all') && (
                   <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3.5 ce-roman">
                     <p className="ce-prompt font-semibold text-slate-900">Tawheed ki sab se ahem qism kaun si hai?</p>
-                    <p className="ce-ru-option text-slate-700">A) Tawheed al-Uluhiyyah · B) Tawheed al-Rububiyyah</p>
+                    <p className="ce-ru-option flex flex-wrap gap-x-3 text-slate-700">
+                      <span>A) Tawheed al-Uluhiyyah</span>
+                      <span>B) Tawheed al-Rububiyyah</span>
+                    </p>
                     <p className="ce-explanation text-slate-600">AI Advice: Aap ke buniyadi concepts bilkul clear hain.</p>
                   </div>
                 )}
@@ -1485,9 +1454,9 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           {/* MCP Verification Features Toggles */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">MCP Verification Features</h3>
+              <h3 className="text-sm font-bold text-slate-900">MCP verification features</h3>
               <p className="text-xs text-slate-500">
-                Enable or disable each Islamic verification feature individually. Click <strong>Save Settings</strong> at the top to apply.
+                Press <strong>Save settings</strong> at the top to apply changes.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1495,26 +1464,26 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 {
                   key: 'include_asbab' as const,
                   title: 'Exact Ayah + Asbab al-Nuzul',
-                  desc: 'Include Revelation Context callouts from Dalail.ai (includeAsbab / get_asbab_nuzul).',
+                  desc: 'Include Revelation Context callouts from Dalail.ai.',
                 },
                 {
                   key: 'multi_tafsir' as const,
-                  title: 'Compare 2+ Tafsirs Side-by-Side',
+                  title: 'Compare 2+ Tafsirs side by side',
                   desc: 'Query both Dalail.ai and Tafsir.net for a Scholarly Tafsir Comparison table.',
                 },
                 {
                   key: 'hadith_grading' as const,
-                  title: 'Hadith Authenticity Badges',
+                  title: 'Hadith authenticity badges',
                   desc: 'Extract verified grading (Sahih/Hasan/Da’if) and grading scholar name.',
                 },
                 {
                   key: 'classical_citations' as const,
-                  title: 'Classical Book & Salaf Citations',
+                  title: 'Classical book & Salaf citations',
                   desc: 'Verify scholar quotes against Khizanat Al-Maarif and Qaf.ai Library.',
                 },
                 {
                   key: 'use_cached_evidence' as const,
-                  title: 'Two-Pass Cached Evidence (Pass 2)',
+                  title: 'Reuse cached evidence',
                   desc: 'Reuse saved & approved Evidence tab items instead of re-calling MCP servers.',
                 },
               ].map((feat) => {
@@ -1529,10 +1498,8 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 return (
                   <label
                     key={feat.key}
-                    className={`flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition ${
-                      enabled
-                        ? 'border-emerald-200 bg-emerald-50/40'
-                        : 'border-slate-200 bg-slate-50/50 opacity-75'
+                    className={`flex items-start gap-3 rounded-xl bg-slate-50 p-3 cursor-pointer transition ${
+                      enabled ? '' : 'opacity-75'
                     }`}
                   >
                     <input
@@ -1570,9 +1537,9 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Connected MCP Servers</h3>
+              <h3 className="text-sm font-bold text-slate-900">Connected MCP servers</h3>
               <p className="text-xs text-slate-500">
-                Enable or disable servers used by Lecture Studio → MCP Tools and Cross-Check Quran & Hadith.
+                Used by MCP tools and Cross-check Quran &amp; Hadith in Lecture Studio.
               </p>
             </div>
             <button
@@ -1599,7 +1566,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add MCP Server
+              Add MCP server
             </button>
           </div>
 
@@ -1617,7 +1584,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
               return (
                 <div
                   key={srv.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5"
+                  className="rounded-xl bg-slate-50 p-4 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-1">
@@ -1631,7 +1598,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                         type="text"
                         value={srv.name}
                         onChange={(e) => updateSrv({ name: e.target.value })}
-                        placeholder="Server Name"
+                        placeholder="Server name"
                         className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
                       />
                     </div>
@@ -1650,7 +1617,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                         )
                       }
                       className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                      title="Remove MCP Server"
+                      title="Remove MCP server"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -1668,7 +1635,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                       type={showKey ? 'text' : 'password'}
                       value={srv.api_key}
                       onChange={(e) => updateSrv({ api_key: e.target.value })}
-                      placeholder="Bearer API Key (optional)"
+                      placeholder="Bearer API key (optional)"
                       className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-ts focus:border-blue-500 focus:outline-none"
                     />
                   </div>
@@ -1703,7 +1670,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                       className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                     >
                       <PlugZap className="h-3 w-3 text-blue-600" />
-                      {mcpTesting === srv.id ? 'Testing...' : 'Test Connection'}
+                      {mcpTesting === srv.id ? 'Testing...' : 'Test connection'}
                     </button>
                     {status && (
                       <span

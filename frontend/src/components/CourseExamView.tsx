@@ -2,15 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
-  ClipboardCheck,
   Download,
   Eye,
   EyeOff,
   History,
+  ListChecks,
   Loader2,
   RefreshCw,
   RotateCcw,
-  Sparkles,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 
@@ -77,20 +77,40 @@ const ALL_TYPES: QType[] = ['mcq', 'tf', 'fib', 'match', 'translate', 'order', '
 
 const TYPE_LABELS: Record<QType, string> = {
   mcq: 'MCQ',
-  tf: 'True / False',
-  fib: 'Fill Blank',
-  match: 'Match Pairs',
-  translate: 'Translate / Explain',
-  order: 'Sentence Builder',
-  spot: 'Error Spot',
+  tf: 'True / false',
+  fib: 'Fill blank',
+  match: 'Match pairs',
+  translate: 'Translate / explain',
+  order: 'Sentence builder',
+  spot: 'Error spot',
 };
 
 const DIFF_LABELS: Record<Difficulty, string> = {
-  all: 'All Levels',
+  all: 'All levels',
   foundational: 'Foundational',
   intermediate: 'Intermediate',
   mastery: 'Mastery',
 };
+
+const STATUS_LABELS: Record<string, string> = {
+  correct: 'Correct',
+  partial: 'Partial',
+  incorrect: 'Incorrect',
+  unanswered: 'Unanswered',
+};
+
+const PROVIDER_LABELS: Record<string, string> = {
+  gemini: 'Gemini',
+  openai: 'OpenAI',
+  groq: 'Groq',
+  huggingface: 'Hugging Face',
+  openrouter: 'OpenRouter',
+  ollama: 'Ollama',
+  ollama_cloud: 'Ollama Cloud',
+  custom: 'Custom provider',
+};
+
+const providerLabel = (key: string) => PROVIDER_LABELS[key] || key || 'AI';
 
 const stripTashkeel = (s: string) =>
   (s || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
@@ -370,7 +390,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
         return { status: 'unanswered', points: 0, userSummary: '—', correctSummary: q.modelAnswer };
       }
       if (!q.rubricGroups || q.rubricGroups.length === 0) {
-        return { status: 'partial', points: 0.5, userSummary: String(a).trim(), correctSummary: q.modelAnswer, extraNote: 'Use Verify Answers with AI for open-ended grading.' };
+        return { status: 'partial', points: 0.5, userSummary: String(a).trim(), correctSummary: q.modelAnswer, extraNote: 'Use "Verify answers with AI" for open-ended grading.' };
       }
       let matched = 0;
       q.rubricGroups.forEach((grp) => {
@@ -709,16 +729,14 @@ export function CourseExamView({ course, subject, onBack }: Props) {
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <div className="ce-badge flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              <ClipboardCheck className="h-4 w-4" />
-              Comprehensive Mastery Exam · {subject}
-            </div>
             <h1 className="ce-heading mt-0.5 text-xl font-extrabold text-slate-900 sm:text-2xl">{course}</h1>
-            <p className="text-xs text-slate-500">
-              {currentExam
-                ? `${currentExam.subtitle}${currentExam.last_pct !== null ? ` · Best/Last: ${currentExam.last_pct}% (${currentExam.last_standing})` : ''}`
-                : 'Generate a 7-format interactive exam from the entire course content (video links excluded).'}
-            </p>
+            <div className="flex flex-wrap gap-x-3 text-xs text-slate-500">
+              <span>{subject}</span>
+              {currentExam?.subtitle.split(' · ').map((part) => <span key={part}>{part}</span>)}
+              {currentExam && currentExam.last_pct !== null && (
+                <span>Last score: {currentExam.last_pct}% ({currentExam.last_standing})</span>
+              )}
+            </div>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -735,17 +753,21 @@ export function CourseExamView({ course, subject, onBack }: Props) {
           </button>
           <button
             onClick={() => setAiPanelOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold ${
+              !currentExam && !aiPanelOpen
+                ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            {currentExam ? 'Generate New AI Exam' : 'Generate AI Exam'}
+            <ListChecks className="h-3.5 w-3.5" />
+            {currentExam ? 'Generate new AI exam' : 'Generate AI exam'}
           </button>
           {currentExam && (
             <button
               onClick={exportReport}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <Download className="h-3.5 w-3.5" /> Export Report
+              <Download className="h-3.5 w-3.5" /> Export report
             </button>
           )}
         </div>
@@ -754,17 +776,19 @@ export function CourseExamView({ course, subject, onBack }: Props) {
       {/* Saved Attempt Review Banner */}
       {viewingAttempt && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs text-indigo-900">
-          <span>
-            Viewing saved attempt from{' '}
-            <strong>{new Date(viewingAttempt.created_at).toLocaleString()}</strong> ·{' '}
-            <strong>{viewingAttempt.score}/{viewingAttempt.max_score} ({viewingAttempt.pct}%)</strong>{' '}
-            · {viewingAttempt.mode === 'ai' ? `AI-Verified (${viewingAttempt.provider || 'AI'})` : 'Auto-Graded'}
-          </span>
+          <div className="flex flex-wrap gap-x-3">
+            <span>
+              Viewing saved attempt from{' '}
+              <strong>{new Date(viewingAttempt.created_at).toLocaleString()}</strong>
+            </span>
+            <strong>{viewingAttempt.score}/{viewingAttempt.max_score} ({viewingAttempt.pct}%)</strong>
+            <span>{viewingAttempt.mode === 'ai' ? `AI verified (${providerLabel(viewingAttempt.provider)})` : 'Auto-graded'}</span>
+          </div>
           <button
             onClick={resetAttempt}
-            className="rounded-lg bg-indigo-600 px-3 py-1 font-semibold text-white hover:bg-indigo-700"
+            className="rounded-lg border border-indigo-200 bg-white px-3 py-1 font-semibold text-indigo-700 hover:bg-indigo-100"
           >
-            Start Fresh Attempt
+            Start fresh attempt
           </button>
         </div>
       )}
@@ -777,60 +801,61 @@ export function CourseExamView({ course, subject, onBack }: Props) {
         return (
           <div className="rounded-2xl border border-indigo-200 bg-white p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">Saved Exam History — {course}</h3>
-                <p className="text-xs text-slate-500">
-                  Every auto-graded submission and AI verification is saved locally with full answers &amp; feedback.
-                </p>
-              </div>
+              <h3
+                className="text-sm font-bold text-slate-900"
+                title="Every auto-graded submission and AI verification is saved locally with full answers and feedback."
+              >
+                Saved exam history
+              </h3>
               <div className="flex items-center gap-1.5 text-xs">
                 <button
                   onClick={() => setHistoryScope('course')}
-                  className={`rounded-lg border px-2.5 py-1 font-semibold ${historyScope === 'course' ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-600'}`}
+                  className={`rounded-lg border px-2.5 py-1 font-semibold ${historyScope === 'course' ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}
                 >
-                  All Papers ({history.length})
+                  All papers ({history.length})
                 </button>
                 {currentExam && (
                   <button
                     onClick={() => setHistoryScope('exam')}
-                    className={`rounded-lg border px-2.5 py-1 font-semibold ${historyScope === 'exam' ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-600'}`}
+                    className={`rounded-lg border px-2.5 py-1 font-semibold ${historyScope === 'exam' ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}
                   >
-                    This Paper ({history.filter((h) => h.exam_id === currentExam.id).length})
+                    This paper ({history.filter((h) => h.exam_id === currentExam.id).length})
                   </button>
                 )}
               </div>
             </div>
 
             {filtered.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
-                No saved attempts yet. Submit an exam or run <strong>Verify Answers with AI</strong> to record history.
+              <div className="py-8 text-center text-xs text-slate-500">
+                No saved attempts yet. Submit an exam or run <strong>Verify answers with AI</strong> to record history.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              <div className="divide-y divide-slate-100">
                 {filtered.map((att) => {
                   const pctColor =
                     att.pct >= 90
-                      ? 'bg-emerald-100 text-emerald-800'
+                      ? 'text-emerald-800'
                       : att.pct >= 75
-                        ? 'bg-blue-100 text-blue-800'
+                        ? 'text-blue-800'
                         : att.pct >= 60
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-rose-100 text-rose-800';
+                          ? 'text-amber-800'
+                          : 'text-rose-800';
                   return (
                     <div key={att.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-800">
                           <span>{att.exam_title || `Exam #${att.exam_id}`}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${pctColor}`}>
+                          <span className={`text-[11px] font-bold tabular-nums ${pctColor}`}>
                             {att.pct}% ({att.score}/{att.max_score})
                           </span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${att.mode === 'ai' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}`}>
-                            {att.mode === 'ai' ? `AI-Verified${att.provider ? ` · ${att.provider}` : ''}` : 'Auto-Graded'}
+                          <span className="text-[11px] font-medium text-slate-500">
+                            {att.mode === 'ai' ? `AI verified${att.provider ? ` (${providerLabel(att.provider)})` : ''}` : 'Auto-graded'}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-500">
-                          {new Date(att.created_at).toLocaleString()} · {att.standing}
-                          {att.exam_language ? ` · ${att.exam_language}` : ''}
+                        <div className="flex flex-wrap gap-x-3 text-[11px] text-slate-500">
+                          <span>{new Date(att.created_at).toLocaleString()}</span>
+                          <span>{att.standing}</span>
+                          {att.exam_language && <span>{att.exam_language}</span>}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -860,10 +885,11 @@ export function CourseExamView({ course, subject, onBack }: Props) {
       {/* Saved Exams Selector */}
       {exams.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-slate-500">Saved Exams:</span>
+          <span className="text-[11px] font-semibold text-slate-500">Saved exams:</span>
           {exams.map((ex, i) => (
             <div key={ex.id} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold ${activeExamId === ex.id ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600'}`}>
               <button
+                className="inline-flex flex-wrap gap-x-2"
                 onClick={() => {
                   setActiveExamId(ex.id);
                   setAnswers({});
@@ -877,7 +903,9 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                   setViewingAttempt(null);
                 }}
               >
-                Paper #{exams.length - i} ({ex.questions.length} Qs{ex.last_pct !== null ? ` · ${ex.last_pct}%` : ''})
+                <span>Paper #{exams.length - i}</span>
+                <span className="font-medium">{ex.questions.length} questions</span>
+                {ex.last_pct !== null && <span className="font-medium tabular-nums">{ex.last_pct}%</span>}
               </button>
               <button onClick={() => void handleDeleteExam(ex.id)} className="ml-1 text-slate-400 hover:text-rose-600" title="Delete exam">
                 <Trash2 className="h-3 w-3" />
@@ -892,7 +920,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
         <div className="space-y-4 rounded-2xl border border-blue-200 bg-blue-50/40 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Generate Comprehensive Exam with AI</h3>
+              <h3 className="text-sm font-bold text-slate-900">Generate comprehensive exam with AI</h3>
               <p className="text-xs text-slate-600">
                 Uses all lesson notes, transcripts, personal notes &amp; linked books/mutoon across <strong>{course}</strong> (all video links excluded).
               </p>
@@ -903,7 +931,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
             <label className="text-xs font-semibold text-slate-700">
               Questions
               <select value={aiCount} onChange={(e) => setAiCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
-                {[10, 15, 20, 30].map((n) => <option key={n} value={n}>{n} Questions</option>)}
+                {[10, 15, 20, 30].map((n) => <option key={n} value={n}>{n} questions</option>)}
               </select>
             </label>
             <label className="text-xs font-semibold text-slate-700">
@@ -919,7 +947,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
               </select>
             </label>
             <label className="text-xs font-semibold text-slate-700">
-              Focus Topic (Optional)
+              Focus topic (optional)
               <input value={aiFocusTopic} onChange={(e) => setAiFocusTopic(e.target.value)} placeholder="Entire course" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs" />
             </label>
           </div>
@@ -933,7 +961,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                   key={t}
                   type="button"
                   onClick={() => setGenTypes((prev) => prev.includes(t) ? (prev.length > 1 ? prev.filter((x) => x !== t) : prev) : [...prev, t])}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${on ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600'}`}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${on ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600'}`}
                 >
                   {TYPE_LABELS[t]}
                 </button>
@@ -952,8 +980,8 @@ export function CourseExamView({ course, subject, onBack }: Props) {
               disabled={aiLoading}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
             >
-              {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {aiLoading ? 'Generating from Entire Course…' : 'Generate Exam Paper'}
+              {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListChecks className="h-4 w-4" />}
+              {aiLoading ? 'Generating from entire course…' : 'Generate exam paper'}
             </button>
           </div>
         </div>
@@ -965,7 +993,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
         </div>
       ) : !currentExam ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center text-xs text-slate-500">
-          Click <strong>Generate Exam Paper</strong> above to build your first comprehensive exam for <strong>{course}</strong>.
+          Generate an exam to test yourself across <strong>{course}</strong>.
         </div>
       ) : (
         <>
@@ -981,14 +1009,14 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                 </label>
                 <button onClick={() => setShowKeyEarly((v) => !v)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
                   {showKeyEarly ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  {showKeyEarly ? 'Hide Key' : 'Show Key'}
+                  {showKeyEarly ? 'Hide key' : 'Show key'}
                 </button>
                 <button onClick={resetAttempt} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                  <RotateCcw className="h-3.5 w-3.5" /> Reset
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset answers
                 </button>
               </div>
               <div className="text-xs font-semibold text-slate-600">
-                Answered <span className="font-mono-ts text-blue-700">{summary.answered}</span> / {summary.max}
+                Answered <span className="tabular-nums text-blue-700">{summary.answered}</span> / {summary.max}
               </div>
             </div>
 
@@ -1021,13 +1049,13 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                   onClick={() => setModuleFilter('all')}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${moduleFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}
                 >
-                  All Modules ({examQuestions.length})
+                  All modules ({examQuestions.length})
                 </button>
                 {currentExam.modules.map((m) => (
                   <button
                     key={m.id}
                     onClick={() => setModuleFilter(m.id)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${moduleFilter === m.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${moduleFilter === m.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}
                   >
                     {m.code}: {m.chapters}
                   </button>
@@ -1041,25 +1069,31 @@ export function CourseExamView({ course, subject, onBack }: Props) {
             <div className="rounded-2xl border border-emerald-300 bg-emerald-50/70 p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="ce-badge text-xs font-bold uppercase tracking-wider text-emerald-800">
-                    {aiVerifyScore ? `AI-Verified Exam Result (${aiVerifyScore.provider})` : 'Exam Graded (Auto-Check)'}
-                  </div>
-                  <div className="ce-heading text-2xl font-extrabold text-slate-900">
-                    {aiVerifyScore ? aiVerifyScore.earned : summary.earned} / {aiVerifyScore ? aiVerifyScore.max : summary.max} ({aiVerifyScore ? aiVerifyScore.pct : summary.pct}%) —{' '}
+                  <div className="ce-heading flex flex-wrap gap-x-3 text-2xl font-extrabold text-slate-900">
+                    <span>
+                      {aiVerifyScore ? aiVerifyScore.earned : summary.earned} / {aiVerifyScore ? aiVerifyScore.max : summary.max} ({aiVerifyScore ? aiVerifyScore.pct : summary.pct}%)
+                    </span>
                     <span className="text-emerald-700">{aiVerifyScore ? aiVerifyScore.standing : standing}</span>
+                  </div>
+                  <div className="ce-badge text-xs font-semibold text-slate-600">
+                    {aiVerifyScore ? `AI verified (${providerLabel(aiVerifyScore.provider)})` : 'Auto-graded'}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => void handleVerifyWithAi()}
                     disabled={aiVerifying}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold disabled:opacity-60 ${
+                      aiPanelOpen
+                        ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        : 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
+                    }`}
                   >
-                    {aiVerifying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                    {aiVerifying ? 'Verifying with AI…' : aiVerifyScore ? 'Re-verify with AI' : 'Verify Answers with AI'}
+                    {aiVerifying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
+                    {aiVerifying ? 'Verifying with AI…' : aiVerifyScore ? 'Re-verify with AI' : 'Verify answers with AI'}
                   </button>
-                  <button onClick={resetAttempt} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
-                    <RefreshCw className="h-3.5 w-3.5" /> Retake Exam
+                  <button onClick={resetAttempt} className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50">
+                    <RefreshCw className="h-3.5 w-3.5" /> Retake exam
                   </button>
                 </div>
               </div>
@@ -1075,9 +1109,9 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                 const weakRtl = weakTopics.some((w) => isMostlyRtl(w));
                 const adviceStyle = getContentStyle(aiVerifySummary.advice);
                 return (
-                  <div className="grid gap-4 rounded-xl border border-blue-200 bg-white p-4 text-xs sm:grid-cols-3">
+                  <div className="grid gap-4 rounded-xl bg-white p-4 text-xs sm:grid-cols-3">
                     <div>
-                      <div className="ce-badge mb-1.5 font-bold uppercase tracking-wide text-emerald-700">Strengths</div>
+                      <div className="ce-badge mb-1.5 font-semibold text-slate-700">Strengths</div>
                       <ul
                         dir={strengthsRtl ? 'rtl' : 'ltr'}
                         className={`list-disc space-y-1 text-slate-800 ${strengthsRtl ? 'pr-5 pl-0 text-right' : 'pl-4'}`}
@@ -1089,7 +1123,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                       </ul>
                     </div>
                     <div>
-                      <div className="ce-badge mb-1.5 font-bold uppercase tracking-wide text-amber-700">Topics to Revise</div>
+                      <div className="ce-badge mb-1.5 font-semibold text-slate-700">Topics to revise</div>
                       <ul
                         dir={weakRtl ? 'rtl' : 'ltr'}
                         className={`list-disc space-y-1 text-slate-800 ${weakRtl ? 'pr-5 pl-0 text-right' : 'pl-4'}`}
@@ -1101,7 +1135,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                       </ul>
                     </div>
                     <div>
-                      <div className="ce-badge mb-1.5 font-bold uppercase tracking-wide text-blue-700">AI Study Advice</div>
+                      <div className="ce-badge mb-1.5 font-semibold text-slate-700">AI study advice</div>
                       <p dir={adviceStyle.dir} lang={adviceStyle.lang} className={`${adviceStyle.className} text-slate-800`}>
                         {aiVerifySummary.advice}
                       </p>
@@ -1114,9 +1148,12 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                   const st = summary.byMod[m.id] || { earned: 0, total: 0 };
                   const mpct = st.total ? Math.round((st.earned / st.total) * 100) : 0;
                   return (
-                    <div key={m.id} className="rounded-xl border border-emerald-200 bg-white p-2.5 text-xs">
-                      <div className="flex justify-between font-bold text-slate-800">
-                        <span>{m.code} · {m.chapters}</span>
+                    <div key={m.id} className="rounded-xl bg-white p-2.5 text-xs">
+                      <div className="flex justify-between gap-2 font-bold text-slate-800">
+                        <span className="flex flex-wrap gap-x-3">
+                          <span>{m.code}</span>
+                          <span>{m.chapters}</span>
+                        </span>
                         <span>{mpct}%</span>
                       </div>
                       <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -1146,13 +1183,12 @@ export function CourseExamView({ course, subject, onBack }: Props) {
               return (
                 <div key={q.id} className={`rounded-2xl border bg-white p-5 space-y-3 ${statusBorder}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]" dir={isRtlExam ? 'rtl' : 'ltr'}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span dir="ltr" className="ce-badge rounded-md bg-slate-900 px-2 py-0.5 font-mono-ts font-bold text-white">Q{String(idx + 1).padStart(2, '0')}</span>
-                      <span dir="ltr" className="ce-badge rounded-full bg-blue-50 px-2.5 py-0.5 font-bold text-blue-700">{TYPE_LABELS[q.type]}</span>
-                      <span dir="ltr" className="ce-badge rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">{DIFF_LABELS[q.difficulty]}</span>
-                      <span className="inline-flex flex-wrap items-center gap-1 text-slate-500">
-                        <span dir="ltr">M{String(q.module).padStart(2, '0')}</span>
-                        <span>·</span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span dir="ltr" className="ce-badge font-bold tabular-nums text-slate-900">Q{idx + 1}</span>
+                      <span dir="ltr" className="ce-badge font-semibold text-slate-700">{TYPE_LABELS[q.type]}</span>
+                      <span dir="ltr" className="ce-badge text-slate-500">{DIFF_LABELS[q.difficulty]}</span>
+                      <span className="inline-flex flex-wrap items-center gap-x-3 text-slate-500">
+                        <span dir="ltr">{currentExam.modules.find((m) => m.id === q.module)?.code ?? `Module ${q.module}`}</span>
                         <span
                           dir={isMostlyRtl(q.topic) ? 'rtl' : 'ltr'}
                           lang={isMostlyRtl(q.topic) ? (examLang === 'Urdu' ? 'ur' : 'ar') : undefined}
@@ -1169,8 +1205,8 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                       </span>
                     </div>
                     {submitted && (
-                      <span dir="ltr" className={`ce-badge rounded-full px-2.5 py-0.5 font-bold uppercase ${g.status === 'correct' ? 'bg-emerald-100 text-emerald-800' : g.status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>
-                        {g.status} ({g.points})
+                      <span dir="ltr" className={`ce-badge font-bold ${g.status === 'correct' ? 'text-emerald-800' : g.status === 'partial' ? 'rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-800' : 'rounded-full bg-rose-100 px-2.5 py-0.5 text-rose-800'}`}>
+                        {STATUS_LABELS[g.status]} ({g.points})
                       </span>
                     )}
                   </div>
@@ -1191,7 +1227,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                     {renderBidi(q.prompt, isRtlExam || isMostlyRtl(q.prompt))}
                   </p>
                   {q.arabicPrompt && (
-                    <p dir="rtl" lang="ar" className="ce-arabic-prompt rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-slate-900">
+                    <p dir="rtl" lang="ar" className="ce-arabic-prompt rounded-xl bg-slate-50 px-4 py-3 text-slate-900">
                       {q.arabicPrompt}
                     </p>
                   )}
@@ -1313,7 +1349,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                             <div
                               dir={leftIsRtl ? 'rtl' : 'ltr'}
                               lang={leftIsRtl ? (examLang === 'Urdu' && !pair.leftIsArabic ? 'ur' : 'ar') : undefined}
-                              className={`rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-slate-800 ${
+                              className={`rounded-lg bg-slate-50 px-3 py-2 font-bold text-slate-800 ${
                                 leftIsRtl
                                   ? examLang === 'Urdu' && !pair.leftIsArabic
                                     ? 'ce-urdu text-right'
@@ -1348,7 +1384,7 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                     <div className="space-y-2">
                       {q.hint && (
                         <button type="button" onClick={() => setShowHints((p) => ({ ...p, [q.id]: !p[q.id] }))} className="text-[11px] font-semibold text-blue-600 hover:underline">
-                          {showHints[q.id] ? 'Hide Hint' : 'Show Hint'}
+                          {showHints[q.id] ? 'Hide hint' : 'Show hint'}
                         </button>
                       )}
                       {showHints[q.id] && q.hint && (() => {
@@ -1459,15 +1495,23 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                     const aiRes = aiVerifyResults[q.id];
                     const fbStyle = aiRes ? getContentStyle(aiRes.feedback) : null;
                     return (
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs space-y-2">
+                      <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs space-y-2">
                         <div className={`flex flex-wrap items-center gap-1.5 font-bold text-slate-800 ${isRtlExam ? 'justify-start' : ''}`} dir={isRtlExam ? 'rtl' : 'ltr'}>
-                          <span dir="ltr">Answer Key:</span>
+                          <span dir="ltr">Answer key:</span>
                           <span
                             dir={keyStyle.dir}
                             lang={keyStyle.lang}
                             className={`text-emerald-700 ${isMostlyRtl(g.correctSummary) ? (examLang === 'Urdu' ? 'ce-urdu' : 'ce-arabic-option') : ''}`}
                           >
-                            {renderBidi(g.correctSummary, keyStyle.dir === 'rtl')}
+                            {q.type === 'match' ? (
+                              <span className="inline-flex flex-wrap gap-x-3">
+                                {g.correctSummary.split(' | ').map((pair, pi) => (
+                                  <span key={pi}>{renderBidi(pair, keyStyle.dir === 'rtl')}</span>
+                                ))}
+                              </span>
+                            ) : (
+                              renderBidi(g.correctSummary, keyStyle.dir === 'rtl')
+                            )}
                           </span>
                         </div>
                         {g.extraNote && <div dir={isRtlExam ? 'rtl' : 'ltr'} className="text-slate-600">{g.extraNote}</div>}
@@ -1477,17 +1521,17 @@ export function CourseExamView({ course, subject, onBack }: Props) {
                           </p>
                         )}
                         {aiRes && fbStyle && (
-                          <div className={`mt-1.5 rounded-lg border px-3.5 py-2.5 space-y-1.5 ${
+                          <div className={`mt-1.5 rounded-lg px-3.5 py-2.5 space-y-1.5 ${
                             aiRes.status === 'correct'
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                              ? 'bg-emerald-50 text-emerald-900'
                               : aiRes.status === 'partial'
-                                ? 'border-amber-200 bg-amber-50 text-amber-900'
-                                : 'border-rose-200 bg-rose-50 text-rose-900'
+                                ? 'bg-amber-50 text-amber-900'
+                                : 'bg-rose-50 text-rose-900'
                           }`}>
                             <div dir={isRtlExam ? 'rtl' : 'ltr'} className="flex items-center">
-                              <span dir="ltr" className="ce-badge inline-flex items-center gap-1 font-bold uppercase tracking-wide">
-                                <Sparkles className="h-3 w-3" />
-                                AI Verified: {aiRes.status} ({aiRes.points})
+                              <span dir="ltr" className="ce-badge inline-flex items-center gap-1 font-semibold">
+                                <ShieldCheck className="h-3 w-3" />
+                                AI verified: {STATUS_LABELS[aiRes.status]} ({aiRes.points})
                               </span>
                             </div>
                             <p dir={fbStyle.dir} lang={fbStyle.lang} className={fbStyle.className}>
@@ -1508,9 +1552,13 @@ export function CourseExamView({ course, subject, onBack }: Props) {
             <div className="flex justify-center pt-2 pb-6">
               <button
                 onClick={() => void handleSubmitExam()}
-                className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-8 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
+                className={`inline-flex items-center gap-2 rounded-2xl border px-8 py-3 text-sm font-bold shadow-sm ${
+                  aiPanelOpen
+                    ? 'border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50'
+                    : 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
+                }`}
               >
-                <CheckCircle2 className="h-5 w-5" /> Submit &amp; Grade Exam
+                <CheckCircle2 className="h-5 w-5" /> Submit &amp; grade exam
               </button>
             </div>
           )}

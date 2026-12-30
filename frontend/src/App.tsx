@@ -2,8 +2,10 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   BookMarked,
   BookOpen,
+  Bot,
   Brain,
   CalendarCheck,
+  FileInput,
   GraduationCap,
   Layers,
   LayoutDashboard,
@@ -103,13 +105,13 @@ export function App() {
   const navItems: Array<{ id: AppView; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'courses', label: 'Academic', icon: ListVideo },
-    { id: 'books', label: 'Books Library', icon: BookMarked },
+    { id: 'books', label: 'Books library', icon: BookMarked },
     { id: 'hifz', label: 'Hifz & Mutoon', icon: Brain },
-    { id: 'converter', label: 'PDF to Mutoon', icon: BookOpen },
-    { id: 'sources', label: 'Islamic Sources', icon: Library },
-    { id: 'study_plan', label: 'Study Plan', icon: CalendarCheck },
-    { id: 'import', label: 'YouTube Import', icon: PlusCircle },
-    { id: 'library', label: 'Knowledge Library', icon: BookOpen },
+    { id: 'converter', label: 'PDF to Mutoon', icon: FileInput },
+    { id: 'sources', label: 'Islamic sources', icon: Library },
+    { id: 'study_plan', label: 'Study plan', icon: CalendarCheck },
+    { id: 'import', label: 'YouTube import', icon: PlusCircle },
+    { id: 'library', label: 'Knowledge library', icon: BookOpen },
     { id: 'flashcards', label: 'Flashcards', icon: Layers },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -125,11 +127,8 @@ export function App() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs">
             <GraduationCap className="h-5 w-5" />
           </div>
-          <div>
-            <div className="text-sm font-bold tracking-tight text-slate-900">
-              My Learning Hub
-            </div>
-            <div className="text-[11px] text-slate-500">Academic Note Studio</div>
+          <div className="text-sm font-bold tracking-tight text-slate-900">
+            My Learning Hub
           </div>
         </button>
 
@@ -160,8 +159,8 @@ export function App() {
                       <button
                         key={name}
                         onClick={() => setSubjectNav(name)}
-                        className={`block w-full rounded-lg px-2 py-1 text-left text-xs ${
-                          subjectNav === name ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-500 hover:bg-slate-50'
+                        className={`block w-full rounded-lg px-2 py-1 text-left text-xs font-medium ${
+                          subjectNav === name ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'
                         }`}
                       >
                         {name === 'All' ? 'All subjects' : name}
@@ -175,16 +174,20 @@ export function App() {
           </div>
 
           <div className="space-y-2">
-            <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-              <div className="font-semibold text-slate-700">AI Provider</div>
-              <div className="truncate">{activeProviderLabel}</div>
-            </div>
+            <button
+              onClick={() => setView('settings')}
+              title="AI provider (open settings)"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+            >
+              <Bot className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{activeProviderLabel}</span>
+            </button>
 
             {user ? (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <User className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-                  <span className="truncate font-semibold text-blue-900">{user.name || user.email}</span>
+                  <User className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  <span className="truncate font-semibold text-slate-700">{user.name || user.email}</span>
                 </div>
                 <button
                   onClick={async () => {
@@ -193,7 +196,7 @@ export function App() {
                     setUser(null);
                     refreshLectures();
                   }}
-                  title="Sign Out"
+                  title="Sign out"
                   className="text-slate-500 hover:text-rose-600"
                 >
                   <LogOut className="h-3.5 w-3.5" />
@@ -205,7 +208,7 @@ export function App() {
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700"
               >
                 <LogIn className="h-3.5 w-3.5" />
-                Sign In / Sign Up
+                Sign in
               </button>
             )}
           </div>
@@ -232,9 +235,9 @@ export function App() {
             </button>
             <button
               onClick={() => setView('import')}
-              className="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white"
+              className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium"
             >
-              + Import
+              Import
             </button>
             <button
               onClick={() => setShowMobileNav(true)}
@@ -287,7 +290,6 @@ export function App() {
           {view === 'dashboard' && (
             <DashboardView
               lectures={lectures}
-              activeProviderLabel={activeProviderLabel}
               onNavigate={setView}
               onOpenLecture={openLecture}
             />
@@ -361,7 +363,7 @@ export function App() {
             {view === 'settings' && (
               <button
                 onClick={() => setShowSetup(true)}
-                className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700"
+                className="mb-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Run setup guide
               </button>

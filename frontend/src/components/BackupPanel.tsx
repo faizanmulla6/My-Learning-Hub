@@ -27,7 +27,7 @@ export function BackupPanel() {
 
   return (
     <div className="mb-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs">
-      <h2 className="text-sm font-semibold text-slate-900">Backup &amp; Restore</h2>
+      <h2 className="text-sm font-semibold text-slate-900">Backup and restore</h2>
       <div className="flex flex-wrap gap-4">
         <label className="inline-flex items-center gap-1.5">
           <input type="checkbox" checked={media} onChange={(e) => setMedia(e.target.checked)} />
@@ -41,7 +41,7 @@ export function BackupPanel() {
       <div className="flex flex-wrap items-center gap-3">
         <a
           href={`/api/backup?keys=${keys ? 1 : 0}&media=${media ? 1 : 0}`}
-          className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white"
+          className="rounded-lg border border-slate-200 px-3 py-2 font-semibold"
         >
           Download backup
         </a>

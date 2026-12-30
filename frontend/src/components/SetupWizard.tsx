@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { api } from '../api';
 import type { AppSettings, OutputLanguage, ProviderConfig } from '../types';
 
@@ -124,17 +125,21 @@ export function SetupWizard({ settings, onDone }: Props) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-3">
       <div className="max-h-full w-full max-w-lg space-y-4 overflow-auto rounded-2xl bg-white p-5 shadow-xl">
-        <div>
-          <p className="text-xs font-semibold text-blue-600">Step {step + 1} of {STEPS.length}</p>
-          <h2 className="text-lg font-bold text-slate-900">{STEPS[step]}</h2>
-        </div>
+        <h2 className="text-lg font-bold text-slate-900">{STEPS[step]}</h2>
 
         {step === 0 && (
           <ul className="space-y-2 text-sm">
             {checks.map((c) => (
-              <li key={c.label}>
-                {c.ok ? '✅' : '⚠️'} {c.label}
-                {!c.ok && <span className="block text-xs text-slate-500">{c.help}</span>}
+              <li key={c.label} className="flex items-start gap-2">
+                {c.ok ? (
+                  <CheckCircle2 aria-label="Passed" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                ) : (
+                  <AlertTriangle aria-label="Needs attention" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                )}
+                <div>
+                  {c.label}
+                  {!c.ok && <span className="block text-xs text-slate-500">{c.help}</span>}
+                </div>
               </li>
             ))}
             {!checks.length && <li className="text-slate-500">Checking…</li>}
@@ -229,7 +234,7 @@ export function SetupWizard({ settings, onDone }: Props) {
               disabled={busy}
               onClick={() => (step === STEPS.length - 1 ? void finish(true) : void next())}
             >
-              {step === STEPS.length - 1 ? 'Finish' : 'Next'}
+              {step === STEPS.length - 1 ? 'Finish setup' : 'Next'}
             </button>
           </div>
         </div>

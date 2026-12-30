@@ -30,7 +30,7 @@ export function NotesSettings({ value, onChange }: { value?: NotePrefs; onChange
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-600">Applies to the next notes you generate. Press Save Settings to keep changes.</p>
+        <p className="text-xs text-slate-600">Applies to the next notes you generate. Press Save settings to keep changes.</p>
         <div className="flex gap-2">
           <button type="button" className={`${button} border-blue-600 text-blue-700`}
             onClick={() => set({ depth: 'exhaustive', completeness_check: true, memorise: true, questions: 10 })}>

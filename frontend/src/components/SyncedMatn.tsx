@@ -122,7 +122,7 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
           const next = parseClock(e.target.value);
           if (next !== value) onSet(next);
         }}
-        className="w-20 rounded border border-slate-300 px-1.5 py-1"
+        className="w-20 rounded border border-slate-300 px-1.5 py-1 tabular-nums"
       />
     </label>
   );
@@ -130,8 +130,8 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 text-xs">
-        <button className="rounded border px-2 py-1" onClick={() => setSize((s) => Math.max(16, s - 2))}>A−</button>
-        <button className="rounded border px-2 py-1" onClick={() => setSize((s) => Math.min(48, s + 2))}>A+</button>
+        <button className="rounded border px-2 py-1" title="Smaller Arabic text" onClick={() => setSize((s) => Math.max(16, s - 2))}>A−</button>
+        <button className="rounded border px-2 py-1" title="Larger Arabic text" onClick={() => setSize((s) => Math.min(48, s + 2))}>A+</button>
         <label className="inline-flex items-center gap-1">
           <input type="checkbox" checked={showTranslation} onChange={(e) => setShowTranslation(e.target.checked)} />
           Translation
@@ -142,7 +142,7 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
         </label>
         <button
           onClick={() => setMarking((v) => !v)}
-          className={`rounded-lg border px-2.5 py-1 font-semibold ${marking ? 'border-blue-600 bg-blue-600 text-white' : ''}`}
+          className={`rounded-lg border px-2.5 py-1 font-semibold ${marking ? 'border-blue-600 bg-blue-50 text-blue-700' : ''}`}
         >
           {marking ? 'Done marking' : 'Mark timings'}
         </button>
@@ -159,7 +159,7 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
             <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
               <h4 className="font-semibold">{p.title}</h4>
               {mine && (
-                <button onClick={() => play(mine)} className="inline-flex items-center gap-1 font-semibold text-blue-700">
+                <button onClick={() => play(mine)} className="inline-flex items-center gap-1 font-semibold tabular-nums text-blue-700">
                   <Play className="h-3 w-3" /> {clock(mine.start_seconds)}
                 </button>
               )}

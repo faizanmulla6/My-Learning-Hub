@@ -7,7 +7,6 @@ import {
   ListVideo,
   Loader2,
   PlaySquare,
-  Sparkles,
   Video,
 } from 'lucide-react';
 import { api } from '../api';
@@ -20,6 +19,20 @@ interface Props {
 }
 
 import { SubjectSelect, useSubjects } from './SubjectPicker';
+
+function readableStatus(status: string): string {
+  const text = status.replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function languageName(value: string): string {
+  if (!/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(value)) return value;
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(value) ?? value;
+  } catch {
+    return value;
+  }
+}
 
 export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Props) {
   const [mode, setMode] = useState<'video' | 'playlist' | 'local' | 'folder'>('video');
@@ -212,11 +225,8 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Import YouTube Lecture
+          Import lecture
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Paste a single lecture video or an entire playlist. Transcripts are extracted with original timestamps and duplicate videos are detected automatically.
-        </p>
       </div>
 
       {/* Mode Switcher */}
@@ -229,12 +239,12 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
           }}
           className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition ${
             mode === 'video'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-50 text-blue-700'
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
           <PlaySquare className="h-4 w-4" />
-          Single Video
+          Single video
         </button>
         <button
           onClick={() => {
@@ -245,7 +255,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
           }}
           className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition ${
             mode === 'playlist'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-50 text-blue-700'
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
@@ -262,12 +272,12 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
           }}
           className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition ${
             mode === 'local'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-50 text-blue-700'
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
           <FileAudio className="h-4 w-4" />
-          Local Audio Files
+          Local audio files
         </button>
         <button
           onClick={() => {
@@ -280,12 +290,12 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
           }}
           className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition ${
             mode === 'folder'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-blue-50 text-blue-700'
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
           <FolderSearch className="h-4 w-4" />
-          Scan Local Folder
+          Scan local folder
         </button>
       </div>
 
@@ -320,7 +330,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
         {mode === 'folder' ? (
           <div className="space-y-3">
             <label className="block text-xs font-semibold text-slate-700">
-              Local Course Folder Path (subfolders become separate courses, zero copying)
+              Course folder path (each subfolder becomes a course, files are not copied)
             </label>
             <input
               type="text"
@@ -330,7 +340,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono-ts focus:border-blue-500 focus:outline-none"
             />
             <p className="text-[11px] text-slate-500">
-              Supports `.mp3`, `.m4a`, `.wav`, `.ogg`, `.opus`, `.aac`, `.flac`, `.mp4`, `.webm`, `.mkv`. Streams directly from disk!
+              Supports `.mp3`, `.m4a`, `.wav`, `.ogg`, `.opus`, `.aac`, `.flac`, `.mp4`, `.webm`, `.mkv`.
             </p>
             {folderResult && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
@@ -338,7 +348,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
               </div>
             )}
             {folderPreview && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+              <div className="rounded-xl bg-slate-50 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-bold text-slate-900">
                     Found {folderPreview.total_files} media file(s) across{' '}
@@ -367,14 +377,14 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
                         setLoading(false);
                       }
                     }}
-                    className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                    className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                   >
-                    Import All In-Place
+                    Import all in place
                   </button>
                 </div>
                 <div className="max-h-56 overflow-y-auto space-y-2">
                   {Object.entries(folderPreview.courses).map(([cName, items]) => (
-                    <div key={cName} className="rounded-lg border border-slate-200 bg-white p-2.5">
+                    <div key={cName} className="rounded-lg bg-white p-2.5">
                       <div className="text-xs font-bold text-blue-700">
                         {cName} ({items.length})
                       </div>
@@ -382,8 +392,9 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
                         {items.slice(0, 6).map((it) => (
                           <li key={it.path} className="flex justify-between">
                             <span className="truncate">{it.title}</span>
-                            <span className="shrink-0 ml-2 text-slate-400">
-                              {it.is_video ? 'VIDEO' : 'AUDIO'} • {it.size_mb} MB
+                            <span className="ml-2 flex shrink-0 flex-wrap gap-x-3 tabular-nums text-slate-400">
+                              <span>{it.is_video ? 'Video' : 'Audio'}</span>
+                              <span>{it.size_mb} MB</span>
                             </span>
                           </li>
                         ))}
@@ -400,15 +411,15 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
         ) : mode === 'local' ? (
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Select Audio Files from Local Storage (.mp3, .wav, .m4a, .ogg, .mp4, .flac)
+              Audio files (.mp3, .wav, .m4a, .ogg, .mp4, .flac)
             </label>
             <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 text-center space-y-2">
-              <FileAudio className="h-8 w-8 text-emerald-600" />
+              <FileAudio className="h-8 w-8 text-slate-400" />
               <p className="text-xs text-slate-600">
-                Select one or multiple audio lectures — they will be ordered naturally (e.g. Lesson 1, Lesson 2...) as a Course.
+                Files are ordered by lesson number (Lesson 1, Lesson 2...) and imported as one course.
               </p>
-              <label className="cursor-pointer rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
-                Choose Audio Files
+              <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                Choose audio files
                 <input
                   type="file"
                   multiple
@@ -442,10 +453,10 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
         ) : (
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              {mode === 'video' ? 'YouTube Video URL or ID' : 'YouTube Playlist URL'}
+              {mode === 'video' ? 'YouTube video URL or ID' : 'YouTube playlist URL'}
             </label>
             <div className="relative">
-              <Video className="absolute left-3.5 top-3 h-4 w-4 text-rose-500" />
+              <Video className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
               <input
                 type="text"
                 required
@@ -494,7 +505,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Notes Language</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Notes language</label>
             <select
               value={outputLang}
               onChange={(e) => setOutputLang(e.target.value as OutputLanguage)}
@@ -516,16 +527,20 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
               (mode === 'local' && localFiles.length === 0) ||
               (mode === 'folder' && !folderPath.trim())
             }
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            className={`inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-semibold disabled:opacity-60 ${
+              (mode === 'playlist' && playlistPreview) || (mode === 'folder' && folderPreview)
+                ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                : 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
+            }`}
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {mode === 'video'
-              ? 'Import & Extract Transcript'
+              ? 'Import lecture'
               : mode === 'playlist'
-              ? 'Fetch Playlist Videos'
+              ? 'Fetch playlist videos'
               : mode === 'folder'
-              ? 'Scan Folder'
-              : `Import ${localFiles.length || ''} Audio File${localFiles.length === 1 ? '' : 's'} as Course`}
+              ? 'Scan folder'
+              : `Import ${localFiles.length || ''} audio file${localFiles.length === 1 ? '' : 's'} as course`}
           </button>
         </div>
       </form>
@@ -544,18 +559,18 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
             <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" />
             <div>
               <p className="text-sm font-semibold text-amber-900">
-                Existing Lecture Detected
+                Lecture already imported
               </p>
               <p className="text-xs text-amber-800">
-                “{duplicateNotice.title}” is already in your Knowledge Library.
+                “{duplicateNotice.title}” is already in your library.
               </p>
             </div>
           </div>
           <button
             onClick={() => onOpenLecture(duplicateNotice.id)}
-            className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+            className="rounded-lg border border-amber-600 bg-white px-4 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
           >
-            Open Existing Lecture
+            Open existing lecture
           </button>
         </div>
       )}
@@ -573,17 +588,16 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
                 Status:{' '}
                 <span className="font-medium">
                   {importedLecture.status === 'transcript_ready'
-                    ? `Transcript ready (${importedLecture.spoken_language})`
-                    : importedLecture.error_message || importedLecture.status}
+                    ? `Transcript ready (${languageName(importedLecture.spoken_language)})`
+                    : importedLecture.error_message || readableStatus(importedLecture.status)}
                 </span>
               </p>
             </div>
           </div>
           <button
             onClick={() => onOpenLecture(importedLecture.id)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+            className="rounded-lg border border-emerald-600 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
           >
-            <Sparkles className="h-3.5 w-3.5" />
             Open in Lecture Studio
           </button>
         </div>
@@ -595,9 +609,9 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-4">
             <div>
               <h2 className="text-base font-bold text-slate-900">{playlistPreview.title}</h2>
-              <p className="text-xs text-slate-500">
-                {playlistPreview.channel} • {playlistPreview.videos.length} videos found •{' '}
-                {selectedIds.size} selected to import
+              <p className="flex flex-wrap gap-x-3 text-xs text-slate-500">
+                <span>{playlistPreview.channel}</span>
+                <span>{playlistPreview.videos.length} videos found</span>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -614,13 +628,13 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
                   )
                 }
                 className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700"
-                title="Video Sequence"
+                title="Video sequence"
               >
-                <option value="youtube">Sequence: As per YouTube</option>
-                <option value="title_number">Sequence: Number in Video Title (1, 2, 3...)</option>
-                <option value="old_to_new">Sequence: Old to New</option>
-                <option value="new_to_old">Sequence: New to Old (Latest First)</option>
-                <option value="title_az">Sequence: Title (A → Z)</option>
+                <option value="youtube">Sequence: YouTube order</option>
+                <option value="title_number">Sequence: number in video title (1, 2, 3...)</option>
+                <option value="old_to_new">Sequence: oldest first</option>
+                <option value="new_to_old">Sequence: newest first</option>
+                <option value="title_az">Sequence: title (A to Z)</option>
               </select>
 
               <button
@@ -629,7 +643,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
                 className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Import {selectedIds.size} Selected Lectures
+                Import {selectedIds.size} selected lectures
               </button>
             </div>
           </div>
@@ -647,7 +661,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
                   onChange={() => toggleVideoId(v.youtube_video_id)}
                   className="h-4 w-4 rounded border-slate-300 text-blue-600"
                 />
-                <span className="w-6 text-xs font-mono-ts text-slate-400">{i + 1}</span>
+                <span className="w-6 text-xs tabular-nums text-slate-400">{i + 1}</span>
                 <img
                   src={v.thumbnail_url}
                   alt=""
@@ -659,7 +673,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
                 </div>
                 {v.already_imported && (
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
-                    Already Imported
+                    Already imported
                   </span>
                 )}
               </label>
@@ -682,7 +696,7 @@ export function ImportModule({ defaultLanguage, onOpenLecture, onImported }: Pro
               <button
                 key={lec.id}
                 onClick={() => onOpenLecture(lec.id)}
-                className="flex items-center justify-between rounded-lg border border-emerald-200 bg-white px-3 py-2 text-left text-xs hover:border-emerald-400"
+                className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-left text-xs hover:bg-emerald-100"
               >
                 <span className="truncate font-medium text-slate-800">{lec.title}</span>
                 <span className="ml-2 shrink-0 text-emerald-700 font-semibold">Open</span>

@@ -35,6 +35,14 @@ interface UmmahCollection {
   label: string;
 }
 
+function languageLabel(code: string): string {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
 interface Props {
   onSendToHifz: (title: string, arabicText: string) => void;
   notify: (msg: string) => void;
@@ -194,10 +202,10 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
       {/* Sub-navigation */}
       <div className="flex flex-wrap gap-2">
         {([
-          ['quranenc', "QuranEnc + Al-Sa'di Tafsir"],
-          ['hadeethenc', 'HadeethEnc (AR / EN / UR)'],
-          ['kutub', 'Hadith Books (Kutub)'],
-          ['islamhouse', 'IslamHouse Library (v3)'],
+          ['quranenc', "QuranEnc + Al-Sa'di tafsir"],
+          ['hadeethenc', 'HadeethEnc'],
+          ['kutub', 'Hadith books (Kutub)'],
+          ['islamhouse', 'IslamHouse library'],
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -205,7 +213,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
             onClick={() => setSub(id)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               sub === id
-                ? 'bg-emerald-600 text-white'
+                ? 'border border-emerald-300 bg-emerald-100 text-emerald-900'
                 : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -228,7 +236,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               ) : (
                 translations.map((t) => (
                   <option key={t.key} value={t.key}>
-                    [{t.language_iso_code.toUpperCase()}] {t.title}
+                    {t.title} ({languageLabel(t.language_iso_code)})
                   </option>
                 ))
               )}
@@ -256,16 +264,17 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               disabled={qLoading}
               className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 md:col-span-2"
             >
-              {qLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Lookup
+              {qLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Look up ayah
             </button>
           </form>
 
           {(qResult || sadiText) && (
             <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                  Quran {surah}:{ayah} · QuranEnc Primary Source
-                </span>
+                <div className="flex flex-wrap gap-x-3 text-[11px] text-emerald-800">
+                  <span className="font-bold tabular-nums">Quran {surah}:{ayah}</span>
+                  <span>QuranEnc primary source</span>
+                </div>
                 {qResult?.arabic_text && (
                   <button
                     type="button"
@@ -348,12 +357,12 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
             >
               {hLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BookOpen className="h-3.5 w-3.5" />}
-              Load Hadiths
+              Load hadiths
             </button>
           </div>
 
           {hLang === 'roman' && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
+            <div className="rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
               HadeethEnc publishes native <strong>Arabic, English &amp; Urdu</strong> editions only — showing English results for Roman Urdu selection.
             </div>
           )}
@@ -392,7 +401,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                 <p className={`${bodyCls} text-slate-900`} lang={hApiLang}>{hOne.hadeeth}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {hOne.attribution && (
-                    <span className={`rounded-full bg-white px-3 py-0.5 font-semibold text-slate-700 ${pillCls}`}>
+                    <span className={`font-semibold text-slate-700 ${pillCls}`}>
                       {hOne.attribution}
                     </span>
                   )}
@@ -443,7 +452,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
         <div className="space-y-4">
           {kNote && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-[11px] font-semibold text-amber-900">
-              Source Advisory (C-SRC): {kNote}
+              Source advisory: {kNote}
             </div>
           )}
           <form onSubmit={lookupKutub} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-4">
@@ -467,7 +476,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               disabled={kLoading}
               className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white"
             >
-              {kLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookMarked className="h-4 w-4" />} Fetch
+              {kLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookMarked className="h-4 w-4" />} {hadithNum.trim() ? 'Fetch hadith' : 'Browse hadiths'}
             </button>
           </form>
           {kData !== null && (

@@ -92,7 +92,7 @@ export function Shamela4OfflineTab({ onGoBooks, notify }: Props) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Download failed');
-      notify(`Sent "${data.book.title_ar}" to Books Library (${data.book.page_count} pages)!`);
+      notify(`Sent "${data.book.title_ar}" to your books library (${data.book.page_count} pages)!`);
       await loadSavedIds();
     } catch (err) {
       notify((err as Error).message);
@@ -105,15 +105,15 @@ export function Shamela4OfflineTab({ onGoBooks, notify }: Props) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
         <span>
-          Browse the 8,500+ Shamela4 catalog and click <strong>Send to Books Library</strong> to save any book offline (~0.5–3 MB each). All saved books appear inside <strong>Books Library</strong>.
+          The Shamela4 catalog has 8,500+ books. Saving one for offline use takes ~0.5–3 MB, and saved books appear in your <strong>books library</strong>.
         </span>
         {onGoBooks && (
           <button
             type="button"
             onClick={onGoBooks}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
           >
-            <Library className="h-3.5 w-3.5" /> Open Books Library
+            <Library className="h-3.5 w-3.5" /> Open books library
           </button>
         )}
       </div>
@@ -149,7 +149,7 @@ export function Shamela4OfflineTab({ onGoBooks, notify }: Props) {
           className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           {loadingList ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-          Filter
+          Filter books
         </button>
       </form>
 
@@ -162,12 +162,12 @@ export function Shamela4OfflineTab({ onGoBooks, notify }: Props) {
             <div key={b.path} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-300">
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-ts text-[10px] font-semibold text-slate-600">
+                  <span className="font-mono-ts text-[10px] font-semibold text-slate-500">
                     ID #{b.book_id}
                   </span>
                   {isSaved && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      <CheckCircle2 className="h-3 w-3" /> In Books Library
+                      <CheckCircle2 className="h-3 w-3" /> In your books library
                     </span>
                   )}
                 </div>
@@ -183,7 +183,7 @@ export function Shamela4OfflineTab({ onGoBooks, notify }: Props) {
                       onClick={onGoBooks}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                     >
-                      <Library className="h-3.5 w-3.5" /> Open in Books Library
+                      <Library className="h-3.5 w-3.5" /> Open in your books library
                     </button>
                   ) : null
                 ) : (
@@ -191,10 +191,10 @@ export function Shamela4OfflineTab({ onGoBooks, notify }: Props) {
                     type="button"
                     disabled={!!downloadingPath}
                     onClick={() => void handleSendToLibrary(b)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-60"
                   >
                     {isDownloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                    {isDownloading ? 'Downloading…' : '+ Send to Books Library'}
+                    {isDownloading ? 'Downloading…' : 'Send to your books library'}
                   </button>
                 )}
               </div>

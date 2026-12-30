@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, FileUp, Loader2, Sparkles, X } from 'lucide-react';
+import { Download, FileUp, Loader2, NotebookPen, X } from 'lucide-react';
 import { ACADEMIC_SUBJECTS } from '../constants';
 
 interface BookOption {
@@ -64,8 +64,8 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
       if (!res.ok) throw new Error(data.error || 'Conversion failed.');
       setJsonText(JSON.stringify(data.json, null, 2));
       const secCount = Array.isArray(data.json?.sections) ? data.json.sections.length : 0;
-      const warns = Array.isArray(data.warnings) && data.warnings.length ? ` · ${data.warnings.join(' ')}` : '';
-      setMetaInfo(`Converted ${data.pages ?? 0} page(s) → ${secCount} section(s)${warns}`);
+      const warns = Array.isArray(data.warnings) && data.warnings.length ? `. ${data.warnings.join(' ')}` : '';
+      setMetaInfo(`Converted ${data.pages ?? 0} page(s) into ${secCount} section(s)${warns}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -106,15 +106,13 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
   return (
     <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
       <div className="flex items-center justify-between">
-        <div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-indigo-700">
-            AI PDF → Structured Mutoon JSON
-          </div>
-          <p className="text-xs text-slate-600">
-            Extracts text from PDF pages (preserving Arabic &amp; Unicode) and maps it into your exact trilingual Mutoon JSON schema.
-          </p>
-        </div>
-        <button type="button" onClick={onClose} className="rounded p-1 text-slate-400 hover:text-slate-700">
+        <h2
+          className="text-sm font-semibold text-slate-900"
+          title="Extracts text from PDF pages, preserving Arabic and Unicode, and maps it into the trilingual Mutoon JSON schema"
+        >
+          Convert PDF to Mutoon JSON with AI
+        </h2>
+        <button aria-label="Close" type="button" onClick={onClose} className="rounded p-1 text-slate-400 hover:text-slate-700">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -124,16 +122,16 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
           <button
             type="button"
             onClick={() => setSourceMode('upload')}
-            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'upload' ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'upload' ? 'border border-indigo-600 bg-indigo-50 text-indigo-800' : 'border border-slate-200 bg-white text-slate-600'}`}
           >
-            Upload PDF File
+            Upload PDF file
           </button>
           <button
             type="button"
             onClick={() => setSourceMode('book')}
-            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'book' ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'book' ? 'border border-indigo-600 bg-indigo-50 text-indigo-800' : 'border border-slate-200 bg-white text-slate-600'}`}
           >
-            Pick from Books Library ({books.length})
+            Pick from books library ({books.length})
           </button>
         </div>
 
@@ -206,9 +204,13 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
         <button
           type="submit"
           disabled={converting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-semibold disabled:opacity-60 ${
+            jsonText
+              ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              : 'border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700'
+          }`}
         >
-          {converting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          {converting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <NotebookPen className="h-3.5 w-3.5" />}
           {converting ? 'Converting PDF with AI...' : 'Convert PDF to Mutoon JSON'}
         </button>
       </form>

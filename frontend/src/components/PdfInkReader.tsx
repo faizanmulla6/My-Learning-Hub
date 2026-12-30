@@ -4,9 +4,9 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   ChevronLeft,
   ChevronRight,
-  Eraser,
   FileText,
   Loader2,
+  PenOff,
   PenTool,
   Trash2,
   ZoomIn,
@@ -247,17 +247,17 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
               </button>
             </div>
           )}
-          <button
+          <button aria-label="Previous page"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="px-2 text-xs font-semibold text-slate-700">
+          <span className="px-2 text-xs font-semibold tabular-nums text-slate-700">
             {page} / {numPages || '—'}
           </span>
-          <button
+          <button aria-label="Next page"
             disabled={page >= numPages}
             onClick={() => setPage((p) => Math.min(numPages, p + 1))}
             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
@@ -270,7 +270,7 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
           <button
             onClick={() => setScale((s) => Math.max(0.7, +(s - 0.15).toFixed(2)))}
             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
-            title="Zoom Out"
+            title="Zoom out"
           >
             <ZoomOut className="h-4 w-4" />
           </button>
@@ -278,7 +278,7 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
           <button
             onClick={() => setScale((s) => Math.min(2.2, +(s + 0.15).toFixed(2)))}
             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
-            title="Zoom In"
+            title="Zoom in"
           >
             <ZoomIn className="h-4 w-4" />
           </button>
@@ -291,8 +291,8 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
               inkMode ? 'bg-blue-600 text-white' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
             }`}
           >
-            {inkMode ? <Eraser className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
-            {inkMode ? 'Drawing On' : 'Ink / Highlight'}
+            {inkMode ? <PenOff className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
+            {inkMode ? 'Stop drawing' : 'Draw or highlight'}
           </button>
 
           {inkMode && (
@@ -319,7 +319,7 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
               title="Clear drawings on this page"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Clear Ink
+              Clear ink
             </button>
           )}
         </div>

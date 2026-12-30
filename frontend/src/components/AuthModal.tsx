@@ -41,7 +41,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              {mode === 'login' ? 'Sign In to My Learning Hub' : 'Create Your Account'}
+              {mode === 'login' ? 'Sign in to My Learning Hub' : 'Create your account'}
             </h2>
             <p className="text-xs text-slate-500">
               Each account gets its own isolated courses, notes, flashcards &amp; settings.
@@ -55,7 +55,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
+        <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => {
@@ -66,7 +66,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
               mode === 'login' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Sign In
+            Sign in
           </button>
           <button
             type="button"
@@ -78,7 +78,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
               mode === 'register' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Sign Up
+            Sign up
           </button>
         </div>
 
@@ -138,7 +138,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
             ) : (
               <UserPlus className="h-4 w-4" />
             )}
-            {mode === 'login' ? 'Sign In' : 'Create Account'}
+            {mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
 
@@ -157,8 +157,11 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
           Continue with Google
         </a>
 
-        <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-          On localhost, your existing library remains accessible without signing in. For multi-user Vercel hosting, pair with hosted Postgres (Supabase/Neon).
+        <p
+          title="For multi-user Vercel hosting, pair with hosted Postgres (Supabase or Neon)."
+          className="text-[11px] text-slate-400 text-center leading-relaxed"
+        >
+          On localhost, your existing library remains accessible without signing in.
         </p>
       </div>
     </div>

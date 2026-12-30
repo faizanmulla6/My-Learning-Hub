@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, HardDrive, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { PdfInkReader } from './PdfInkReader';
 import { OfflineBookReader } from './OfflineBookReader';
 
@@ -71,7 +71,7 @@ export function BooksView() {
   }, []);
 
   const handleDeleteOffline = async (bookId: string) => {
-    if (!window.confirm('Remove this offline Shamela4 book from your Books Library?')) return;
+    if (!window.confirm('Remove this offline Shamela4 book from your books library?')) return;
     await fetch(`/api/sources/shamela4/offline/${encodeURIComponent(bookId)}`, { method: 'DELETE' });
     if (activeOfflineId === bookId) setActiveOfflineId(null);
     await loadOfflineBooks();
@@ -141,7 +141,7 @@ export function BooksView() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
           <div className="flex items-center gap-3 min-w-0">
-            <button
+            <button aria-label="Back to your books library"
               onClick={() => setSelected(null)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
             >
@@ -150,7 +150,7 @@ export function BooksView() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-base font-bold text-slate-900">{selected.title_en}</h1>
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                <span className="text-[11px] font-semibold text-slate-600">
                   {selected.category}
                 </span>
               </div>
@@ -201,7 +201,7 @@ export function BooksView() {
             <button
               onClick={() => void handleDeleteBook(selected.id)}
               className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
-              title="Delete Book"
+              title="Delete book"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -217,16 +217,13 @@ export function BooksView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Classical Books Library</h1>
-          <p className="text-sm text-slate-500">
-            Organize Islamic texts &amp; sharhs with an interactive PDF Ink Reader (EN / AR editions).
-          </p>
+          <h1 className="text-2xl font-bold text-slate-900">Classical books library</h1>
         </div>
         <button
           onClick={() => setShowAdd(true)}
           className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          <Plus className="h-4 w-4" /> Add Book
+          <Plus className="h-4 w-4" /> Add book
         </button>
       </div>
 
@@ -248,7 +245,7 @@ export function BooksView() {
               onClick={() => setCategory(cat)}
               className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                 category === cat
-                  ? 'bg-blue-600 text-white'
+                  ? 'border border-blue-600 bg-blue-50 text-blue-700'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -272,15 +269,15 @@ export function BooksView() {
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                  <span className="text-[11px] font-semibold text-slate-600">
                     {book.category}
                   </span>
-                  <div className="flex gap-1">
+                  <div className="flex gap-x-3">
                     {book.pdf_url && (
-                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">EN PDF</span>
+                      <span className="text-[11px] text-slate-500">EN PDF</span>
                     )}
                     {book.pdf_url_ar && (
-                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">AR PDF</span>
+                      <span className="text-[11px] text-slate-500">AR PDF</span>
                     )}
                   </div>
                 </div>
@@ -304,7 +301,7 @@ export function BooksView() {
                 )}
               </div>
               <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-blue-600">
-                <BookOpen className="h-3.5 w-3.5" /> Open Reader &amp; Ink
+                <BookOpen className="h-3.5 w-3.5" /> Open reader
               </div>
             </button>
           ))}
@@ -313,16 +310,10 @@ export function BooksView() {
 
       {/* Offline Shamela4 Books Shelf (moved from Islamic Sources Hub) */}
       {offlineBooks.length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/35 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-emerald-950">
-              <HardDrive className="h-4 w-4 text-emerald-600" />
-              Offline Shamela4 Books ({offlineBooks.length})
-            </div>
-            <span className="text-[11px] font-medium text-emerald-800/80">
-              Turath-style reader · customizable colors in Settings
-            </span>
-          </div>
+        <div className="space-y-3">
+          <h2 className="text-sm font-bold text-slate-900" title="Reader colors can be changed in Settings">
+            Offline Shamela4 books ({offlineBooks.length})
+          </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {offlineBooks
               .filter((ob) => {
@@ -341,11 +332,12 @@ export function BooksView() {
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span dir="rtl" className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      <span dir="rtl" className="text-[11px] font-semibold text-slate-600">
                         {ob.category_ar || 'كتاب'}
                       </span>
-                      <span dir="ltr" className="rounded bg-slate-100 px-1.5 py-0.5 font-mono-ts text-[10px] font-semibold text-slate-600">
-                        {ob.page_count} pages · {ob.size_kb >= 1024 ? `${(ob.size_kb / 1024).toFixed(2)} MB` : `${ob.size_kb} KB`}
+                      <span dir="ltr" className="flex flex-wrap gap-x-3 tabular-nums text-[11px] text-slate-500">
+                        <span>{ob.page_count} pages</span>
+                        <span>{ob.size_kb >= 1024 ? `${(ob.size_kb / 1024).toFixed(2)} MB` : `${ob.size_kb} KB`}</span>
                       </span>
                     </div>
                     <h3 dir="rtl" lang="ar" className="app-hadith-arabic text-right !text-lg font-bold text-slate-900 !leading-relaxed">
@@ -361,9 +353,9 @@ export function BooksView() {
                     <button
                       type="button"
                       onClick={() => setActiveOfflineId(ob.book_id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
                     >
-                      <BookOpen className="h-3.5 w-3.5" /> Read Book
+                      <BookOpen className="h-3.5 w-3.5" /> Read book
                     </button>
                     <button
                       type="button"
@@ -387,8 +379,8 @@ export function BooksView() {
             className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">Add Book to Library</h2>
-              <button type="button" onClick={() => setShowAdd(false)} className="text-slate-400 hover:text-slate-600">
+              <h2 className="text-base font-bold text-slate-900">Add book to library</h2>
+              <button aria-label="Close" type="button" onClick={() => setShowAdd(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -440,7 +432,7 @@ export function BooksView() {
                 type="submit"
                 className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
               >
-                Save Book
+                Save book
               </button>
             </div>
           </form>

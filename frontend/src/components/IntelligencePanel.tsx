@@ -2,10 +2,11 @@ import { useState } from 'react';
 import {
   Activity,
   BookOpen,
+  FileText,
   Hash,
+  Lightbulb,
   Loader2,
   ShieldCheck,
-  Sparkles,
   Tag,
   Users,
 } from 'lucide-react';
@@ -30,6 +31,12 @@ function formatTs(seconds: number): string {
   return h > 0
     ? `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${rem.toString().padStart(2, '0')}`
     : `${m.toString().padStart(2, '0')}:${rem.toString().padStart(2, '0')}`;
+}
+
+// Turns raw API keys such as "person_name" or "POSITIVE" into "Person name" / "Positive".
+function readableLabel(raw: string): string {
+  const text = (raw || '').replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export default function IntelligencePanel({
@@ -79,12 +86,9 @@ export default function IntelligencePanel({
     <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">
-            Transcript Intelligence (Transcriptr Studio)
+          <h3 className="text-sm font-semibold text-slate-900" title="Powered by Transcriptr Studio">
+            Transcript intelligence
           </h3>
-          <p className="text-xs text-slate-500">
-            Chapters, summary, sentiment analysis, entities, key phrases, topics &amp; content safety.
-          </p>
         </div>
         <button
           onClick={onAnalyze}
@@ -98,8 +102,8 @@ export default function IntelligencePanel({
             </>
           ) : (
             <>
-              <Sparkles className="h-3.5 w-3.5" />
-              {hasAny ? 'Re-Analyze with AI' : 'Analyze with AI'}
+              <Lightbulb className="h-3.5 w-3.5" />
+              {hasAny ? 'Re-analyze with AI' : 'Analyze with AI'}
             </>
           )}
         </button>
@@ -112,7 +116,7 @@ export default function IntelligencePanel({
       )}
 
       {!hasAny ? (
-        <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500 space-y-2">
+        <div className="rounded-xl bg-slate-50 p-8 text-center text-xs text-slate-500 space-y-2">
           <p>
             {hasTranscript
               ? 'No intelligence report yet. Click Analyze with AI above (or enable AI Intelligence toggles when transcribing with AssemblyAI).'
@@ -124,10 +128,10 @@ export default function IntelligencePanel({
           <div className="flex flex-wrap gap-1.5 border-b border-slate-100 pb-3">
             {[
               { id: 'chapters', label: `Chapters (${chapters.length})`, icon: BookOpen },
-              { id: 'summary', label: 'Summary', icon: Sparkles },
+              { id: 'summary', label: 'Summary', icon: FileText },
               { id: 'sentiment', label: `Sentiment (${sentiments.length})`, icon: Activity },
               { id: 'entities', label: `Entities (${entities.length})`, icon: Users },
-              { id: 'phrases', label: `Key Phrases (${phrases.length})`, icon: Hash },
+              { id: 'phrases', label: `Key phrases (${phrases.length})`, icon: Hash },
               { id: 'topics', label: `Topics (${sortedTopics.length})`, icon: Tag },
             ].map((t) => {
               const Icon = t.icon;
@@ -137,7 +141,7 @@ export default function IntelligencePanel({
                   onClick={() => setSubTab(t.id as IntelSubTab)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
                     subTab === t.id
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-indigo-50 text-indigo-700'
                       : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -156,18 +160,17 @@ export default function IntelligencePanel({
                 chapters.map((ch, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-1"
+                    className="rounded-xl bg-slate-50 p-3.5 space-y-1"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-indigo-600">
-                          {ch.gist || `Chapter ${idx + 1}`}
-                        </span>
-                        <h4 className="text-xs font-semibold text-slate-900">{ch.headline}</h4>
+                        <h4 className="text-xs font-semibold text-slate-900" title={ch.gist || undefined}>
+                          {ch.headline || ch.gist || `Chapter ${idx + 1}`}
+                        </h4>
                       </div>
                       <button
                         onClick={() => onJump(ch.start)}
-                        className="shrink-0 rounded bg-blue-50 px-2 py-0.5 font-mono-ts text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
+                        className="shrink-0 rounded bg-blue-50 px-2 py-0.5 tabular-nums text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
                       >
                         {formatTs(ch.start)}
                       </button>
@@ -180,7 +183,7 @@ export default function IntelligencePanel({
           )}
 
           {subTab === 'summary' && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs leading-relaxed text-slate-700 whitespace-pre-line">
+            <div className="rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-700 whitespace-pre-line">
               {summary || 'No summary available. Enable Summarization in AssemblyAI or click Analyze with AI.'}
             </div>
           )}
@@ -211,21 +214,21 @@ export default function IntelligencePanel({
                 {sentiments.map((s, idx) => (
                   <div
                     key={idx}
-                    className={`rounded-lg border p-2.5 text-xs ${
+                    className={`rounded-lg p-2.5 text-xs ${
                       s.sentiment === 'POSITIVE'
-                        ? 'border-emerald-200 bg-emerald-50/50'
+                        ? 'bg-emerald-50'
                         : s.sentiment === 'NEGATIVE'
-                        ? 'border-rose-200 bg-rose-50/50'
-                        : 'border-slate-200 bg-slate-50/50'
+                        ? 'bg-rose-50'
+                        : 'bg-slate-50'
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-slate-700">
-                        {s.sentiment} ({Math.round((s.confidence || 0) * 100)}%)
+                      <span className="text-[10px] font-semibold text-slate-700">
+                        {readableLabel(s.sentiment)} ({Math.round((s.confidence || 0) * 100)}%)
                       </span>
                       <button
                         onClick={() => onJump(s.start)}
-                        className="rounded bg-white px-1.5 py-0.5 font-mono-ts text-[10px] font-semibold text-blue-700 border border-slate-200"
+                        className="rounded bg-white px-1.5 py-0.5 tabular-nums text-[10px] font-semibold text-blue-700 border border-slate-200"
                       >
                         {formatTs(s.start)}
                       </button>
@@ -244,8 +247,8 @@ export default function IntelligencePanel({
               ) : (
                 Object.entries(groupedEntities).map(([etype, items]) => (
                   <div key={etype} className="space-y-1.5">
-                    <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                      {etype} ({items.length})
+                    <h4 className="text-[11px] font-semibold text-slate-600">
+                      {readableLabel(etype)} ({items.length})
                     </h4>
                     <div className="flex flex-wrap gap-1.5">
                       {items.map((e, i) => (
@@ -256,7 +259,7 @@ export default function IntelligencePanel({
                           className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-800 hover:bg-indigo-100"
                         >
                           <span>{e.text}</span>
-                          <span className="font-mono-ts text-[10px] opacity-70">
+                          <span className="tabular-nums text-[10px] opacity-70">
                             {formatTs(e.start)}
                           </span>
                         </button>
@@ -280,7 +283,7 @@ export default function IntelligencePanel({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-indigo-300 hover:bg-indigo-50"
                   >
                     <span>{kp.text}</span>
-                    <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 border border-slate-200">
+                    <span className="tabular-nums text-[10px] font-bold text-indigo-700">
                       ×{kp.count}
                     </span>
                   </button>
@@ -299,7 +302,7 @@ export default function IntelligencePanel({
                     <div key={topic} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-medium text-slate-800">{topic}</span>
-                        <span className="font-mono-ts text-[11px] text-slate-500">
+                        <span className="tabular-nums text-[11px] text-slate-500">
                           {Math.round(score * 100)}%
                         </span>
                       </div>
@@ -313,11 +316,11 @@ export default function IntelligencePanel({
                   ))
                 )}
               </div>
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-800">
+              <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 {safetyResults.length === 0
-                  ? 'Content Moderation: No unsafe content flagged.'
-                  : `Content Moderation: ${safetyResults.length} segment(s) flagged for review.`}
+                  ? 'Content moderation: no unsafe content flagged.'
+                  : `Content moderation: ${safetyResults.length} segment(s) flagged for review.`}
               </div>
             </div>
           )}

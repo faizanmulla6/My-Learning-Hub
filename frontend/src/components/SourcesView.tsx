@@ -7,23 +7,23 @@ import {
   HardDrive,
   Library,
   Loader2,
+  Plus,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import { Shamela4OfflineTab } from './Shamela4OfflineTab';
 import { FatwaSearchTab } from './FatwaSearchTab';
 import { PrimarySourcesTab } from './PrimarySourcesTab';
 
 const SHAMELA_CATEGORIES = [
-  { id: 0, label: 'All Categories' },
+  { id: 0, label: 'All categories' },
   { id: 1, label: 'Aqeedah (العقيدة)' },
   { id: 3, label: 'Tafsir (التفسير)' },
   { id: 6, label: 'Hadith (كتب السنة)' },
-  { id: 7, label: 'Hadith Explanations (شروح الحديث)' },
+  { id: 7, label: 'Hadith explanations (شروح الحديث)' },
   { id: 11, label: 'Usul al-Fiqh (أصول الفقه)' },
-  { id: 18, label: 'General Fiqh (الفقه العام)' },
+  { id: 18, label: 'General fiqh (الفقه العام)' },
   { id: 22, label: 'Fatawa (الفتاوى)' },
-  { id: 23, label: 'Adab & Heart (الرقائق والآداب)' },
+  { id: 23, label: 'Adab & heart (الرقائق والآداب)' },
   { id: 24, label: 'Seerah (السيرة النبوية)' },
 ];
 
@@ -185,7 +185,7 @@ export function SourcesView({ onGoBooks }: Props) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Import failed');
-      notify(`Imported "${title}" into Books Library!`);
+      notify(`Imported "${title}" into your books library!`);
     } catch (err) {
       notify((err as Error).message);
     } finally {
@@ -208,24 +208,21 @@ export function SourcesView({ onGoBooks }: Props) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Islamic Sources Hub</h1>
-          <p className="text-sm text-slate-500">
-            Curated <strong>Fatwa &amp; Scholar Search</strong>, <strong>QuranEnc / HadeethEnc / Al-Sa&apos;di</strong> primary APIs, <strong>Shamela</strong>, and <strong>Archive.org</strong> PDF import.
-          </p>
+          <h1 className="text-2xl font-bold text-slate-900">Islamic sources hub</h1>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => void handleDownloadBackup()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <Download className="h-3.5 w-3.5" /> Backup JSON
+            <Download className="h-3.5 w-3.5" /> Download backup (JSON)
           </button>
           {onGoBooks && (
             <button
               onClick={onGoBooks}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <Library className="h-3.5 w-3.5" /> Open Books Library
+              <Library className="h-3.5 w-3.5" /> Open books library
             </button>
           )}
         </div>
@@ -239,7 +236,7 @@ export function SourcesView({ onGoBooks }: Props) {
             tab === 'fatwa' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Globe className="h-3.5 w-3.5" /> Fatwa &amp; Scholar Search
+          <Globe className="h-3.5 w-3.5" /> Fatwa &amp; scholar search
         </button>
         <button
           onClick={() => setTab('primary')}
@@ -255,7 +252,7 @@ export function SourcesView({ onGoBooks }: Props) {
             tab === 'shamela' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Sparkles className="h-3.5 w-3.5" /> Shamela Live Search
+          <Search className="h-3.5 w-3.5" /> Shamela live search
         </button>
         <button
           onClick={() => setTab('shamela4')}
@@ -263,7 +260,7 @@ export function SourcesView({ onGoBooks }: Props) {
             tab === 'shamela4' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <HardDrive className="h-3.5 w-3.5" /> Offline Shamela4 (8,500+)
+          <HardDrive className="h-3.5 w-3.5" /> Offline Shamela4
         </button>
         <button
           onClick={() => setTab('archive')}
@@ -271,7 +268,7 @@ export function SourcesView({ onGoBooks }: Props) {
             tab === 'archive' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <BookOpen className="h-3.5 w-3.5" /> Archive.org PDF Import
+          <BookOpen className="h-3.5 w-3.5" /> Archive.org PDF import
         </button>
       </div>
 
@@ -328,6 +325,8 @@ export function SourcesView({ onGoBooks }: Props) {
             <button
               type="submit"
               disabled={sLoading}
+              aria-label="Search Shamela"
+              title="Search Shamela"
               className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 md:col-span-1"
             >
               {sLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
@@ -355,9 +354,9 @@ export function SourcesView({ onGoBooks }: Props) {
                   )}
                   <button
                     onClick={() => void sendToHifz(openPage.title, openPage.text.slice(0, 1000))}
-                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
                   >
-                    + Send to Hifz
+                    <Plus className="h-3.5 w-3.5" /> Send to Hifz
                   </button>
                   {openPage.url && (
                     <a
@@ -389,7 +388,7 @@ export function SourcesView({ onGoBooks }: Props) {
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
                     {item.page_label && (
-                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                      <span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-500">
                         p. {item.page_label}
                       </span>
                     )}
@@ -411,13 +410,13 @@ export function SourcesView({ onGoBooks }: Props) {
                     onClick={() => void handleOpenShamela(item)}
                     className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                   >
-                    Open Full Page
+                    Open full page
                   </button>
                   <button
                     onClick={() => void sendToHifz(item.title, item.preview)}
-                    className="rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                   >
-                    + Send to Hifz
+                    <Plus className="h-3 w-3" /> Send to Hifz
                   </button>
                 </div>
               </div>
@@ -454,7 +453,7 @@ export function SourcesView({ onGoBooks }: Props) {
               ) : (
                 <div className="space-y-2">
                   {selectedArchive.pdfs.map((pdf) => (
-                    <div key={pdf.name} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <div key={pdf.name} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
                       <div className="min-w-0">
                         <div className="truncate text-xs font-semibold text-slate-800">{pdf.name}</div>
                         <div className="text-[11px] text-slate-500">
@@ -464,10 +463,10 @@ export function SourcesView({ onGoBooks }: Props) {
                       <button
                         disabled={importingPdf}
                         onClick={() => void handleImportPdf(selectedArchive.title, selectedArchive.creator, pdf.url)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
                       >
                         {importingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                        + Send to Books Library
+                        Send to your books library
                       </button>
                     </div>
                   ))}
@@ -482,15 +481,16 @@ export function SourcesView({ onGoBooks }: Props) {
                 <div>
                   <h3 className="line-clamp-2 text-sm font-bold text-slate-900">{doc.title}</h3>
                   {doc.creator && <p className="mt-1 text-xs text-slate-500">{doc.creator}</p>}
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    {doc.year && `${doc.year} • `}{doc.downloads.toLocaleString()} downloads
+                  <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] tabular-nums text-slate-400">
+                    {doc.year && <span>{doc.year}</span>}
+                    <span>{doc.downloads.toLocaleString()} downloads</span>
                   </p>
                 </div>
                 <button
                   onClick={() => void handleInspectArchive(doc.identifier)}
                   className="mt-3 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700"
                 >
-                  View PDF Files
+                  View PDF files
                 </button>
               </div>
             ))}
