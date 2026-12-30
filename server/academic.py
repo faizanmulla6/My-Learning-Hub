@@ -126,7 +126,7 @@ def create_blueprint(get_settings):
                     template = _first_items(template)
 
             settings = get_settings(conn)
-            key = settings["active_provider"]
+            key = settings.get("active_provider", "")
             result = convert_pdf(
                 path,
                 form.get("start", 1, type=int),
@@ -134,7 +134,7 @@ def create_blueprint(get_settings):
                 template,
                 form.get("visual") == "true",
                 key,
-                settings["providers"][key],
+                settings["providers"].get(key, {}),
             )
             return jsonify(result)
         except Exception as exc:

@@ -8,6 +8,10 @@ yt-dlp>=2024.8.0
 # Optional PDF text extraction (for uploaded handouts & personal notes PDFs)
 pypdf>=4.0.0
 
+# Amazon Bedrock (official AWS SDK) and checking ChatGPT sign-ins. Loaded only when used.
+boto3>=1.41.0
+PyJWT[crypto]>=2.10.0
+
 # Optional local offline Whisper transcription (requires ffmpeg on PATH)
 # Uncomment to install:
 # openai-whisper>=20240930

@@ -7,10 +7,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SERVER_DIR = os.path.join(ROOT, "server")
-if SERVER_DIR not in sys.path:
-    sys.path.insert(0, SERVER_DIR)
+import support  # noqa: F401  (must come before the app is imported)
 
 import ai_service
 import app as app_mod

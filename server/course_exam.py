@@ -12,6 +12,7 @@ from typing import Any, Dict, List
 from flask import Blueprint, jsonify, request
 
 from ai_service import call_ai_provider, clean_latex_symbols, with_retry
+from providers.store import resolve_active
 from db import get_connection, utc_now
 
 bp = Blueprint("course_exam", __name__)
@@ -300,33 +301,6 @@ def _validate_questions(raw_list: Any, max_module_id: int) -> List[Dict[str, Any
     return valid
 
 
-def _resolve_active_provider(conn):
-    import os as _os
-    s_rows = conn.execute("SELECT key, value FROM settings WHERE key IN ('active_provider', 'providers')").fetchall()
-    s_map = {r["key"]: r["value"] for r in s_rows}
-    provider_key = s_map.get("active_provider") or "gemini"
-    try:
-        providers = json.loads(s_map.get("providers") or "{}")
-    except Exception:
-        providers = {}
-    if not isinstance(providers, dict):
-        providers = {}
-    provider_cfg = dict(providers.get(provider_key) or {})
-    if not (provider_cfg.get("api_key") or "").strip():
-        env_map = {
-            "groq": "GROQ_API_KEY",
-            "ollama_cloud": "OLLAMA_API_KEY",
-            "huggingface": "HUGGINGFACE_API_KEY",
-            "gemini": "GEMINI_API_KEY",
-            "openai": "OPENAI_API_KEY",
-            "openrouter": "OPENROUTER_API_KEY",
-        }
-        env_name = env_map.get(provider_key)
-        if env_name and _os.environ.get(env_name, "").strip():
-            provider_cfg["api_key"] = _os.environ[env_name].strip()
-    return provider_key, provider_cfg
-
-
 def _row_to_exam(row) -> Dict[str, Any]:
     return {
         "id": row["id"],
@@ -502,7 +476,7 @@ def generate_course_exam():
     conn = get_connection()
     try:
         # Resolve active AI provider from settings table
-        provider_key, provider_cfg = _resolve_active_provider(conn)
+        provider_key, provider_cfg = resolve_active(conn)
 
         modules, full_context, subject = _build_modules_and_content(conn, course)
         if not modules or not full_context.strip():
@@ -747,7 +721,7 @@ def verify_course_exam_answers(exam_id: int):
         exam_lang = row["language"] or "English"
         course = row["course"] or ""
 
-        provider_key, provider_cfg = _resolve_active_provider(conn)
+        provider_key, provider_cfg = resolve_active(conn)
 
         sys_prompt = (
             "You are a fair, precise academic examiner verifying a student's exam answers.\n"

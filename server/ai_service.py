@@ -1,8 +1,7 @@
-import base64
 import json
 import re
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import requests
 
@@ -226,6 +225,9 @@ from long_lecture import (
     with_retry,
 )
 
+from providers.base import ChatRequest, ChatResult
+from providers.registry import complete, stream
+
 
 def call_ai_provider(
     provider_key: str,
@@ -237,89 +239,15 @@ def call_ai_provider(
     check_truncation: bool = False,
     pdf_bytes: bytes = None,
 ) -> str:
-    api_key = (provider_cfg.get("api_key") or "").strip()
-    model = (provider_cfg.get("model") or "").strip()
-    base_url = (provider_cfg.get("base_url") or "").strip().rstrip("/")
-
-    if provider_key != "ollama" and not api_key:
-        raise ValueError(
-            f"API key is missing for provider '{provider_cfg.get('label', provider_key)}'. "
-            "Please configure it in Settings."
-        )
-    if not model:
-        raise ValueError(
-            f"Model name is missing for provider '{provider_cfg.get('label', provider_key)}'."
-        )
-
-    if provider_key == "gemini":
-        if not base_url:
-            base_url = "https://generativelanguage.googleapis.com/v1beta"
-        clean_model = model.removeprefix("models/")
-        url = f"{base_url}/models/{clean_model}:generateContent"
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": temperature,
-                "maxOutputTokens": max_tokens,
-            },
-        }
-        if pdf_bytes:
-            payload["contents"][0]["parts"].insert(0, {"inline_data": {
-                "mime_type": "application/pdf",
-                "data": base64.b64encode(pdf_bytes).decode("ascii"),
-            }})
-        resp = requests.post(
-            url,
-            params={"key": api_key},
-            json=payload,
-            timeout=120,
-        )
-        if not resp.ok:
-            raise ValueError(
-                f"Gemini API error ({resp.status_code}) for model '{clean_model}': {resp.text[:400]}"
-            )
-        data = resp.json()
-        candidates = data.get("candidates", [])
-        if not candidates:
-            raise ValueError("Gemini returned no candidates.")
-        if check_truncation and candidates[0].get("finishReason") == "MAX_TOKENS":
-            raise OutputTruncated("The AI reply was cut off at its output limit.")
-        parts = candidates[0].get("content", {}).get("parts", [])
-        return "".join(p.get("text", "") for p in parts).strip()
-
-    # OpenAI-compatible path (OpenAI, Groq, OpenRouter, Ollama, Custom)
-    if not base_url:
-        raise ValueError("Base URL is required for this AI provider.")
-    url = f"{base_url}/chat/completions"
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    if provider_key == "openrouter":
-        headers["HTTP-Referer"] = "http://localhost:5173"
-        headers["X-Title"] = "My Learning Hub"
-
-    payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-    }
-    resp = requests.post(url, headers=headers, json=payload, timeout=120)
-    if not resp.ok:
-        raise ValueError(
-            f"{provider_cfg.get('label', provider_key)} API error ({resp.status_code}): {resp.text[:400]}"
-        )
-    data = resp.json()
-    choices = data.get("choices", [])
-    if not choices:
-        raise ValueError("AI provider returned no choices.")
-    if check_truncation and choices[0].get("finish_reason") == "length":
+    """Ask the chosen assistant and nobody else. Providers live in providers/registry.py."""
+    result = complete(
+        provider_key,
+        provider_cfg,
+        ChatRequest(system_prompt, user_prompt, temperature, max_tokens, pdf_bytes),
+    )
+    if check_truncation and result.truncated:
         raise OutputTruncated("The AI reply was cut off at its output limit.")
-    return (choices[0].get("message", {}).get("content") or "").strip()
+    return result.text
 
 
 def format_transcript_for_ai(segments: List[Dict[str, Any]], max_chars: int = 85000) -> str:
@@ -458,11 +386,16 @@ STRUCTURE (skip empty sections)
 4. Evidence table: Point | Reference | Status
 5. Terms table: Term | Meaning
 6. Comparison table, only if the lecture compares things
-7. Must Remember: maximum 7, marked 🔴 🟡 🟢
+7. Must Remember: maximum 7, each marked **Critical**, **Important** or **Useful**
 8. Self-Test: 5 questions, answers at the end
 
 Start directly with the title."""
 
+
+# Earlier defaults are kept word for word, so a saved copy can be recognised and updated.
+PREVIOUS_CONCISE_NOTES_SYSTEM_PROMPT = CONCISE_NOTES_SYSTEM_PROMPT.replace(
+    "each marked **Critical**, **Important** or **Useful**", "marked 🔴 🟡 🟢"
+)
 
 LEGACY_CONCISE_NOTES_SYSTEM_PROMPT = """# AI PROMPT — VISUAL & CONCISE REVISION NOTES GENERATOR
 
@@ -680,33 +613,6 @@ def generate_flashcards_from_notes(
     return result
 
 
-def test_provider_connection(provider_key: str, provider_cfg: Dict[str, Any]) -> str:
-    if provider_key == "assemblyai":
-        api_key = (provider_cfg.get("api_key") or "").strip()
-        base_url = (provider_cfg.get("base_url") or "https://api.assemblyai.com/v2").strip().rstrip("/")
-        if not api_key:
-            raise ValueError("AssemblyAI API key is missing.")
-        resp = requests.get(
-            f"{base_url}/transcript",
-            params={"limit": 1},
-            headers={"authorization": api_key},
-            timeout=20,
-        )
-        if not resp.ok:
-            raise ValueError(f"AssemblyAI error ({resp.status_code}): {resp.text[:300]}")
-        return "AssemblyAI connection successful."
-
-    reply = call_ai_provider(
-        provider_key=provider_key,
-        provider_cfg=provider_cfg,
-        system_prompt="You are a helpful assistant.",
-        user_prompt="Reply with exactly: Connection successful.",
-        temperature=0.0,
-        max_tokens=50,
-    )
-    return reply
-
-
 def transcribe_with_assemblyai(
     provider_cfg: Dict[str, Any],
     file_bytes: Optional[bytes] = None,
@@ -719,7 +625,7 @@ def transcribe_with_assemblyai(
     base_url = (provider_cfg.get("base_url") or "https://api.assemblyai.com/v2").strip().rstrip("/")
     model = (provider_cfg.get("model") or "universal-2").strip()
     if not api_key:
-        raise ValueError("AssemblyAI API key is missing. Add it in Settings.")
+        raise ValueError("AssemblyAI is not set up. Add it in Settings, under Transcription.")
 
     headers = {"authorization": api_key}
 
@@ -748,10 +654,10 @@ def transcribe_with_assemblyai(
         payload["speaker_labels"] = True
     if model in ("universal-3-5-pro", "universal-3-pro"):
         payload["speech_models"] = ["universal-3-5-pro", "universal-2"]
-    elif model == "universal-2":
+    elif model in ("universal-2", "nano"):
         payload["speech_models"] = ["universal-2"]
-    elif model == "nano":
-        payload["speech_models"] = ["universal-2"]
+    elif model.startswith("assemblyai-stt-"):
+        payload["speech_models"] = [model, "universal-2"]
     else:
         payload["speech_models"] = ["universal-3-5-pro", "universal-2"]
 
@@ -785,9 +691,9 @@ def transcribe_with_assemblyai(
     if not transcript_id:
         raise ValueError("AssemblyAI did not return a transcript ID.")
 
-    # Poll until completed (up to 5 minutes)
+    # Long lectures take a while: wait up to an hour.
     result = {}
-    for _ in range(100):
+    for _ in range(1200):
         poll = requests.get(f"{base_url}/transcript/{transcript_id}", headers=headers, timeout=20)
         if not poll.ok:
             raise ValueError(f"AssemblyAI poll failed ({poll.status_code}): {poll.text[:300]}")
@@ -801,6 +707,36 @@ def transcribe_with_assemblyai(
     else:
         raise ValueError("AssemblyAI transcription timed out.")
 
+    sentences: List[Dict[str, Any]] = []
+    if not (speaker_labels and result.get("utterances")):
+        sent_resp = requests.get(f"{base_url}/transcript/{transcript_id}/sentences", headers=headers, timeout=20)
+        if sent_resp.ok:
+            sentences = sent_resp.json().get("sentences", [])
+    return read_assemblyai_result(result, sentences, speaker_labels)
+
+
+def _sentences_from_words(words: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Group timed words into sentences, for results that come without them."""
+    out: List[Dict[str, Any]] = []
+    group: List[Dict[str, Any]] = []
+    for word in words:
+        group.append(word)
+        text = str(word.get("text") or "")
+        if text.endswith((".", "?", "!", "؟", "۔")) or len(group) >= 40:
+            out.append({"start": group[0].get("start", 0), "end": word.get("end", 0),
+                        "text": " ".join(str(w.get("text") or "") for w in group)})
+            group = []
+    if group:
+        out.append({"start": group[0].get("start", 0), "end": group[-1].get("end", 0),
+                    "text": " ".join(str(w.get("text") or "") for w in group)})
+    return out
+
+
+def read_assemblyai_result(
+    result: Dict[str, Any], sentences: List[Dict[str, Any]], speaker_labels: bool
+) -> Tuple[str, List[Dict[str, Any]], Dict[str, Any]]:
+    """Turn a finished AssemblyAI transcript, from its API or its tool, into lecture segments."""
+    sentences = sentences or _sentences_from_words(result.get("words") or [])
     lang = result.get("language_code") or "auto"
     segments: List[Dict[str, Any]] = []
 
@@ -826,33 +762,25 @@ def transcribe_with_assemblyai(
                 }
             )
     else:
-        # Fetch sentence-level segments with timestamps
-        sent_resp = requests.get(
-            f"{base_url}/transcript/{transcript_id}/sentences",
-            headers=headers,
-            timeout=20,
-        )
-        if sent_resp.ok:
-            sentences = sent_resp.json().get("sentences", [])
-            for idx, s in enumerate(sentences):
-                start_sec = float(s.get("start", 0)) / 1000.0
-                end_sec = float(s.get("end", 0)) / 1000.0
-                text = (s.get("text") or "").strip()
-                if not text:
-                    continue
-                hrs = int(start_sec // 3600)
-                mins = int((start_sec % 3600) // 60)
-                secs = int(start_sec % 60)
-                segments.append(
-                    {
-                        "seq_index": idx,
-                        "start_seconds": start_sec,
-                        "duration_seconds": max(1.0, end_sec - start_sec),
-                        "timestamp_str": f"{hrs:02d}:{mins:02d}:{secs:02d}",
-                        "text": text,
-                        "speaker": "",
-                    }
-                )
+        for idx, s in enumerate(sentences):
+            start_sec = float(s.get("start", 0)) / 1000.0
+            end_sec = float(s.get("end", 0)) / 1000.0
+            text = (s.get("text") or "").strip()
+            if not text:
+                continue
+            hrs = int(start_sec // 3600)
+            mins = int((start_sec % 3600) // 60)
+            secs = int(start_sec % 60)
+            segments.append(
+                {
+                    "seq_index": idx,
+                    "start_seconds": start_sec,
+                    "duration_seconds": max(1.0, end_sec - start_sec),
+                    "timestamp_str": f"{hrs:02d}:{mins:02d}:{secs:02d}",
+                    "text": text,
+                    "speaker": "",
+                }
+            )
 
     if not segments and result.get("text"):
         segments.append(
@@ -1079,8 +1007,8 @@ def transcribe_with_gemini(
     # 1. Upload via Gemini Resumable Files API
     init_resp = requests.post(
         "https://generativelanguage.googleapis.com/upload/v1beta/files",
-        params={"key": api_key},
         headers={
+            "x-goog-api-key": api_key,
             "X-Goog-Upload-Protocol": "resumable",
             "X-Goog-Upload-Command": "start",
             "X-Goog-Upload-Header-Content-Length": str(file_size),
@@ -1123,7 +1051,7 @@ def transcribe_with_gemini(
         time.sleep(2)
         chk = requests.get(
             f"https://generativelanguage.googleapis.com/v1beta/{file_name}",
-            params={"key": api_key},
+            headers={"x-goog-api-key": api_key},
             timeout=15,
         )
         if chk.ok:
@@ -1139,7 +1067,7 @@ def transcribe_with_gemini(
     )
     gen_resp = requests.post(
         f"{base_url}/models/{model}:generateContent",
-        params={"key": api_key},
+        headers={"x-goog-api-key": api_key},
         json={
             "contents": [
                 {
@@ -1195,66 +1123,6 @@ def transcribe_with_gemini(
     if not segments:
         raise ValueError("Gemini returned empty transcript segments.")
     return str(lang), segments
-
-
-def list_provider_models(provider_key: str, provider_cfg: Dict[str, Any]) -> List[str]:
-    if provider_key == "assemblyai":
-        return ["universal-2", "best", "nano"]
-    if provider_key == "ollama_cloud":
-        resp = requests.get("https://ollama.com/api/tags", timeout=20)
-        if not resp.ok:
-            raise ValueError(f"Ollama Cloud models error ({resp.status_code}): {resp.text[:300]}")
-        models = [m.get("name", "") for m in resp.json().get("models", []) if m.get("name")]
-        if "glm-5.3-flash" in models:
-            models.remove("glm-5.3-flash")
-            models.insert(0, "glm-5.3-flash")
-        return models
-    api_key = (provider_cfg.get("api_key") or "").strip()
-    base_url = (provider_cfg.get("base_url") or "").strip().rstrip("/")
-
-    if provider_key == "gemini":
-        if not api_key:
-            raise ValueError("Enter your Gemini API key first.")
-        if not base_url:
-            base_url = "https://generativelanguage.googleapis.com/v1beta"
-        resp = requests.get(
-            f"{base_url}/models",
-            params={"key": api_key, "pageSize": 100},
-            timeout=20,
-        )
-        if not resp.ok:
-            raise ValueError(f"Gemini models error ({resp.status_code}): {resp.text[:300]}")
-        models = resp.json().get("models", [])
-        eligible = [
-            m["name"].removeprefix("models/")
-            for m in models
-            if "generateContent" in m.get("supportedGenerationMethods", [])
-        ]
-        # Sort free-tier friendly Flash / Lite / Gemma models first
-        def _rank(name: str):
-            low = name.lower()
-            if "flash" in low and "lite" in low:
-                return (0, low)
-            if "flash" in low:
-                return (1, low)
-            if "gemma" in low:
-                return (2, low)
-            if "pro" in low:
-                return (3, low)
-            return (4, low)
-
-        return sorted(eligible, key=_rank)
-
-    if not base_url:
-        raise ValueError("Base URL is required.")
-    headers = {}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    resp = requests.get(f"{base_url}/models", headers=headers, timeout=20)
-    if not resp.ok:
-        raise ValueError(f"Models error ({resp.status_code}): {resp.text[:300]}")
-    data = resp.json().get("data", [])
-    return [m["id"] for m in data if "id" in m][:40]
 
 
 def generate_mcq_quiz(
@@ -1317,7 +1185,7 @@ def generate_mcq_quiz(
     return quiz
 
 
-def answer_lecture_question(
+def _tutor_request(
     lecture_title: str,
     transcript_segments: List[Dict[str, Any]],
     notes_markdown: str,
@@ -1325,9 +1193,7 @@ def answer_lecture_question(
     question: str,
     history: List[Dict[str, str]],
     output_language: str,
-    provider_key: str,
-    provider_cfg: Dict[str, Any],
-) -> str:
+) -> ChatRequest:
     transcript_block = format_transcript_for_ai(transcript_segments, max_chars=36000)
     history_lines = []
     for msg in (history or [])[-8:]:
@@ -1356,14 +1222,17 @@ def answer_lecture_question(
         parts.append(f"Conversation History:\n{history_block}")
     parts.append(f"Student Question: {question.strip()}")
 
-    return call_ai_provider(
-        provider_key=provider_key,
-        provider_cfg=provider_cfg,
-        system_prompt=system_prompt,
-        user_prompt="\n\n---\n\n".join(parts),
-        temperature=0.2,
-        max_tokens=2048,
-    )
+    return ChatRequest(system_prompt, "\n\n---\n\n".join(parts), temperature=0.2, max_tokens=2048)
+
+
+def answer_lecture_question(provider_key: str, provider_cfg: Dict[str, Any], **context: Any) -> str:
+    return complete(provider_key, provider_cfg, _tutor_request(**context)).text
+
+
+def stream_lecture_answer(
+    result: ChatResult, provider_key: str, provider_cfg: Dict[str, Any], **context: Any
+) -> Iterator[str]:
+    return stream(provider_key, provider_cfg, _tutor_request(**context), result)
 
 
 def analyze_transcript_intelligence(

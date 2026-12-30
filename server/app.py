@@ -7,6 +7,7 @@ import shutil
 import importlib.util
 import os
 import re
+import time
 import requests
 import urllib.parse
 import secrets
@@ -27,6 +28,7 @@ from ai_service import (
     LEGACY_CONCISE_NOTES_SYSTEM_PROMPT,
     LEGACY_EXPERT_NOTE_SYSTEM_PROMPT,
     LEGACY_DEFAULT_LANG_RULES,
+    PREVIOUS_CONCISE_NOTES_SYSTEM_PROMPT,
     analyze_transcript_intelligence,
     answer_lecture_question,
     generate_concise_notes,
@@ -35,14 +37,16 @@ from ai_service import (
     generate_structured_study_notes,
     generate_study_notes,
     generate_study_plan,
-    list_provider_models,
-    test_provider_connection,
+    stream_lecture_answer,
     transcribe_with_assemblyai,
     transcribe_with_gemini,
     transcribe_with_whisper,
 )
 from academic import append_lessons, create_blueprint
 from backup import bp as backup_bp
+from providers import chatgpt_auth, store as provider_store
+from providers.base import ChatResult, ProviderError
+from providers.routes import bp as providers_bp
 from matn_sync import bp as matn_sync_bp
 from planner import build_plan, reschedule
 from weak_areas import add_to_plan, weak_areas
@@ -51,7 +55,7 @@ from primary_sources import bp as primary_sources_bp
 from course_exam import bp as course_exam_bp
 from linked_context import build_linked_context
 from verify_service import cross_check_notes
-from db import BASE_DIR, UPLOADS_DIR, get_connection, init_db, utc_now
+from db import BASE_DIR, CREDENTIALS_DIR, UPLOADS_DIR, get_connection, init_db, utc_now
 from youtube_service import (
     extract_playlist_id,
     extract_transcript,
@@ -109,6 +113,7 @@ def _block_other_websites():
         if not origin_host or origin_host not in allowed:
             return jsonify({"error": "Request from another site was blocked."}), 403
 init_db()
+chatgpt_auth.configure(CREDENTIALS_DIR)
 
 
 def row_to_dict(row) -> Dict[str, Any]:
@@ -123,11 +128,11 @@ def get_settings_dict(conn) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for r in rows:
         k, v = r["key"], r["value"]
-        if k in ("providers", "mcp_servers", "lang_rules", "mcp_features", "font_preferences", "note_prefs"):
+        if k in ("providers", "mcp_servers", "lang_rules", "mcp_features", "font_preferences", "note_prefs", "appearance"):
             try:
                 out[k] = json.loads(v)
             except Exception:
-                out[k] = {} if k in ("providers", "lang_rules", "mcp_features", "font_preferences", "note_prefs") else []
+                out[k] = [] if k == "mcp_servers" else {}
         elif k in ("daily_target_minutes", "daily_target_cards"):
             try:
                 out[k] = max(1, int(v))
@@ -135,61 +140,30 @@ def get_settings_dict(conn) -> Dict[str, Any]:
                 out[k] = 45 if k == "daily_target_minutes" else 15
         else:
             out[k] = v
-    providers = out.setdefault("providers", {})
-    if "assemblyai" not in providers:
-        providers["assemblyai"] = {
-            "label": "AssemblyAI (Transcription)",
-            "api_key": "",
-            "model": "universal-2",
-            "base_url": "https://api.assemblyai.com/v2",
-        }
-    if "groq" in providers and not (providers["groq"].get("api_key") or "").strip():
-        env_groq = os.environ.get("GROQ_API_KEY", "").strip()
-        if env_groq:
-            providers["groq"]["api_key"] = env_groq
-    if "ollama_cloud" not in providers:
-        providers["ollama_cloud"] = {
-            "label": "Ollama Cloud",
-            "api_key": os.environ.get("OLLAMA_API_KEY", ""),
-            "model": "glm-5.3-flash",
-            "base_url": "https://ollama.com/v1",
-        }
-    elif not (providers["ollama_cloud"].get("api_key") or "").strip():
-        env_ollama = os.environ.get("OLLAMA_API_KEY", "").strip()
-        if env_ollama:
-            providers["ollama_cloud"]["api_key"] = env_ollama
-    if "huggingface" not in providers:
-        providers["huggingface"] = {
-            "label": "HuggingFace Inference",
-            "api_key": os.environ.get("HUGGINGFACE_API_KEY", ""),
-            "model": "meta-llama/Llama-3.3-70B-Instruct",
-            "base_url": "https://router.huggingface.co/v1",
-        }
-    elif not (providers["huggingface"].get("api_key") or "").strip():
-        env_hf = os.environ.get("HUGGINGFACE_API_KEY", "").strip()
-        if env_hf:
-            providers["huggingface"]["api_key"] = env_hf
+    providers = out["providers"] = provider_store.with_defaults(out.get("providers") or {})
     # Show first-run setup only to a fresh install: no saved flag, no key, no lectures.
     out["setup_completed"] = (
         out.get("setup_completed") == "1"
         or any(
             (cfg.get("api_key") or "").strip()
             for name, cfg in providers.items()
-            if name != "ollama"
+            if name != "ollama" and isinstance(cfg, dict)
         )
         or conn.execute("SELECT COUNT(*) FROM lectures").fetchone()[0] > 0
     )
     out["note_prefs"] = clean_note_prefs(out.get("note_prefs"))
     out.setdefault("obsidian_vault_path", "")
+    out.setdefault("image_reading", "1")
     out.setdefault("mcp_server_url", "https://api.qaf.ai/v1")
     out.setdefault("mcp_api_key", "")
     # A saved copy of an old default is not a customisation: use the new default.
-    for key, new, old in (
+    for key, new, *old in (
         ("detailed_prompt_template", EXPERT_NOTE_SYSTEM_PROMPT, LEGACY_EXPERT_NOTE_SYSTEM_PROMPT),
-        ("concise_prompt_template", CONCISE_NOTES_SYSTEM_PROMPT, LEGACY_CONCISE_NOTES_SYSTEM_PROMPT),
+        ("concise_prompt_template", CONCISE_NOTES_SYSTEM_PROMPT, LEGACY_CONCISE_NOTES_SYSTEM_PROMPT,
+         PREVIOUS_CONCISE_NOTES_SYSTEM_PROMPT),
     ):
         saved = (out.get(key) or "").replace("\r\n", "\n").strip()
-        if not saved or saved == old.strip():
+        if not saved or saved in {o.strip() for o in old}:
             out[key] = new
     out["default_detailed_prompt"] = EXPERT_NOTE_SYSTEM_PROMPT
     out["default_concise_prompt"] = CONCISE_NOTES_SYSTEM_PROMPT
@@ -320,11 +294,7 @@ def get_settings_dict(conn) -> Dict[str, Any]:
 
 
 def get_active_provider_config(conn):
-    settings = get_settings_dict(conn)
-    active_key = settings.get("active_provider", "gemini")
-    providers = settings.get("providers", {})
-    cfg = providers.get(active_key, {})
-    return active_key, cfg
+    return provider_store.resolve_active(conn)
 
 
 def sanitize_filename_slug(name: str, fallback: str = "lecture-notes") -> str:
@@ -1714,6 +1684,9 @@ def _extract_image_text_ocr(conn, image_path: str) -> str:
 
     if not os.path.isfile(image_path):
         return ""
+    choice = conn.execute("SELECT value FROM settings WHERE key = 'image_reading'").fetchone()
+    if choice and choice["value"] == "0":
+        return ""  # The learner keeps photos of their notes on this computer.
 
     ocr_key = os.environ.get("OCR_SPACE_API_KEY", "").strip()
     if ocr_key:
@@ -1746,7 +1719,7 @@ def _extract_image_text_ocr(conn, image_path: str) -> str:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{gem_model}:generateContent"
             resp = req.post(
                 url,
-                params={"key": gem_key},
+                headers={"x-goog-api-key": gem_key},
                 json={
                     "contents": [
                         {
@@ -2653,54 +2626,91 @@ def generate_quiz_route(lecture_id: int):
         conn.close()
 
 
+def _chat_context(conn, lecture_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
+    """Everything the tutor needs to answer, or a ValueError the learner can act on."""
+    question = str(data.get("question") or "").strip()
+    if not question:
+        raise ValueError("Please enter a question.")
+    lec = conn.execute("SELECT * FROM lectures WHERE id = ?", (lecture_id,)).fetchone()
+    if not lec:
+        raise LookupError("Lecture not found.")
+    note = conn.execute("SELECT * FROM notes WHERE lecture_id = ?", (lecture_id,)).fetchone()
+    segments = [
+        row_to_dict(r)
+        for r in conn.execute(
+            "SELECT timestamp_str, text FROM transcript_segments WHERE lecture_id = ? ORDER BY seq_index ASC",
+            (lecture_id,),
+        ).fetchall()
+    ]
+    if not segments and not (note and note["ai_markdown"]):
+        raise ValueError("Add a transcript or generate notes before asking questions.")
+
+    personal_parts = []
+    if note:
+        for col in ("personal_markdown", "personal_explanations", "personal_questions", "personal_corrections"):
+            val = (note[col] or "").strip()
+            if val:
+                personal_parts.append(val)
+
+    provider_key, provider_cfg = get_active_provider_config(conn)
+    return {
+        "lecture_title": lec["title"],
+        "transcript_segments": segments,
+        "notes_markdown": (note["ai_markdown"] if note else "") or "",
+        "personal_context": "\n\n".join(personal_parts),
+        "question": question,
+        "history": data.get("history") or [],
+        "output_language": lec["output_language"] or "English",
+        "provider_key": provider_key,
+        "provider_cfg": provider_cfg,
+    }
+
+
 @app.route("/api/lectures/<int:lecture_id>/chat", methods=["POST"])
 def lecture_chat_route(lecture_id: int):
-    data = request.get_json(silent=True) or {}
-    question = (data.get("question") or "").strip()
-    history = data.get("history") or []
-    if not question:
-        return jsonify({"error": "Please enter a question."}), 400
-
     conn = get_connection()
     try:
-        lec = conn.execute("SELECT * FROM lectures WHERE id = ?", (lecture_id,)).fetchone()
-        if not lec:
-            return jsonify({"error": "Lecture not found."}), 404
-        note = conn.execute("SELECT * FROM notes WHERE lecture_id = ?", (lecture_id,)).fetchone()
-        segments = [
-            row_to_dict(r)
-            for r in conn.execute(
-                "SELECT timestamp_str, text FROM transcript_segments WHERE lecture_id = ? ORDER BY seq_index ASC",
-                (lecture_id,),
-            ).fetchall()
-        ]
-        if not segments and not (note and note["ai_markdown"]):
-            return jsonify({"error": "Add a transcript or generate notes before asking questions."}), 400
-
-        personal_parts = []
-        if note:
-            for col in ("personal_markdown", "personal_explanations", "personal_questions", "personal_corrections"):
-                val = (note[col] or "").strip()
-                if val:
-                    personal_parts.append(val)
-
-        provider_key, provider_cfg = get_active_provider_config(conn)
-        answer = answer_lecture_question(
-            lecture_title=lec["title"],
-            transcript_segments=segments,
-            notes_markdown=(note["ai_markdown"] if note else "") or "",
-            personal_context="\n\n".join(personal_parts),
-            question=question,
-            history=history,
-            output_language=lec["output_language"] or "English",
-            provider_key=provider_key,
-            provider_cfg=provider_cfg,
-        )
-        return jsonify({"answer": answer})
+        context = _chat_context(conn, lecture_id, request.get_json(silent=True) or {})
+        return jsonify({"answer": answer_lecture_question(**context)})
+    except LookupError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except ProviderError as exc:
+        return jsonify(exc.to_dict()), 400
     except Exception as exc:
         return jsonify({"error": str(exc)}), 400
     finally:
         conn.close()
+
+
+@app.route("/api/lectures/<int:lecture_id>/chat/stream", methods=["POST"])
+def lecture_chat_stream_route(lecture_id: int):
+    """The same answer, sent piece by piece. Closing the connection stops the request."""
+    conn = get_connection()
+    try:
+        context = _chat_context(conn, lecture_id, request.get_json(silent=True) or {})
+    except LookupError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+    finally:
+        conn.close()
+
+    def events():
+        def event(payload):
+            return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+        result = ChatResult()
+        try:
+            for text in stream_lecture_answer(result, **context):
+                yield event({"text": text})
+            yield event({"done": True, "model": result.model, "truncated": result.truncated})
+        except ProviderError as exc:
+            yield event(exc.to_dict())
+        except Exception:
+            app.logger.exception("lecture chat stream failed")
+            yield event({"error": "The answer could not be finished.", "hint": "Try again."})
+
+    return Response(events(), mimetype="text/event-stream", headers={"Cache-Control": "no-store"})
 
 
 @app.route("/api/notes-library", methods=["GET"])
@@ -3241,11 +3251,38 @@ def progress_dashboard():
 # ---------------------------------------------------------------------------
 # SETTINGS (AI PROVIDERS & TARGETS)
 # ---------------------------------------------------------------------------
+def _public_settings(conn) -> Dict[str, Any]:
+    """Settings for the page, with every key replaced by whether it is set."""
+    return provider_store.without_secrets(get_settings_dict(conn), provider_store.saved_providers(conn))
+
+
+def _merge_mcp_servers(conn, incoming) -> list:
+    """Keep saved keys that the page was never shown. A key does not follow a changed address."""
+    saved = {s.get("id"): s for s in get_settings_dict(conn)["mcp_servers"] if isinstance(s, dict)}
+    out = []
+    for item in incoming:
+        if not isinstance(item, dict):
+            continue
+        clean = {k: item.get(k) for k in ("id", "name", "url", "enabled") if k in item}
+        old = saved.get(item.get("id")) or {}
+        key = str(item.get("api_key") or "").strip()
+        if not key and not item.get("clear_key") and old.get("url") == clean.get("url"):
+            key = old.get("api_key") or ""
+        out.append({**clean, "api_key": key})
+    return out
+
+
+def _clean_appearance(raw) -> Dict[str, str]:
+    """Theme and navigation choices: short names only."""
+    names = ("theme", "light", "dark", "dock", "size", "pinned")
+    return {k: raw[k] for k in names if isinstance(raw.get(k), str) and re.fullmatch(r"[a-z0-9_,-]{0,120}", raw[k])}
+
+
 @app.route("/api/settings", methods=["GET"])
 def get_settings():
     conn = get_connection()
     try:
-        return jsonify(get_settings_dict(conn))
+        return jsonify(_public_settings(conn))
     finally:
         conn.close()
 
@@ -3256,11 +3293,10 @@ def update_settings():
     conn = get_connection()
     try:
         for key in (
-            "active_provider",
             "default_output_language",
             "obsidian_vault_path",
+            "image_reading",
             "mcp_server_url",
-            "mcp_api_key",
             "detailed_prompt_template",
             "concise_prompt_template",
         ):
@@ -3284,15 +3320,23 @@ def update_settings():
                 "INSERT OR REPLACE INTO settings (key, value) VALUES ('setup_completed', ?)",
                 ("1" if data["setup_completed"] else "0",),
             )
-        if "providers" in data and isinstance(data["providers"], dict):
+        # An empty key means "unchanged", because the page is never sent the saved one.
+        if data.get("mcp_api_key"):
             conn.execute(
-                "INSERT OR REPLACE INTO settings (key, value) VALUES ('providers', ?)",
-                (json.dumps(data["providers"]),),
+                "INSERT OR REPLACE INTO settings (key, value) VALUES ('mcp_api_key', ?)",
+                (str(data["mcp_api_key"]).strip(),),
             )
+        for provider_id, changes in (data.get("providers") or {}).items():
+            if isinstance(changes, dict):
+                provider_store.save_changes(conn, provider_id, changes)
+        for name, clean in (("appearance", _clean_appearance),):
+            if isinstance(data.get(name), dict):
+                old = provider_store.read_setting(conn, name, {})
+                provider_store.write_setting(conn, name, clean({**old, **data[name]}))
         if "mcp_servers" in data and isinstance(data["mcp_servers"], list):
             conn.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES ('mcp_servers', ?)",
-                (json.dumps(data["mcp_servers"]),),
+                (json.dumps(_merge_mcp_servers(conn, data["mcp_servers"])),),
             )
         for merge_key in ("lang_rules", "mcp_features", "font_preferences"):
             if merge_key in data and isinstance(data[merge_key], dict):
@@ -3316,7 +3360,9 @@ def update_settings():
                 (json.dumps(clean_note_prefs(data["note_prefs"])),),
             )
         conn.commit()
-        return jsonify(get_settings_dict(conn))
+        return jsonify(_public_settings(conn))
+    except ProviderError as exc:
+        return jsonify(exc.to_dict()), 400
     finally:
         conn.close()
 
@@ -3334,30 +3380,6 @@ def setup_status():
          "Optional. Install with: pip install openai-whisper"),
     ]
     return jsonify({"checks": [{"label": l, "ok": ok, "help": h} for l, ok, h in checks]})
-
-
-@app.route("/api/settings/test-provider", methods=["POST"])
-def test_provider_route():
-    data = request.get_json(silent=True) or {}
-    provider_key = data.get("provider_key", "gemini")
-    provider_cfg = data.get("provider_cfg", {})
-    try:
-        reply = test_provider_connection(provider_key, provider_cfg)
-        return jsonify({"ok": True, "reply": reply})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 400
-
-
-@app.route("/api/settings/list-models", methods=["POST"])
-def list_models_route():
-    data = request.get_json(silent=True) or {}
-    provider_key = data.get("provider_key", "gemini")
-    provider_cfg = data.get("provider_cfg", {})
-    try:
-        models = list_provider_models(provider_key, provider_cfg)
-        return jsonify({"models": models})
-    except Exception as exc:
-        return jsonify({"error": str(exc)}), 400
 
 
 @app.route("/api/settings/reset-data", methods=["POST"])
@@ -5314,6 +5336,7 @@ def app_port() -> int:
 
 app.register_blueprint(create_blueprint(get_settings_dict))
 app.register_blueprint(backup_bp)
+app.register_blueprint(providers_bp)
 app.register_blueprint(matn_sync_bp)
 app.register_blueprint(fatwa_bp)
 app.register_blueprint(primary_sources_bp)
