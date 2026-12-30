@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, FileUp, Loader2, Sparkles, X } from 'lucide-react';
+import { Download, FileUp, Loader2, NotebookPen, X } from 'lucide-react';
 import { ACADEMIC_SUBJECTS } from '../constants';
 
 interface BookOption {
@@ -64,8 +64,8 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
       if (!res.ok) throw new Error(data.error || 'Conversion failed.');
       setJsonText(JSON.stringify(data.json, null, 2));
       const secCount = Array.isArray(data.json?.sections) ? data.json.sections.length : 0;
-      const warns = Array.isArray(data.warnings) && data.warnings.length ? ` · ${data.warnings.join(' ')}` : '';
-      setMetaInfo(`Converted ${data.pages ?? 0} page(s) → ${secCount} section(s)${warns}`);
+      const warns = Array.isArray(data.warnings) && data.warnings.length ? `. ${data.warnings.join(' ')}` : '';
+      setMetaInfo(`Converted ${data.pages ?? 0} page(s) into ${secCount} section(s)${warns}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -104,17 +104,15 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
+    <div className="space-y-4 rounded-xl border border-info-line bg-info-soft p-4">
       <div className="flex items-center justify-between">
-        <div>
-          <div className="text-[11px] font-bold uppercase tracking-wide text-indigo-700">
-            AI PDF → Structured Mutoon JSON
-          </div>
-          <p className="text-xs text-slate-600">
-            Extracts text from PDF pages (preserving Arabic &amp; Unicode) and maps it into your exact trilingual Mutoon JSON schema.
-          </p>
-        </div>
-        <button type="button" onClick={onClose} className="rounded p-1 text-slate-400 hover:text-slate-700">
+        <h2
+          className="text-sm font-semibold text-ink"
+          title="Extracts text from PDF pages, preserving Arabic and Unicode, and maps it into the trilingual Mutoon JSON schema"
+        >
+          Convert PDF to Mutoon JSON with AI
+        </h2>
+        <button aria-label="Close" type="button" onClick={onClose} className="rounded p-1 text-ink-3 hover:text-ink-2">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -124,22 +122,22 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
           <button
             type="button"
             onClick={() => setSourceMode('upload')}
-            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'upload' ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'upload' ? 'border border-info bg-info-soft text-info-ink' : 'border border-line bg-surface text-ink-2'}`}
           >
-            Upload PDF File
+            Upload PDF file
           </button>
           <button
             type="button"
             onClick={() => setSourceMode('book')}
-            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'book' ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${sourceMode === 'book' ? 'border border-info bg-info-soft text-info-ink' : 'border border-line bg-surface text-ink-2'}`}
           >
-            Pick from Books Library ({books.length})
+            Pick from books library ({books.length})
           </button>
         </div>
 
         <div className="grid gap-3 md:grid-cols-12">
           {sourceMode === 'upload' ? (
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-indigo-300 bg-white px-3 py-2 text-xs font-medium text-indigo-800 md:col-span-5">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-info-line bg-surface px-3 py-2 text-xs font-medium text-info-ink md:col-span-5">
               <FileUp className="h-4 w-4 shrink-0" />
               <span className="truncate">{pdfFile ? pdfFile.name : 'Choose PDF book...'}</span>
               <input
@@ -153,7 +151,7 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
             <select
               value={bookId}
               onChange={(e) => setBookId(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs md:col-span-5"
+              className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs md:col-span-5"
             >
               {books.length === 0 ? (
                 <option value="">No books with uploaded PDFs</option>
@@ -169,13 +167,13 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
             placeholder="Title hint (optional)"
             value={titleHint}
             onChange={(e) => setTitleHint(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs md:col-span-3"
+            className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs md:col-span-3"
           />
 
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs md:col-span-2"
+            className="rounded-lg border border-line-strong bg-surface px-2 py-2 text-xs md:col-span-2"
           >
             {ACADEMIC_SUBJECTS.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -189,16 +187,16 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
               value={startPage}
               onChange={(e) => setStartPage(e.target.value)}
               title="Start page"
-              className="w-1/2 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs"
+              className="w-1/2 rounded-lg border border-line-strong bg-surface px-2 py-2 text-xs"
             />
-            <span className="text-xs text-slate-400">–</span>
+            <span className="text-xs text-ink-3">–</span>
             <input
               type="number"
               min={1}
               value={endPage}
               onChange={(e) => setEndPage(e.target.value)}
               title="End page"
-              className="w-1/2 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs"
+              className="w-1/2 rounded-lg border border-line-strong bg-surface px-2 py-2 text-xs"
             />
           </div>
         </div>
@@ -206,18 +204,22 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
         <button
           type="submit"
           disabled={converting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-semibold disabled:opacity-60 ${
+            jsonText
+              ? 'border-line bg-surface text-ink-2 hover:bg-sunken'
+              : 'border-accent bg-accent text-on-accent hover:bg-accent-strong'
+          }`}
         >
-          {converting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          {converting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <NotebookPen className="h-3.5 w-3.5" />}
           {converting ? 'Converting PDF with AI...' : 'Convert PDF to Mutoon JSON'}
         </button>
       </form>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>
+        <div className="rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-xs text-bad-ink">{error}</div>
       )}
       {metaInfo && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">{metaInfo}</div>
+        <div className="rounded-lg border border-ok-line bg-ok-soft px-3 py-2 text-xs font-medium text-ok-ink">{metaInfo}</div>
       )}
 
       {jsonText && (
@@ -226,13 +228,13 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
             rows={12}
             value={jsonText}
             onChange={(e) => setJsonText(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-[11px] leading-relaxed text-slate-800"
+            className="w-full rounded-lg border border-line-strong bg-surface p-3 font-mono text-2xs leading-relaxed text-ink"
           />
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-sunken"
             >
               <Download className="h-3.5 w-3.5" /> Download .json
             </button>
@@ -240,7 +242,7 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
               type="button"
               disabled={importing}
               onClick={() => void handleImport()}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
             >
               {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Import to Hifz &amp; Mutoon

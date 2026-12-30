@@ -3,11 +3,8 @@ import {
   Bookmark,
   BookOpen,
   Download,
-  FileText,
   FolderOpen,
-  Layers,
   Search,
-  Sparkles,
   Tag,
 } from 'lucide-react';
 import { api } from '../api';
@@ -57,7 +54,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
         part.toLowerCase() === q.toLowerCase() ? (
           <mark
             key={i}
-            className="rounded bg-amber-200 px-0.5 font-semibold text-slate-900"
+            className="rounded bg-warn-line px-0.5 font-semibold text-ink"
           >
             {part}
           </mark>
@@ -67,6 +64,11 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
       )}
     </>
   );
+}
+
+/** Drops Markdown marks from a one-line summary. */
+function plainText(markdown: string): string {
+  return markdown.replace(/^\s*(#{1,6}|[-*>])\s+/gm, '').replace(/\s#{1,6}\s/g, ' ').replace(/\*\*|__|`/g, '');
 }
 
 export function KnowledgeLibrary({ onOpenLecture }: Props) {
@@ -127,31 +129,28 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
     <div className="mx-auto max-w-6xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Notes Library &amp; Deep Search
+          <h1 className="text-2xl font-bold tracking-tight text-ink">
+            Knowledge library
           </h1>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Shows <strong>only generated notes</strong> grouped by course or subject, with deep full-text search across notes &amp; transcripts.
-          </p>
         </div>
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold">
+        <div className="inline-flex rounded-xl border border-line bg-surface p-1 text-xs font-semibold">
           <button
             onClick={() => setGroupBy('course')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              groupBy === 'course' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+              groupBy === 'course' ? 'bg-accent-soft text-accent-ink' : 'text-ink-2 hover:bg-sunken'
             }`}
           >
             <FolderOpen className="h-3.5 w-3.5" />
-            Course-wise
+            By course
           </button>
           <button
             onClick={() => setGroupBy('subject')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-              groupBy === 'subject' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+              groupBy === 'subject' ? 'bg-accent-soft text-accent-ink' : 'text-ink-2 hover:bg-sunken'
             }`}
           >
             <Tag className="h-3.5 w-3.5" />
-            Subject-wise
+            By subject
           </button>
         </div>
       </div>
@@ -162,22 +161,22 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
           e.preventDefault();
           setActiveQuery(search);
         }}
-        className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3"
+        className="rounded-2xl border border-line bg-surface p-4 space-y-3"
       >
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-ink-3" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Deep search inside all Detailed Notes, Concise Notes, Personal Notes & Transcripts..."
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-blue-500 focus:bg-white focus:outline-none"
+              placeholder="Search detailed, concise and personal notes, and transcripts..."
+              className="w-full rounded-xl border border-line-strong bg-sunken py-2 pl-9 pr-3 text-xs focus:border-accent focus:bg-surface focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong"
           >
             Search
           </button>
@@ -188,7 +187,7 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
                 setSearch('');
                 setActiveQuery('');
               }}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-ink-2 hover:bg-sunken"
             >
               Clear
             </button>
@@ -199,9 +198,9 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
           <select
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700"
+            className="rounded-lg border border-line bg-sunken px-2.5 py-1.5 font-medium text-ink-2"
           >
-            <option value="All">All Subjects</option>
+            <option value="All">All subjects</option>
             {subjects.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -211,9 +210,9 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
           <select
             value={course}
             onChange={(e) => setCourse(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700"
+            className="rounded-lg border border-line bg-sunken px-2.5 py-1.5 font-medium text-ink-2"
           >
-            <option value="All">All Courses</option>
+            <option value="All">All courses</option>
             {courses.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -225,48 +224,43 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
             onClick={() => setBookmarkedOnly((v) => !v)}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-semibold transition ${
               bookmarkedOnly
-                ? 'border-amber-300 bg-amber-50 text-amber-800'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                ? 'border-warn-line bg-warn-soft text-warn-ink'
+                : 'border-line bg-surface text-ink-2 hover:bg-sunken'
             }`}
           >
             <Bookmark className="h-3.5 w-3.5" />
-            Bookmarked Only
+            Bookmarked only
           </button>
-          <span className="ml-auto text-[11px] font-medium text-slate-500">
-            {notes.length} note{notes.length === 1 ? '' : 's'} ready
+          <span className="ml-auto text-2xs font-medium text-ink-3">
+            {notes.length} note{notes.length === 1 ? '' : 's'}
           </span>
         </div>
       </form>
 
       {/* Generated Notes Grouped List */}
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
-          Searching notes &amp; transcripts...
+        <div className="rounded-2xl border border-line bg-surface p-10 text-center text-xs text-ink-3">
+          Searching notes and transcripts...
         </div>
       ) : grouped.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center space-y-2">
-          <BookOpen className="mx-auto h-9 w-9 text-slate-400" />
-          <p className="text-sm font-bold text-slate-800">
+        <div className="rounded-2xl border border-dashed border-line-strong bg-surface py-14 text-center space-y-2">
+          <BookOpen className="mx-auto h-9 w-9 text-ink-3" />
+          <p className="text-sm font-bold text-ink">
             {activeQuery ? `No generated notes match "${activeQuery}"` : 'No generated notes yet'}
           </p>
-          <p className="text-xs text-slate-500">
-            Open any lecture in <strong>Courses</strong> and generate Detailed or Concise notes to see them here.
+          <p className="text-xs text-ink-3">
+            Open a lecture and write its notes. They gather here.
           </p>
         </div>
       ) : (
         <div className="space-y-5">
           {grouped.map(([groupName, items]) => (
             <section key={groupName} className="space-y-2.5">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                <h2 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
-                  {groupBy === 'course' ? (
-                    <FolderOpen className="h-4 w-4 text-blue-600" />
-                  ) : (
-                    <Tag className="h-4 w-4 text-indigo-600" />
-                  )}
+              <div className="flex items-center justify-between border-b border-line pb-1.5">
+                <h2 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
                   {groupName}
                 </h2>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                <span className="text-2xs font-semibold text-ink-2">
                   {items.length} note{items.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -276,16 +270,17 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
                   <div
                     key={item.id}
                     onClick={() => onOpenLecture(item.id)}
-                    className="group cursor-pointer rounded-xl border border-slate-200 bg-white p-4 space-y-2.5 transition hover:border-blue-400 hover:shadow-xs"
+                    className="group cursor-pointer rounded-xl border border-line bg-surface p-4 space-y-2.5 transition hover:border-accent-line hover:shadow-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-bold text-slate-900 group-hover:text-blue-700">
+                        <div className="truncate text-sm font-bold text-ink group-hover:text-accent-ink">
                           <HighlightedText text={item.title} query={activeQuery} />
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500">
-                          {groupBy === 'course' ? item.subject : item.course} •{' '}
-                          {item.output_language} • {item.word_count.toLocaleString()} words
+                        <div className="mt-0.5 flex flex-wrap gap-x-3 text-2xs text-ink-3">
+                          <span>{groupBy === 'course' ? item.subject : item.course}</span>
+                          <span>{item.output_language}</span>
+                          <span className="tabular-nums">{item.word_count.toLocaleString()} words</span>
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
@@ -293,8 +288,8 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
                           onClick={(e) => handleToggleBookmark(item, e)}
                           className={`rounded p-1 ${
                             item.is_bookmarked
-                              ? 'text-amber-500'
-                              : 'text-slate-300 hover:text-amber-500'
+                              ? 'text-warn-ink'
+                              : 'text-ink-3 hover:text-warn-ink'
                           }`}
                           title="Bookmark note"
                         >
@@ -303,7 +298,7 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
                         <a
                           href={`/api/lectures/${item.id}/export?format=md`}
                           onClick={(e) => e.stopPropagation()}
-                          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-blue-600"
+                          className="rounded p-1 text-ink-3 hover:bg-subtle hover:text-accent-ink"
                           title="Export Markdown"
                         >
                           <Download className="h-3.5 w-3.5" />
@@ -311,23 +306,12 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                      {item.has_detailed && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-blue-700 border border-blue-200">
-                          <Sparkles className="h-2.5 w-2.5" />
-                          Detailed Notes
-                        </span>
-                      )}
-                      {item.has_concise && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700 border border-emerald-200">
-                          <FileText className="h-2.5 w-2.5" />
-                          Concise Revision
-                        </span>
-                      )}
+                    <div className="flex flex-wrap gap-x-3 text-2xs text-ink-2">
+                      {item.has_detailed && <span>Detailed notes</span>}
+                      {item.has_concise && <span>Concise revision</span>}
                       {item.flashcard_count > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700 border border-indigo-200">
-                          <Layers className="h-2.5 w-2.5" />
-                          {item.flashcard_count} cards
+                        <span>
+                          {item.flashcard_count} {item.flashcard_count === 1 ? 'card' : 'cards'}
                         </span>
                       )}
                     </div>
@@ -338,9 +322,9 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
                         {item.snippets.slice(0, 3).map((sn, si) => (
                           <div
                             key={si}
-                            className="rounded-lg border border-amber-100 bg-amber-50/40 px-2.5 py-1.5 text-[11px] leading-relaxed text-slate-700"
+                            className="rounded-lg bg-warn-soft px-2.5 py-1.5 text-2xs leading-relaxed text-ink-2"
                           >
-                            <span className="mr-1.5 rounded bg-white border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                            <span className="mr-1.5 font-semibold text-ink-2">
                               {sn.source}
                             </span>
                             <HighlightedText text={sn.text} query={activeQuery} />
@@ -349,8 +333,8 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
                       </div>
                     ) : (
                       item.short_summary && (
-                        <p className="line-clamp-2 text-xs leading-relaxed text-slate-600">
-                          {item.short_summary}
+                        <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">
+                          {plainText(item.short_summary)}
                         </p>
                       )
                     )}
@@ -365,10 +349,12 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
       {/* Extra Transcript-Only Matches (when searching deeply) */}
       {activeQuery && txOnly.length > 0 && (
         <section className="space-y-2.5 pt-2">
-          <div className="border-b border-slate-200 pb-1.5">
-            <h2 className="text-sm font-bold text-slate-800">
-              Also Found in Transcripts (notes not generated yet) — {txOnly.length} match
-              {txOnly.length === 1 ? '' : 'es'}
+          <div className="border-b border-line pb-1.5">
+            <h2 className="flex flex-wrap items-baseline gap-x-3 text-sm font-bold text-ink">
+              <span>Found in transcripts without notes</span>
+              <span className="text-xs font-normal text-ink-3">
+                {txOnly.length} match{txOnly.length === 1 ? '' : 'es'}
+              </span>
             </h2>
           </div>
           <div className="space-y-2">
@@ -376,18 +362,18 @@ export function KnowledgeLibrary({ onOpenLecture }: Props) {
               <button
                 key={`${m.lecture_id}-${m.timestamp_str}-${i}`}
                 onClick={() => onOpenLecture(m.lecture_id)}
-                className="flex w-full items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-xs hover:border-blue-400"
+                className="flex w-full items-start justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-left text-xs hover:border-accent-line"
               >
                 <div className="space-y-0.5">
-                  <div className="font-bold text-slate-900">
+                  <div className="font-bold text-ink">
                     {m.title}{' '}
-                    <span className="font-normal text-slate-400">({m.course})</span>
+                    <span className="font-normal text-ink-3">({m.course})</span>
                   </div>
-                  <p className="text-slate-600">
+                  <p className="text-ink-2">
                     <HighlightedText text={m.text} query={activeQuery} />
                   </p>
                 </div>
-                <span className="shrink-0 rounded bg-blue-50 px-2 py-0.5 font-mono-ts text-[11px] font-semibold text-blue-700">
+                <span className="shrink-0 tabular-nums text-2xs font-semibold text-accent-ink">
                   {m.timestamp_str}
                 </span>
               </button>

@@ -1,0 +1,2 @@
+# Optional. Lets Claude read the library (server/library_mcp.py). Needs Python 3.11 or newer.
+mcp>=2.4,<3

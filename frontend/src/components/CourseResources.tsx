@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link2, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Link2, Plus, Upload, X } from 'lucide-react';
 import { PdfInkReader } from './PdfInkReader';
 import type { Attachment } from '../types';
 import { SyncedMatn, type Passage, type SyncProps } from './SyncedMatn';
@@ -115,7 +115,7 @@ function Linker({ res }: { res: Resources }) {
             This lesson only
           </label>
           {lessonOnly && (
-            <input value={pages} onChange={(e) => setPages(e.target.value)} placeholder="Book pages, e.g. 5-9" className="rounded border border-slate-300 px-2 py-1" />
+            <input value={pages} onChange={(e) => setPages(e.target.value)} placeholder="Book pages, e.g. 5-9" className="rounded border border-line-strong px-2 py-1" />
           )}
         </div>
       )}
@@ -125,9 +125,9 @@ function Linker({ res }: { res: Resources }) {
           const [kind, id] = e.target.value.split(':');
           if (kind) void res.link(kind, Number(id), lessonOnly, pages);
         }}
-        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5"
+        className="w-full rounded-lg border border-line-strong bg-surface px-2 py-1.5"
       >
-        <option value="">Link a Book or Matn to this course…</option>
+        <option value="">Link a book or matn to this course…</option>
         <optgroup label="Books">
           {res.books.filter((b) => !has('book', b.id)).map((b) => (
             <option key={b.id} value={`book:${b.id}`}>{b.title_en} {b.title_ar}</option>
@@ -141,16 +141,16 @@ function Linker({ res }: { res: Resources }) {
       </select>
       <div className="flex flex-wrap gap-1.5">
         {res.links.map((l) => (
-          <span key={`${l.lesson ? 'l' : 'c'}${l.id}`} className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-blue-800">
+          <span key={`${l.lesson ? 'l' : 'c'}${l.id}`} className="inline-flex items-center gap-1 rounded-sm bg-accent-soft px-2.5 py-1 text-accent-ink">
             {linkTitle(res, l)}
             <button onClick={() => void res.unlink(l)} title="Unlink">
               <X className="h-3 w-3" />
             </button>
           </span>
         ))}
-        {!res.links.length && <span className="text-slate-500">Nothing linked yet.</span>}
+        {!res.links.length && <span className="text-ink-3">Nothing linked yet.</span>}
       </div>
-      {res.error && <p className="text-rose-700">{res.error}</p>}
+      {res.error && <p className="text-bad-ink">{res.error}</p>}
     </div>
   );
 }
@@ -158,9 +158,9 @@ function Linker({ res }: { res: Resources }) {
 export function CourseResourcesPanel({ course }: { course: string }) {
   const res = useCourseResources(course);
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-        <Link2 className="h-4 w-4" /> Linked Mutoon &amp; Books
+    <div className="rounded-xl border border-line bg-surface p-4">
+      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
+        <Link2 className="h-4 w-4" /> Linked books and mutoon
       </h3>
       <Linker res={res} />
     </div>
@@ -190,8 +190,8 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
     ...res.links
       .filter((l, i) => res.links.findIndex((x) => x.kind === l.kind && x.ref_id === l.ref_id) === i)
       .map((l) => ({ value: `${l.kind}:${l.ref_id}`, label: linkTitle(res, l) })),
-    { value: 'detailed', label: 'Detailed Notes' },
-    { value: 'concise', label: 'Concise Notes' },
+    { value: 'detailed', label: 'Detailed notes' },
+    { value: 'concise', label: 'Concise notes' },
     ...files.map((a) => ({ value: `file:${a.id}`, label: `Attachment: ${a.title}` })),
   ];
   // Fall back to the first option when the saved choice no longer exists.
@@ -202,15 +202,15 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
   const file = kind === 'file' ? files.find((a) => a.id === Number(id)) : undefined;
 
   return (
-    <div className="study-pane rounded-xl border border-slate-200 bg-white">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-2">
+    <div className="study-pane rounded-xl border border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line p-2">
         <select
           value={active}
           onChange={(e) => {
             setSource(e.target.value);
             localStorage.setItem(storageKey, e.target.value);
           }}
-          className="min-w-48 flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold"
+          className="min-w-48 flex-1 rounded-lg border border-line-strong px-2 py-1.5 text-xs font-semibold"
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -219,15 +219,15 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
         {!fullScreen && (
           <button
             onClick={() => setShowLinker((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+            className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1.5 text-xs"
           >
-            <Plus className="h-3.5 w-3.5" /> Link
+            <Plus className="h-3.5 w-3.5" /> Link resource
           </button>
         )}
         {toolbar}
       </div>
       {!fullScreen && showLinker && (
-        <div className="border-b border-slate-200 p-3">
+        <div className="border-b border-line p-3">
           <Linker res={res} />
         </div>
       )}
@@ -265,7 +265,7 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
           ) : (
             <iframe src={file.url} title={file.title} className="h-full min-h-[60vh] w-full" />
           ))}
-        {res.error && <p className="flex items-center gap-1 text-xs text-rose-700"><Trash2 className="h-3 w-3" />{res.error}</p>}
+        {res.error && <p className="text-xs text-bad-ink">{res.error}</p>}
       </div>
     </div>
   );

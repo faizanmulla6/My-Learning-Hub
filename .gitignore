@@ -4,7 +4,8 @@
 *.env
 !.env.example
 
-# Local database & uploaded media
+# Local database, sign-ins & uploaded media
+.credentials/
 learning_hub.db
 learning_hub.db-*
 uploads/

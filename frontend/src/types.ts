@@ -304,19 +304,29 @@ export interface PlaylistPreview {
   }[];
 }
 
-export interface ProviderConfig {
-  label: string;
-  api_key: string;
-  model: string;
-  base_url: string;
+/** Keys never leave the server. The page only learns whether one is set. */
+export interface KeyFacts {
+  key_set: boolean;
+  key_hint: string;
+  key_source: '' | 'saved' | 'environment';
 }
 
-export interface McpServerConfig {
+export interface ProviderConfig extends Partial<KeyFacts> {
+  label?: string;
+  /** Only ever sent, never received. Leave out to keep the saved key. */
+  api_key?: string;
+  model?: string;
+  base_url?: string;
+}
+
+export interface McpServerConfig extends Partial<KeyFacts> {
   id: string;
   name: string;
   url: string;
-  api_key: string;
   enabled: boolean;
+  /** Only ever sent, never received. */
+  api_key?: string;
+  clear_key?: boolean;
 }
 
 export interface FontPreferences {
@@ -396,7 +406,13 @@ export interface AppSettings {
   default_output_language: OutputLanguage;
   obsidian_vault_path: string;
   mcp_server_url: string;
-  mcp_api_key: string;
+  /** Only ever sent, never received. */
+  mcp_api_key?: string;
+  mcp_api_key_set?: boolean;
+  image_reading?: string;
+  mcp_personal_notes?: string;
+  appearance?: Record<string, string>;
+  setup_progress?: Record<string, 'done' | 'skipped'>;
   mcp_servers: McpServerConfig[];
   mcp_features?: McpFeaturesConfig;
   font_preferences?: FontPreferences;

@@ -3,13 +3,19 @@ import {
   CalendarCheck,
   CheckCircle2,
   Circle,
+  ListChecks,
   Loader2,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
 import { PlanActions, TodayPanel, WeakAreas } from './PlanTools';
-import type { Lecture, StudyPlan } from '../types';
+import type { Lecture, StudyPlan, StudyPlanTask } from '../types';
+
+const TASK_TYPE_LABELS: Record<NonNullable<StudyPlanTask['type']>, string> = {
+  lecture: 'Lecture',
+  revision: 'Revision',
+  quiz: 'Quiz',
+};
 
 interface Props {
   lectures: Lecture[];
@@ -123,27 +129,22 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">AI Study Plans</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Generate a personalized day-by-day study schedule from your courses, daily time target, and deadline.
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Study plan</h1>
 
       {/* Generator Form */}
       <form
         onSubmit={handleGenerate}
-        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+        className="rounded-2xl border border-line bg-surface p-5 space-y-4"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Course</label>
+            <label className="text-xs font-semibold text-ink-2">Course</label>
             <select
               value={course}
               onChange={(e) => setCourse(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs"
             >
-              <option value="All Courses">All Courses</option>
+              <option value="All Courses">All courses</option>
               {courseOptions.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -152,44 +153,44 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Plan Title (optional)</label>
+            <label className="text-xs font-semibold text-ink-2">Plan title (optional)</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Ramadan Revision Plan"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-xs"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Daily Minutes</label>
+            <label className="text-xs font-semibold text-ink-2">Daily minutes</label>
             <input
               type="number"
               min={15}
               max={360}
               value={dailyMinutes}
               onChange={(e) => setDailyMinutes(Number(e.target.value) || 45)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-xs"
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Target Date (optional)</label>
+            <label className="text-xs font-semibold text-ink-2">Target date (optional)</label>
             <input
               type="date"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-xs"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-2">
           <label>
             Planner{' '}
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as 'smart' | 'ai')}
-              className="rounded border border-slate-300 px-2 py-1"
+              className="rounded border border-line-strong px-2 py-1"
             >
               <option value="smart">Smart schedule (offline)</option>
               <option value="ai">AI plan</option>
@@ -202,7 +203,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="rounded border border-slate-300 px-2 py-1"
+                className="rounded border border-line-strong px-2 py-1"
               />
             </label>
           )}
@@ -214,7 +215,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
               max={14}
               value={revisionEvery}
               onChange={(e) => setRevisionEvery(Number(e.target.value))}
-              className="w-14 rounded border border-slate-300 px-2 py-1"
+              className="w-14 rounded border border-line-strong px-2 py-1"
             />{' '}
             study days
           </label>
@@ -229,7 +230,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                   )
                 }
                 className={`rounded border px-2 py-1 ${
-                  studyDays.includes(i) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
+                  studyDays.includes(i) ? 'border-accent bg-accent-soft font-semibold text-accent-ink' : 'border-line-strong'
                 }`}
               >
                 {name}
@@ -238,21 +239,23 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] text-slate-500">
-            Uses your active AI provider (configured in Settings → AI Providers).
-          </p>
+        <div className="flex items-center justify-end gap-2">
+          {mode === 'ai' && (
+            <p className="mr-auto text-2xs text-ink-3">
+              Uses your active AI provider (configured in Settings, under AI Providers).
+            </p>
+          )}
           <button
             type="submit"
             disabled={generating}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
           >
             {generating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Sparkles className="h-4 w-4" />
+              <ListChecks className="h-4 w-4" />
             )}
-            {generating ? 'Generating Plan...' : 'Generate Study Plan'}
+            {generating ? 'Generating plan...' : 'Generate study plan'}
           </button>
         </div>
       </form>
@@ -262,21 +265,21 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
       <TodayPanel plans={plans} onToggle={handleToggle} onOpenLecture={onOpenLecture} />
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
+        <div className="rounded-xl border border-bad-line bg-bad-soft px-4 py-2.5 text-xs text-bad-ink">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+        <div className="rounded-xl border border-line bg-surface p-8 text-center text-xs text-ink-3">
           Loading study plans...
         </div>
       ) : plans.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center space-y-2">
-          <CalendarCheck className="mx-auto h-9 w-9 text-slate-400" />
-          <p className="text-sm font-semibold text-slate-700">No study plans yet</p>
-          <p className="text-xs text-slate-500">
-            Pick a course above and click <strong>Generate Study Plan</strong> to create a structured daily checklist.
+        <div className="rounded-2xl border border-dashed border-line-strong bg-surface py-14 text-center space-y-2">
+          <CalendarCheck className="mx-auto h-9 w-9 text-ink-3" />
+          <p className="text-sm font-semibold text-ink-2">No study plans yet</p>
+          <p className="text-xs text-ink-3">
+            Pick a course above and click <strong>Generate study plan</strong> to create a structured daily checklist.
           </p>
         </div>
       ) : (
@@ -292,14 +295,16 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
             return (
               <div
                 key={plan.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+                className="rounded-2xl border border-line bg-surface p-5 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">{plan.title}</h2>
-                    <p className="text-xs text-slate-500">
-                      {plan.course} • {plan.daily_minutes} min/day
-                      {plan.deadline ? ` • Target: ${plan.deadline}` : ''} • {doneTasks}/{totalTasks} tasks ({pct}%)
+                    <h2 className="text-base font-bold text-ink">{plan.title}</h2>
+                    <p className="flex flex-wrap gap-x-3 text-xs text-ink-3">
+                      <span>{plan.course}</span>
+                      <span>{plan.daily_minutes} min/day</span>
+                      {plan.deadline && <span>Target: {plan.deadline}</span>}
+                      <span className="tabular-nums">{doneTasks}/{totalTasks} tasks ({pct}%)</span>
                     </p>
                   </div>
                   <PlanActions
@@ -309,15 +314,17 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                   />
                   <button
                     onClick={() => handleDelete(plan.id)}
-                    className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                    title="Delete study plan"
+                    aria-label="Delete study plan"
+                    className="rounded-lg border border-bad-line bg-bad-soft px-2.5 py-1.5 text-xs font-medium text-bad-ink hover:bg-bad-line"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="h-1.5 w-full overflow-hidden bg-subtle">
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    className="h-full bg-ok transition-all"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -326,55 +333,55 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                   {plan.days.map((day, dIdx) => (
                     <div
                       key={dIdx}
-                      className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2"
+                      className="rounded-xl bg-sunken p-3.5 space-y-2"
                     >
                       <div>
-                        <div className="text-xs font-bold text-blue-700">
+                        <div className="text-xs font-bold text-ink">
                           {day.label || `Day ${day.day || dIdx + 1}`}
                         </div>
                         {day.focus && (
-                          <div className="text-[11px] text-slate-500">{day.focus}</div>
+                          <div className="text-2xs text-ink-3">{day.focus}</div>
                         )}
                       </div>
                       <div className="space-y-1.5">
                         {(day.tasks || []).map((task, tIdx) => (
                           <div
                             key={tIdx}
-                            className="flex items-start gap-2 rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-xs"
+                            className="flex items-start gap-2 rounded-lg bg-surface px-2.5 py-2 text-xs"
                           >
                             <button
                               onClick={() => handleToggle(plan.id, dIdx, tIdx)}
-                              className="mt-0.5 shrink-0 text-emerald-600"
+                              className="mt-0.5 shrink-0 text-ok-ink"
                             >
                               {task.done ? (
                                 <CheckCircle2 className="h-4 w-4" />
                               ) : (
-                                <Circle className="h-4 w-4 text-slate-300" />
+                                <Circle className="h-4 w-4 text-ink-3" />
                               )}
                             </button>
                             <div className="flex-1 min-w-0">
                               <span
                                 className={
                                   task.done
-                                    ? 'line-through text-slate-400'
-                                    : 'text-slate-800 font-medium'
+                                    ? 'line-through text-ink-3'
+                                    : 'text-ink font-medium'
                                 }
                               >
                                 {task.title}
                               </span>
-                              <div className="mt-0.5 flex items-center gap-2 text-[10px] text-slate-500">
+                              <div className="mt-0.5 flex items-center gap-2 text-2xs text-ink-3">
                                 <span>{task.minutes || 30} min</span>
                                 {task.type && (
-                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 uppercase font-semibold">
-                                    {task.type}
+                                  <span className="font-semibold text-ink-2">
+                                    {TASK_TYPE_LABELS[task.type]}
                                   </span>
                                 )}
                                 {task.lecture_id && (
                                   <button
                                     onClick={() => onOpenLecture(task.lecture_id!)}
-                                    className="font-semibold text-blue-600 hover:underline"
+                                    className="font-semibold text-accent-ink hover:underline"
                                   >
-                                    Open Lecture →
+                                    Open lecture
                                   </button>
                                 )}
                               </div>

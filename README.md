@@ -44,8 +44,25 @@ flowchart LR
    git clone https://github.com/faizanmulla6/My-Learning-Hub.git
    ```
 3. Double-click **`start.bat`**. The first run installs packages and builds the app, so it needs internet.
-4. The app opens at **http://127.0.0.1:5001**. A new install walks you through the setup guide—add an AI provider key under **Settings**.
+4. The app opens at **http://127.0.0.1:5001**. A new install opens a short setup guide. Every step can be skipped and finished later in **Settings → System check**.
 5. To stop the app, run **`stop_server.bat`** or close the terminal window.
+
+### Mac (one line)
+
+Open **Terminal**, paste this and press Return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/faizanmulla6/My-Learning-Hub/main/installer/install-mac.sh | bash
+```
+
+It shows what it will do and asks first. Then **My Learning Hub** is in Applications, with its own window and Dock icon. You do not need Python, Node.js, Homebrew or your password.
+
+- **Update:** run the same line again. Your library is kept.
+- **Stop:** quit the app from the Dock.
+- **Remove:** add `-s -- --uninstall` after `bash`. Your library stays until you delete it.
+- **From a copy of the project:** `bash installer/install-mac.sh`
+
+The app starts with an empty library, kept in `~/Library/Application Support/My Learning Hub/library`. To bring one over from a project folder, download a backup there in **Settings → Files and backup** and restore it in the app. API keys and audio or video files are only included if you tick them.
 
 <details>
 <summary><b>Manual setup (macOS / Linux)</b></summary>
@@ -87,7 +104,7 @@ python server/app.py
   - AI returns clean semantic JSON blocks (`title`, `overview`, `sections`, `quran`, `hadith`, `scholar`, `table`, `callout`, `definitions`, `comparisons`, `verified_references`, `key_takeaways`, `qa_list`, `unclear_points`).
   - The app applies **100% uniform fonts, sizes, colors, single-border cards, and LTR/RTL isolation** (`border-inline-start` accent bars flip automatically for Urdu/Arabic).
   - Dedicated color-coded cards: **Emerald** (Quran), **Indigo** (Hadith + grading pills: *Sahih / Hasan / Da'if / Unverified*), **Amber** (Scholar quotes), **Blue / Orange / Teal** (Callouts).
-- **Settings → Notes Settings** (no prompt editing required):
+- **Settings → Notes and prompts** (no prompt editing required):
   - **Presets**: *Use best quality* and *Reset to default*.
   - **Depth** (detailed notes): `Brief` / `Standard` / `Exhaustive`.
   - **Reader level**: `Beginner` / `Intermediate` / `Advanced student`.
@@ -98,12 +115,12 @@ python server/app.py
   - **Custom instructions box** (up to 2,000 chars) applied to every set of notes.
 - **Canonical Quran Text Lock**: matches Ayat by surah & ayah with exact **Uthmani Quran text** (`api.alquran.cloud`).
 - **Languages**: English, **Urdu** (`اردو`), **Roman Urdu**, and **Arabic** (`العربية`).
-- **Language-Wise Fonts & Exam Typography** (`Settings → Fonts & Languages`): separate tabs for **English (LTR)**, **Urdu — اردو (RTL)**, **Roman Urdu (LTR)**, and **Arabic — العربية (RTL)**, covering Notes, Quran/Hadith Quotes, Books, AND Comprehensive Exam Headings/Prompts/Options/Explanations + Exam Font Sizes, with live Notes & Exam previews and offline fonts bundled in `frontend/public/fonts/`:
+- **Language-Wise Fonts & Exam Typography** (`Settings → Reading and fonts`): separate tabs for **English (LTR)**, **Urdu — اردو (RTL)**, **Roman Urdu (LTR)**, and **Arabic — العربية (RTL)**, covering Notes, Quran/Hadith Quotes, Books, AND Comprehensive Exam Headings/Prompts/Options/Explanations + Exam Font Sizes, with live Notes & Exam previews and offline fonts bundled in `frontend/public/fonts/`:
   - **Quran Arabic**: `Amiri Quran` (default), `Digital Khatt V1`, `KFGQPC Uthmanic HAFS`, `Scheherazade New`
   - **Hadith Arabic**: `Scheherazade New` (default), `Amiri`
   - **Urdu Body / Translation**: `Noto Naskh Arabic` (body), `Noto Nastaliq Urdu` (translations), `Jameel Noori Nastaleeq`, `Gulzar`
   - **English / Roman Urdu / Headings / References**: `Plus Jakarta Sans`, `Inter`, `Poppins`, `Source Serif 4`, `Lora`, `Merriweather`, etc.
-- **Optional Fahm Sanctuary UI Themes**: switch anytime between **Classic Cobalt**, **Fahm Emerald Sanctuary**, **Fahm Deep Forest**, and **Fahm Warm Parchment**.
+- **Ten themes**, light and dark, or match the system. The navigation can sit on either side, at the top, or as a taskbar. See [docs/interface.md](docs/interface.md).
 - **Detailed & Short Revision Notes** (with Mermaid mind maps).
 - **Clean A4 PDF Export** matching the live layout with embedded offline fonts, page borders, and page numbers.
 - **Multi-Format Export**: **Markdown (`.md`, including the Full Transcript)**, Plain Text (`.txt`), Subtitles (`.srt`, `.vtt`), `.csv`, `.json`, `.zip` bundle, and **Obsidian Vault sync**.
@@ -159,17 +176,19 @@ Built-in support for **9 pre-configured MCP servers**:
 
 ## 🤖 AI providers
 
-| Provider | Good for |
+| Provider | What it needs |
 |---|---|
-| **Google Gemini** | Notes and audio transcription |
-| **OpenAI** | Notes |
-| **Groq** | Fast, generous free tier |
-| **OpenRouter** | Free & paid multi-provider models |
-| **HuggingFace** | Open models |
-| **Ollama** | Free and 100% local |
-| **Ollama Cloud / Custom** | Hosted or any OpenAI-compatible endpoint |
+| **ChatGPT plan** | Sign in with ChatGPT. No API key |
+| **OpenRouter** | A key. Free models only, unless you allow paid ones |
+| **Google Gemini**, **Groq** | A key. Both have a free tier |
+| **Claude API**, **OpenAI API**, **Hugging Face**, **Ollama Cloud** | A key |
+| **Amazon Bedrock** | An AWS account. AWS charges for every request |
+| **Ollama**, **LM Studio**, **llama.cpp**, **vLLM** | A model running on your computer |
+| **Custom server** | Any address that speaks the OpenAI chat format |
 
-Add keys in **Settings → AI Providers** or in `.env` (copy from [`.env.example`](.env.example)).
+Choose one in **Settings → AI assistant**, or put keys in `.env` (copy from [`.env.example`](.env.example)). Setup for each is in [docs/providers.md](docs/providers.md).
+
+**Use your own Claude app:** Claude Desktop and Claude Code can read your notes, transcripts and flashcards, without changing them. Connect it in **Settings → Files and backup**. See [docs/mcp-server.md](docs/mcp-server.md).
 
 ---
 
@@ -199,11 +218,14 @@ My-Learning-Hub/
 ├── server/
 │   ├── app.py              # Flask REST API, exports (MD w/ transcript, PDF, ZIP, Obsidian) & SPA server
 │   ├── db.py               # SQLite schema, migrations & default seeds
-│   ├── ai_service.py       # AI providers, structured JSON notes, Canonical Quran lock, Whisper/Gemini/AssemblyAI
+│   ├── providers/          # One adapter per AI provider, see docs/providers.md
+│   ├── library_mcp.py      # Lets Claude read the library, see docs/mcp-server.md
+│   ├── assemblyai_cli.py   # Finds, installs and signs in to the AssemblyAI tool
+│   ├── ai_service.py       # Structured JSON notes, Canonical Quran lock, Whisper/Gemini/AssemblyAI
 │   ├── course_exam.py      # 7-format Comprehensive Mastery Exams, AI verification & Exam History
 │   ├── fatwa_search.py     # Curated Fatwa & scholar search + YouTube channels CRUD
 │   ├── primary_sources.py  # QuranEnc, Al-Sa'di Tafsir, HadeethEnc, Kutub & IslamHouse APIs
-│   ├── note_prefs.py       # Notes Settings defaults, prompt guidance & optional completeness check
+│   ├── note_prefs.py       # Notes defaults, prompt guidance & optional completeness check
 │   ├── verify_service.py   # MCP Quran/Hadith/Tafsir verification & grading parser
 │   ├── academic.py         # Academic 3-tier subject/course/lesson helpers
 │   ├── matn_converter.py   # AI PDF → trilingual Mutoon JSON converter
@@ -212,19 +234,25 @@ My-Learning-Hub/
 │   ├── backup.py           # Local backup & restore endpoints (strips API keys cleanly)
 │   └── youtube_service.py  # Playlist & transcript extraction
 ├── tests/
-│   └── test_core_fixes.py  # Automated unit tests for security & core helpers
+│   ├── test_core_fixes.py  # Security & core helpers
+│   ├── test_providers.py   # AI providers, against stand-in servers
+│   ├── test_library_mcp.py # What Claude can and cannot read
+│   └── test_assemblyai_setup.py
 ├── frontend/
 │   ├── public/fonts/       # Offline Arabic, Urdu & Quran fonts
 │   └── src/
-│       ├── components/     # LectureStudio, StructuredNotesView, CourseExamView, FatwaSearchTab, PrimarySourcesTab, OfflineBookReader, BooksView, PdfInkReader, HifzView, SourcesView, SettingsView, ErrorBoundary, etc.
-│       ├── themes/         # Optional Fahm Sanctuary themes
+│       ├── components/     # LectureStudio, StructuredNotesView, CourseExamView, FatwaSearchTab, PrimarySourcesTab, OfflineBookReader, BooksView, PdfInkReader, HifzView, SourcesView, ErrorBoundary, etc.
+│       ├── settings/       # Settings pages
+│       ├── assistant/      # AI provider panels
+│       ├── setup/          # First-run guide
+│       ├── navigation/     # Side bar, top bar, taskbar, addresses
+│       ├── theme/, styles/ # Themes and design tokens
 │       ├── fontPrefs.ts    # Language-wise Notes & Exam font preferences & PDF CSS builder
 │       ├── readerTheme.ts  # 6 Turath-inspired offline book reader palettes
-│       ├── uiTheme.ts      # Optional UI theme switcher
 │       ├── api.ts          # Frontend API client
 │       └── types.ts        # Shared TypeScript types
-├── desktop/                # Desktop launcher & app icon
-├── installer/              # Inno Setup script (upgrade-safe, preserves user data)
+├── desktop/                # Windows launcher & icon; mac/ holds the Mac app
+├── installer/              # Windows Inno Setup script and install-mac.sh (both keep user data)
 ├── samples/                # Preferred trilingual Mutoon JSON template
 ├── uploads/                # Local uploaded audio/PDFs (gitignored)
 ├── .env.example            # Sample environment variables

@@ -1,7 +1,6 @@
 """Long-lecture support: lossless splitting, retries and merging of note parts."""
 
 import json
-import re
 import time
 from typing import Any, Callable, Dict, List
 
@@ -53,7 +52,7 @@ def with_retry(fn: Callable[[], str], attempts: int = 3, base_delay: float = 5.0
             if attempt == attempts - 1:
                 raise
         except ValueError as exc:
-            if attempt == attempts - 1 or not re.search(r"API error \((429|5\d\d)\)", str(exc)):
+            if attempt == attempts - 1 or not getattr(exc, "retryable", False):
                 raise
         time.sleep(base_delay * (attempt + 1))
 

@@ -1,8 +1,8 @@
+import { request } from './http';
 import type {
   AIFeatures,
   AppSettings,
   Attachment,
-  ChatMessage,
   Flashcard,
   HighlightItem,
   Lecture,
@@ -11,7 +11,6 @@ import type {
   OutputLanguage,
   PlaylistPreview,
   ProgressDashboard,
-  ProviderConfig,
   QuizQuestion,
   StudyPlan,
   StudyPlanDay,
@@ -38,20 +37,6 @@ export function setAuthToken(token: string): void {
   } catch {
     // ignore
   }
-}
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const token = getAuthToken();
-  const headers = new Headers(options?.headers || {});
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-  const res = await fetch(url, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
-  }
-  return data as T;
 }
 
 export const api = {
@@ -462,23 +447,6 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  testProvider: (provider_key: string, provider_cfg: ProviderConfig) =>
-    request<{ ok: boolean; reply?: string; error?: string }>(
-      '/api/settings/test-provider',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider_key, provider_cfg }),
-      }
-    ),
-
-  listModels: (provider_key: string, provider_cfg: ProviderConfig) =>
-    request<{ models: string[] }>('/api/settings/list-models', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider_key, provider_cfg }),
-    }),
-
   resetStudyData: () =>
     request<{ reset: boolean }>('/api/settings/reset-data', { method: 'POST' }),
 
@@ -557,13 +525,6 @@ export const api = {
         body: JSON.stringify({ count }),
       }
     ),
-
-  askLectureQuestion: (lectureId: number, question: string, history: ChatMessage[]) =>
-    request<{ answer: string }>(`/api/lectures/${lectureId}/chat`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, history }),
-    }),
 
   analyzeIntelligence: (lectureId: number) =>
     request<{ intelligence: TranscriptionIntelligence }>(

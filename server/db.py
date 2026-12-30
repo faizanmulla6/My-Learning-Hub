@@ -4,8 +4,11 @@ import sqlite3
 from datetime import datetime, timezone
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "learning_hub.db")
-UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
+# Set LEARNING_HUB_DATA_DIR to keep a separate library, for example for tests or a demo.
+DATA_DIR = os.path.abspath(os.environ.get("LEARNING_HUB_DATA_DIR") or BASE_DIR)
+DB_PATH = os.path.join(DATA_DIR, "learning_hub.db")
+UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
+CREDENTIALS_DIR = os.path.join(DATA_DIR, ".credentials")
 
 
 def get_connection() -> sqlite3.Connection:
@@ -23,6 +26,10 @@ def utc_now() -> str:
 def init_db() -> None:
     os.makedirs(UPLOADS_DIR, exist_ok=True)
     conn = get_connection()
+    try:
+        os.chmod(DB_PATH, 0o600)  # It holds API keys, so only this user may read it.
+    except OSError:
+        pass
     try:
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA synchronous = NORMAL;")
@@ -194,20 +201,20 @@ def _init_db_schema(conn: sqlite3.Connection) -> None:
                 },
                 "groq": {
                     "label": "Groq (Free Tier)",
-                    "api_key": os.environ.get("GROQ_API_KEY", ""),
+                    "api_key": "",
                     "model": "llama-3.3-70b-versatile",
                     "base_url": "https://api.groq.com/openai/v1",
                 },
                 "huggingface": {
                     "label": "HuggingFace Inference",
-                    "api_key": os.environ.get("HUGGINGFACE_API_KEY", ""),
+                    "api_key": "",
                     "model": "meta-llama/Llama-3.3-70B-Instruct",
                     "base_url": "https://router.huggingface.co/v1",
                 },
                 "openrouter": {
                     "label": "OpenRouter (Free Models)",
                     "api_key": "",
-                    "model": "meta-llama/llama-3.3-70b-instruct:free",
+                    "model": "openrouter/free",
                     "base_url": "https://openrouter.ai/api/v1",
                 },
                 "ollama": {
@@ -218,7 +225,7 @@ def _init_db_schema(conn: sqlite3.Connection) -> None:
                 },
                 "ollama_cloud": {
                     "label": "Ollama Cloud",
-                    "api_key": os.environ.get("OLLAMA_API_KEY", ""),
+                    "api_key": "",
                     "model": "glm-5.3-flash",
                     "base_url": "https://ollama.com/v1",
                 },

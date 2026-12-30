@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ui-theme="classic">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,13 +7,23 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>My Learning Hub — Academic YouTube Note Studio</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Harmattan:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lateef:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Markazi+Text:wght@400;600;700&family=Merriweather:wght@400;700&family=Mirza:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto+Slab:wght@400;600;700&family=Scheherazade+New:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Tajawal:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
+    <title>My Learning Hub</title>
+    <link rel="preload" href="/fonts/IBMPlexSans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Set the theme before the first paint. theme/appearance.ts owns these keys.
+      (function () {
+        var theme = 'classic'
+        try {
+          var saved = JSON.parse(localStorage.getItem('mlh_appearance') || 'null')
+          var legacy = localStorage.getItem('mlh_ui_theme')
+          var dark = matchMedia('(prefers-color-scheme: dark)').matches
+          if (!saved) saved = { theme: legacy || 'system' }
+          theme = saved.theme === 'system' ? (dark ? saved.dark || 'dark' : saved.light || 'classic') : saved.theme
+          if (!/^[a-z]+$/.test(theme)) theme = 'classic'
+        } catch (e) {}
+        document.documentElement.dataset.uiTheme = theme
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -4,9 +4,9 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   ChevronLeft,
   ChevronRight,
-  Eraser,
   FileText,
   Loader2,
+  PenOff,
   PenTool,
   Trash2,
   ZoomIn,
@@ -216,10 +216,10 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
 
   if (!activeUrl) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
-        <FileText className="mx-auto mb-2 h-8 w-8 text-slate-400" />
-        <p className="text-sm font-medium text-slate-700">No PDF attached yet</p>
-        <p className="mt-1 text-xs text-slate-500">
+      <div className="rounded-xl border border-dashed border-line-strong bg-sunken p-10 text-center">
+        <FileText className="mx-auto mb-2 h-8 w-8 text-ink-3" />
+        <p className="text-sm font-medium text-ink-2">No PDF attached yet</p>
+        <p className="mt-1 text-xs text-ink-3">
           Upload an English or Arabic PDF edition above to read and annotate directly with ink.
         </p>
       </div>
@@ -229,38 +229,38 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
   return (
     <div className="space-y-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2">
         <div className="flex items-center gap-1.5">
           {pdfUrl && pdfUrlAr && (
-            <div className="mr-2 flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+            <div className="mr-2 flex rounded-lg border border-line bg-sunken p-0.5 text-xs">
               <button
                 onClick={() => setEdition('en')}
-                className={`rounded-md px-2 py-1 font-medium ${edition === 'en' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}
+                className={`rounded-md px-2 py-1 font-medium ${edition === 'en' ? 'bg-surface text-accent-ink shadow-sm' : 'text-ink-2'}`}
               >
                 EN
               </button>
               <button
                 onClick={() => setEdition('ar')}
-                className={`rounded-md px-2 py-1 font-medium ${edition === 'ar' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}
+                className={`rounded-md px-2 py-1 font-medium ${edition === 'ar' ? 'bg-surface text-accent-ink shadow-sm' : 'text-ink-2'}`}
               >
                 AR
               </button>
             </div>
           )}
-          <button
+          <button aria-label="Previous page"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+            className="rounded-lg border border-line p-1.5 text-ink-2 hover:bg-sunken disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="px-2 text-xs font-semibold text-slate-700">
+          <span className="px-2 text-xs font-semibold tabular-nums text-ink-2">
             {page} / {numPages || '—'}
           </span>
-          <button
+          <button aria-label="Next page"
             disabled={page >= numPages}
             onClick={() => setPage((p) => Math.min(numPages, p + 1))}
-            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+            className="rounded-lg border border-line p-1.5 text-ink-2 hover:bg-sunken disabled:opacity-40"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -269,30 +269,30 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setScale((s) => Math.max(0.7, +(s - 0.15).toFixed(2)))}
-            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
-            title="Zoom Out"
+            className="rounded-lg border border-line p-1.5 text-ink-2 hover:bg-sunken"
+            title="Zoom out"
           >
             <ZoomOut className="h-4 w-4" />
           </button>
-          <span className="text-xs text-slate-600">{Math.round(scale * 100)}%</span>
+          <span className="text-xs text-ink-2">{Math.round(scale * 100)}%</span>
           <button
             onClick={() => setScale((s) => Math.min(2.2, +(s + 0.15).toFixed(2)))}
-            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50"
-            title="Zoom In"
+            className="rounded-lg border border-line p-1.5 text-ink-2 hover:bg-sunken"
+            title="Zoom in"
           >
             <ZoomIn className="h-4 w-4" />
           </button>
 
-          <span className="mx-1 h-4 w-px bg-slate-200" />
+          <span className="mx-1 h-4 w-px bg-line" />
 
           <button
             onClick={() => setInkMode((m) => !m)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-              inkMode ? 'bg-blue-600 text-white' : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              inkMode ? 'bg-accent text-on-accent' : 'border border-line bg-sunken text-ink-2 hover:bg-subtle'
             }`}
           >
-            {inkMode ? <Eraser className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
-            {inkMode ? 'Drawing On' : 'Ink / Highlight'}
+            {inkMode ? <PenOff className="h-3.5 w-3.5" /> : <PenTool className="h-3.5 w-3.5" />}
+            {inkMode ? 'Stop drawing' : 'Draw or highlight'}
           </button>
 
           {inkMode && (
@@ -304,7 +304,7 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
                     setInkColor(c);
                     setInkWidth(c === '#eab308' ? 12 : 2.5);
                   }}
-                  className={`h-5 w-5 rounded-full border-2 ${inkColor === c ? 'border-slate-900 scale-110' : 'border-white shadow'}`}
+                  className={`h-5 w-5 rounded-full border-2 ${inkColor === c ? 'border-inverse scale-110' : 'border-surface shadow'}`}
                   style={{ backgroundColor: c }}
                   title={c === '#eab308' ? 'Highlighter' : 'Pen color'}
                 />
@@ -315,28 +315,28 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
           {strokes.length > 0 && (
             <button
               onClick={handleClearPage}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-bad-line bg-bad-soft px-2 py-1.5 text-xs font-medium text-bad-ink hover:bg-bad-line"
               title="Clear drawings on this page"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Clear Ink
+              Clear ink
             </button>
           )}
         </div>
       </div>
 
       {loading && (
-        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-12 text-sm text-slate-500">
+        <div className="flex items-center justify-center rounded-xl border border-line bg-surface py-12 text-sm text-ink-3">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading PDF...
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">{error}</div>
+        <div className="rounded-xl border border-bad-line bg-bad-soft p-4 text-xs text-bad-ink">{error}</div>
       )}
 
-      <div className="overflow-auto rounded-xl border border-slate-200 bg-slate-100 p-4">
+      <div className="overflow-auto rounded-xl border border-line bg-subtle p-4">
         <div className="relative mx-auto w-fit shadow-lg">
-          <canvas ref={pdfCanvasRef} className="block bg-white" />
+          <canvas ref={pdfCanvasRef} className="block bg-surface" />
           <canvas
             ref={inkCanvasRef}
             onPointerDown={handlePointerDown}

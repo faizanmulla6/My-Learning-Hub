@@ -8,6 +8,7 @@ from typing import Any, Dict, List
 
 from ai_service import _strip_json_fences, call_ai_provider
 from long_lecture import map_chunks, with_retry
+from providers.registry import SPECS
 
 DEFAULT_TEMPLATE = {
     "book_id": "",
@@ -146,10 +147,10 @@ def convert_pdf(path, start, end, template, visual, provider_key, provider_cfg) 
         raise ValueError("No pages in that range.")
     if len(pages) > 60:
         raise ValueError("Convert at most 60 pages at a time.")
-    if visual and provider_key != "gemini":
-        raise ValueError("Visual page reading needs the Google Gemini provider.")
+    if visual and not (provider_key in SPECS and SPECS[provider_key].reads_pdf):
+        raise ValueError("Reading pages as images needs Gemini, Claude or Bedrock as your assistant.")
     if not visual and sum(len(p["text"]) for p in pages) < 40 * len(pages):
-        raise ValueError("These pages look scanned (little text). Use visual reading with Gemini.")
+        raise ValueError("These pages look scanned (little text). Turn on reading pages as images.")
 
     if visual:
         chunks = [pages[i:i + 4] for i in range(0, len(pages), 4)]

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, FileText, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, FileText, Mic, Plus, Trash2, Upload } from 'lucide-react';
 import { PdfToMutoonPanel } from './PdfToMutoonPanel';
 
 interface HifzDalil {
@@ -31,12 +31,12 @@ interface HifzMatn {
   passages: HifzPassage[];
 }
 
-const STAGE_LABELS = ['New', 'Read', 'Half Recall', 'Mastered'];
+const STAGE_LABELS = ['New', 'Read', 'Half recall', 'Mastered'];
 const STAGE_STYLES = [
-  'bg-slate-100 text-slate-600',
-  'bg-blue-100 text-blue-700',
-  'bg-amber-100 text-amber-800',
-  'bg-emerald-100 text-emerald-700',
+  'text-ink-2',
+  'text-accent-ink',
+  'text-warn-ink',
+  'text-ok-ink',
 ];
 
 function hideHalfWords(text: string): string {
@@ -242,37 +242,43 @@ export function HifzView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Hifz &amp; Mutoon Memorization</h1>
-          <p className="text-sm text-slate-500">
-            3-stage spaced repetition: Read → Half Recall → Recite from memory.
-          </p>
+          <h1
+            className="text-2xl font-bold text-ink"
+            title="3-stage spaced repetition: read, half recall, then recite from memory"
+          >
+            Hifz &amp; Mutoon
+          </h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowPdfConvert((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-800 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink-2 hover:bg-sunken"
           >
-            <FileText className="h-4 w-4" /> PDF → Mutoon JSON
+            <FileText className="h-4 w-4" /> Convert PDF to Mutoon JSON
           </button>
           {activeMatn && (
             <button
               onClick={() => setShowBulk((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink-2 hover:bg-sunken"
             >
-              <Upload className="h-4 w-4" /> Bulk Import
+              <Upload className="h-4 w-4" /> Bulk import
             </button>
           )}
           <button
             onClick={() => setShowAddMatn((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-semibold ${
+              showAddMatn || showBulk || showAddPassage || showPdfConvert
+                ? 'border-line bg-surface text-ink-2 hover:bg-sunken'
+                : 'border-accent bg-accent text-on-accent hover:bg-accent-strong'
+            }`}
           >
-            <Plus className="h-4 w-4" /> Add Matn / Text
+            <Plus className="h-4 w-4" /> Add matn or text
           </button>
         </div>
       </div>
 
       {bulkMsg && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">
+        <div className="rounded-lg border border-ok-line bg-ok-soft px-4 py-2 text-xs font-semibold text-ok-ink">
           {bulkMsg}
         </div>
       )}
@@ -292,14 +298,13 @@ export function HifzView() {
       )}
 
       {showBulk && activeMatn && (
-        <form onSubmit={handleBulkSubmit} className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4">
+        <form onSubmit={handleBulkSubmit} className="space-y-3 rounded-xl border border-accent-line bg-accent-soft p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-blue-700">Bulk Matn Importer</div>
-              <div className="text-sm font-bold text-slate-900">Import passages into {activeMatn.title_en}</div>
+              <div className="text-sm font-bold text-ink">Import passages into {activeMatn.title_en}</div>
             </div>
-            <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-              <Upload className="h-3.5 w-3.5" /> Upload .txt / .json
+            <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-sunken">
+              <Upload className="h-3.5 w-3.5" /> Upload .txt or .json file
               <input
                 type="file"
                 accept=".txt,.json"
@@ -313,13 +318,13 @@ export function HifzView() {
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="font-semibold text-slate-600">Split by:</span>
+            <span className="font-semibold text-ink-2">Split by:</span>
             {(['blank', 'line', 'delimiter'] as const).map((m) => (
               <button
                 type="button"
                 key={m}
                 onClick={() => setSplitMode(m)}
-                className={`rounded-full px-2.5 py-1 font-semibold ${splitMode === m ? 'bg-blue-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
+                className={`rounded-sm px-2.5 py-1 font-semibold ${splitMode === m ? 'border border-accent bg-accent-soft text-accent-ink' : 'border border-line bg-surface text-ink-2'}`}
               >
                 {m === 'blank' ? 'Blank line' : m === 'line' ? 'Single line' : 'Custom delimiter'}
               </button>
@@ -328,7 +333,7 @@ export function HifzView() {
               <input
                 value={customDelim}
                 onChange={(e) => setCustomDelim(e.target.value)}
-                className="w-20 rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                className="w-20 rounded border border-line-strong bg-surface px-2 py-1 text-xs"
               />
             )}
           </div>
@@ -339,49 +344,49 @@ export function HifzView() {
               placeholder="Paste Arabic passages separated by blank lines..."
               value={bulkAr}
               onChange={(e) => setBulkAr(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm"
+              className="w-full rounded-lg border border-line-strong bg-surface p-3 text-sm"
             />
             <textarea
               rows={5}
               placeholder="Optional matching translations (same split order)..."
               value={bulkEn}
               onChange={(e) => setBulkEn(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white p-3 text-xs"
+              className="w-full rounded-lg border border-line-strong bg-surface p-3 text-xs"
             />
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-600">
+            <span className="text-xs font-medium text-ink-2">
               Preview: <strong>{previewAr.length}</strong> passage{previewAr.length === 1 ? '' : 's'} detected
             </span>
             <button
               type="submit"
               disabled={previewAr.length === 0}
-              className="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-50"
             >
-              Import {previewAr.length} Passages
+              Import {previewAr.length} passages
             </button>
           </div>
         </form>
       )}
 
       {showAddMatn && (
-        <form onSubmit={addMatn} className="grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 sm:grid-cols-3">
+        <form onSubmit={addMatn} className="grid gap-3 rounded-md border border-line bg-surface p-4 sm:grid-cols-3">
           <input
             required
             placeholder="Title (e.g. Qawaid al-Arba')"
             value={newMatnTitle}
             onChange={(e) => setNewMatnTitle(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm"
           />
           <input
             dir="rtl"
             placeholder="العنوان بالعربية"
             value={newMatnAr}
             onChange={(e) => setNewMatnAr(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm"
           />
-          <button type="submit" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
-            Create Matn
+          <button type="submit" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-strong">
+            Create matn
           </button>
         </form>
       )}
@@ -401,18 +406,18 @@ export function HifzView() {
                   setRecallMode('read');
                 }}
                 className={`cursor-pointer rounded-xl border p-4 transition ${
-                  active ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-white hover:border-slate-300'
+                  active ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-line-strong'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-sm font-bold text-slate-900">{m.title_en}</div>
+                    <div className="text-sm font-bold text-ink">{m.title_en}</div>
                     {m.title_ar && (
-                      <div dir="rtl" className="text-base text-slate-700" style={{ fontFamily: 'var(--font-matn-arabic)' }}>
+                      <div dir="rtl" className="text-left text-base text-ink-2" style={{ fontFamily: 'var(--font-matn-arabic)' }}>
                         {m.title_ar}
                       </div>
                     )}
-                    <div className="mt-1 text-xs text-slate-500">
+                    <div className="mt-1 text-xs text-ink-3">
                       {mastered} / {m.passages.length} mastered
                     </div>
                   </div>
@@ -421,8 +426,8 @@ export function HifzView() {
                       e.stopPropagation();
                       void deleteMatn(m.id);
                     }}
-                    className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    title="Delete Matn"
+                    className="rounded p-1 text-ink-3 hover:bg-bad-soft hover:text-bad-ink"
+                    title="Delete matn"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -435,7 +440,7 @@ export function HifzView() {
         {/* Active Practice Area */}
         <div className="space-y-4 lg:col-span-8">
           {activeMatn && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <div className="rounded-xl border border-line bg-surface p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   {passages.map((p, idx) => (
@@ -447,8 +452,8 @@ export function HifzView() {
                       }}
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                         idx === activeIdx
-                          ? 'bg-slate-900 text-white'
-                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          ? 'border border-inverse bg-subtle text-ink'
+                          : 'border border-line bg-sunken text-ink-2 hover:bg-subtle'
                       }`}
                     >
                       {p.title}
@@ -456,25 +461,25 @@ export function HifzView() {
                   ))}
                   <button
                     onClick={() => setShowAddPassage((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-line-strong px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
                   >
-                    <Plus className="h-3.5 w-3.5" /> Add Passage
+                    <Plus className="h-3.5 w-3.5" /> Add passage
                   </button>
                 </div>
                 {current && (
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${STAGE_STYLES[current.stage] || STAGE_STYLES[0]}`}>
+                  <span className={`text-2xs font-semibold ${STAGE_STYLES[current.stage] || STAGE_STYLES[0]}`}>
                     {STAGE_LABELS[current.stage] || 'New'}
                   </span>
                 )}
               </div>
 
               {showAddPassage && (
-                <form onSubmit={addPassage} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <form onSubmit={addPassage} className="space-y-2 rounded-lg bg-sunken p-3">
                   <input
                     placeholder="Passage title (e.g. Hadith 2 — Islam, Iman, Ihsan)"
                     value={newPTitle}
                     onChange={(e) => setNewPTitle(e.target.value)}
-                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    className="w-full rounded border border-line-strong bg-surface px-3 py-1.5 text-xs"
                   />
                   <textarea
                     required
@@ -483,17 +488,17 @@ export function HifzView() {
                     placeholder="النص العربي مع التشكيل..."
                     value={newPAr}
                     onChange={(e) => setNewPAr(e.target.value)}
-                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                    className="w-full rounded border border-line-strong bg-surface px-3 py-1.5 text-sm"
                   />
                   <textarea
                     rows={2}
                     placeholder="English / Urdu translation..."
                     value={newPEn}
                     onChange={(e) => setNewPEn(e.target.value)}
-                    className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    className="w-full rounded border border-line-strong bg-surface px-3 py-1.5 text-xs"
                   />
-                  <button type="submit" className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
-                    Save Passage
+                  <button type="submit" className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent">
+                    Save passage
                   </button>
                 </form>
               )}
@@ -505,40 +510,40 @@ export function HifzView() {
                     <button
                       onClick={() => setRecallMode('read')}
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                        recallMode === 'read' ? 'bg-blue-600 text-white' : 'border border-slate-200 text-slate-600'
+                        recallMode === 'read' ? 'border border-accent bg-accent-soft text-accent-ink' : 'border border-line text-ink-2'
                       }`}
                     >
-                      <Eye className="h-3.5 w-3.5" /> Read Full Text
+                      <Eye className="h-3.5 w-3.5" /> Read full text
                     </button>
                     <button
                       onClick={() => setRecallMode('half')}
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                        recallMode === 'half' ? 'bg-amber-500 text-white' : 'border border-slate-200 text-slate-600'
+                        recallMode === 'half' ? 'border border-accent bg-accent-soft text-accent-ink' : 'border border-line text-ink-2'
                       }`}
                     >
-                      <Sparkles className="h-3.5 w-3.5" /> Half Recall
+                      <EyeOff className="h-3.5 w-3.5" /> Half recall
                     </button>
                     <button
                       onClick={() => setRecallMode('hidden')}
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                        recallMode === 'hidden' ? 'bg-slate-800 text-white' : 'border border-slate-200 text-slate-600'
+                        recallMode === 'hidden' ? 'border border-inverse bg-subtle text-ink' : 'border border-line text-ink-2'
                       }`}
                     >
-                      <EyeOff className="h-3.5 w-3.5" /> Hidden (Recite)
+                      <Mic className="h-3.5 w-3.5" /> Hidden (recite)
                     </button>
                   </div>
 
                   {/* Arabic Display Card */}
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-6">
+                  <div className="rounded-md border border-line bg-surface p-6">
                     {recallMode === 'hidden' ? (
-                      <div className="py-6 text-center text-sm font-medium text-slate-500">
-                        Text hidden — recite from memory, then switch to <strong>Read Full Text</strong> to verify.
+                      <div className="py-6 text-center text-sm font-medium text-ink-3">
+                        Text hidden — recite from memory, then switch to <strong>Read full text</strong> to verify.
                       </div>
                     ) : (
                       <p
                         dir="rtl"
                         lang="ar"
-                        className="text-right text-slate-900"
+                        className="text-right text-ink"
                         style={{
                           fontFamily: 'var(--font-matn-arabic)',
                           fontSize: '1.55rem',
@@ -549,20 +554,20 @@ export function HifzView() {
                       </p>
                     )}
                     {(current.translation_en || current.translation_ur) && recallMode === 'read' && (
-                      <div className="mt-4 border-t border-emerald-200/70 pt-3 space-y-2">
+                      <div className="mt-4 border-t border-ok-line pt-3 space-y-2">
                         {current.translation_en && current.translation_ur && (
-                          <div className="inline-flex rounded-md border border-emerald-200 bg-white p-0.5 text-[11px] font-semibold">
+                          <div className="inline-flex rounded-md border border-ok-line bg-surface p-0.5 text-2xs font-semibold">
                             <button
                               type="button"
                               onClick={() => setTransLang('en')}
-                              className={`rounded px-2 py-0.5 ${transLang === 'en' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+                              className={`rounded px-2 py-0.5 ${transLang === 'en' ? 'bg-accent-soft text-accent-ink' : 'text-ink-2'}`}
                             >
                               EN
                             </button>
                             <button
                               type="button"
                               onClick={() => setTransLang('ur')}
-                              className={`rounded px-2 py-0.5 ${transLang === 'ur' ? 'bg-emerald-600 text-white' : 'text-slate-600'}`}
+                              className={`rounded px-2 py-0.5 ${transLang === 'ur' ? 'bg-accent-soft text-accent-ink' : 'text-ink-2'}`}
                             >
                               اردو
                             </button>
@@ -571,13 +576,13 @@ export function HifzView() {
                         {transLang === 'ur' && current.translation_ur ? (
                           <p
                             dir="rtl"
-                            className="text-right whitespace-pre-line text-slate-800"
+                            className="text-right whitespace-pre-line text-ink"
                             style={{ fontFamily: 'var(--font-urdu-translation)', fontSize: '1.08rem', lineHeight: 2.1 }}
                           >
                             {current.translation_ur}
                           </p>
                         ) : (
-                          <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+                          <p className="whitespace-pre-line text-sm leading-relaxed text-ink-2">
                             {current.translation_en || current.translation_ur}
                           </p>
                         )}
@@ -593,7 +598,7 @@ export function HifzView() {
                       }
                       if (!dalils.length || recallMode !== 'read') return null;
                       return (
-                        <div className="mt-3 flex flex-wrap gap-1.5" dir="ltr">
+                        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1" dir="ltr">
                           {dalils.map((d, di) => {
                             const label =
                               d.type === 'quran' && d.surah
@@ -602,7 +607,7 @@ export function HifzView() {
                             return (
                               <span
                                 key={di}
-                                className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800"
+                                className="text-2xs font-semibold text-ok-ink"
                               >
                                 {label}
                               </span>
@@ -615,15 +620,15 @@ export function HifzView() {
 
                   {/* Stage Marking */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-500">Mark progress:</span>
+                    <span className="text-xs font-semibold text-ink-3">Mark progress:</span>
                     {[1, 2, 3].map((stg) => (
                       <button
                         key={stg}
                         onClick={() => void markStage(current, stg)}
                         className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                           current.stage === stg
-                            ? 'bg-emerald-600 text-white'
-                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            ? 'border border-ok bg-ok-soft text-ok-ink'
+                            : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
                         }`}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> {STAGE_LABELS[stg]}
@@ -632,8 +637,8 @@ export function HifzView() {
                   </div>
                 </>
               ) : (
-                <div className="py-8 text-center text-sm text-slate-500">
-                  Click <strong>+ Add Passage</strong> to add your first memorization text.
+                <div className="py-8 text-center text-sm text-ink-3">
+                  Click <strong>Add passage</strong> to add your first memorization text.
                 </div>
               )}
             </div>

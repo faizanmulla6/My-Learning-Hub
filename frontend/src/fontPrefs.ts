@@ -1,3 +1,4 @@
+import { loadFonts } from './font-loading';
 import type { FontPreferences } from './types';
 
 export const DEFAULT_FONT_PREFERENCES: FontPreferences = {
@@ -110,6 +111,10 @@ function wrapFont(fontName: string, fallbacks: string): string {
 export function applyFontPreferences(prefs?: Partial<FontPreferences>): void {
   const p: FontPreferences = { ...DEFAULT_FONT_PREFERENCES, ...(prefs || {}) };
   const root = document.documentElement.style;
+  loadFonts(Object.values(p));
+  // The interface has its own font unless the reader picked one for body text.
+  if (p.body_text === DEFAULT_FONT_PREFERENCES.body_text) root.removeProperty('--font-ui');
+  else root.setProperty('--font-ui', wrapFont(p.body_text, "'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif"));
   root.setProperty('--font-main-heading', wrapFont(p.main_heading, "'Plus Jakarta Sans', sans-serif"));
   root.setProperty('--font-sub-heading', wrapFont(p.sub_heading, "'Plus Jakarta Sans', sans-serif"));
   root.setProperty('--font-body', wrapFont(p.body_text, "'Plus Jakarta Sans', sans-serif"));
