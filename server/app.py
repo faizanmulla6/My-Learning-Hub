@@ -4,7 +4,6 @@ import hmac
 import io
 import json
 import shutil
-import importlib.util
 import os
 import re
 import time
@@ -21,6 +20,7 @@ from flask import Flask, Response, jsonify, request, send_file, send_from_direct
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
+import assemblyai_cli
 from ai_service import (
     CONCISE_NOTES_SYSTEM_PROMPT,
     DEFAULT_LANG_RULES,
@@ -37,6 +37,7 @@ from ai_service import (
     generate_structured_study_notes,
     generate_study_notes,
     generate_study_plan,
+    read_assemblyai_result,
     stream_lecture_answer,
     transcribe_with_assemblyai,
     transcribe_with_gemini,
@@ -49,6 +50,7 @@ from providers.base import ChatResult, ProviderError
 from providers.routes import bp as providers_bp
 from matn_sync import bp as matn_sync_bp
 from planner import build_plan, reschedule
+from setup_routes import bp as setup_bp, clean_progress
 from weak_areas import add_to_plan, weak_areas
 from fatwa_search import bp as fatwa_bp
 from primary_sources import bp as primary_sources_bp
@@ -128,7 +130,7 @@ def get_settings_dict(conn) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for r in rows:
         k, v = r["key"], r["value"]
-        if k in ("providers", "mcp_servers", "lang_rules", "mcp_features", "font_preferences", "note_prefs", "appearance"):
+        if k in ("providers", "mcp_servers", "lang_rules", "mcp_features", "font_preferences", "note_prefs", "appearance", "setup_progress"):
             try:
                 out[k] = json.loads(v)
             except Exception:
@@ -1352,14 +1354,25 @@ def transcribe_assemblyai_route(lecture_id: int):
                         audio_url = None
 
         try:
-            spoken_lang, segments, intelligence = transcribe_with_assemblyai(
-                provider_cfg=aai_cfg,
-                file_bytes=file_bytes,
-                audio_url=audio_url,
-                speaker_labels=speaker_labels,
-                language=aai_language,
-                ai_features=ai_features,
-            )
+            if not aai_cfg.get("api_key") and assemblyai_cli.find("assembly")[0]:
+                # No key in this app, but the AssemblyAI tool is installed and holds its own sign-in.
+                spoken_lang, segments, intelligence = read_assemblyai_result(
+                    assemblyai_cli.transcribe_audio(
+                        file_bytes, audio_url, language=aai_language,
+                        speaker_labels=speaker_labels, features=ai_features,
+                    ),
+                    [],
+                    speaker_labels,
+                )
+            else:
+                spoken_lang, segments, intelligence = transcribe_with_assemblyai(
+                    provider_cfg=aai_cfg,
+                    file_bytes=file_bytes,
+                    audio_url=audio_url,
+                    speaker_labels=speaker_labels,
+                    language=aai_language,
+                    ai_features=ai_features,
+                )
         finally:
             if temp_yt_audio and os.path.exists(temp_yt_audio):
                 try:
@@ -3329,7 +3342,7 @@ def update_settings():
         for provider_id, changes in (data.get("providers") or {}).items():
             if isinstance(changes, dict):
                 provider_store.save_changes(conn, provider_id, changes)
-        for name, clean in (("appearance", _clean_appearance),):
+        for name, clean in (("appearance", _clean_appearance), ("setup_progress", clean_progress)):
             if isinstance(data.get(name), dict):
                 old = provider_store.read_setting(conn, name, {})
                 provider_store.write_setting(conn, name, clean({**old, **data[name]}))
@@ -3365,21 +3378,6 @@ def update_settings():
         return jsonify(exc.to_dict()), 400
     finally:
         conn.close()
-
-
-@app.route("/api/setup/status", methods=["GET"])
-def setup_status():
-    checks = [
-        ("ffmpeg (needed for audio transcription and Whisper)", shutil.which("ffmpeg") is not None,
-         "Optional. Install ffmpeg and add it to PATH."),
-        ("PDF text extraction (pypdf)", importlib.util.find_spec("pypdf") is not None,
-         "Run start.bat again to install it."),
-        ("YouTube audio download (yt-dlp)", importlib.util.find_spec("yt_dlp") is not None,
-         "Run start.bat again to install it."),
-        ("Offline transcription (Whisper)", importlib.util.find_spec("whisper") is not None,
-         "Optional. Install with: pip install openai-whisper"),
-    ]
-    return jsonify({"checks": [{"label": l, "ok": ok, "help": h} for l, ok, h in checks]})
 
 
 @app.route("/api/settings/reset-data", methods=["POST"])
@@ -5337,6 +5335,7 @@ def app_port() -> int:
 app.register_blueprint(create_blueprint(get_settings_dict))
 app.register_blueprint(backup_bp)
 app.register_blueprint(providers_bp)
+app.register_blueprint(setup_bp)
 app.register_blueprint(matn_sync_bp)
 app.register_blueprint(fatwa_bp)
 app.register_blueprint(primary_sources_bp)
