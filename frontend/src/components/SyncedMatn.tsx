@@ -122,7 +122,7 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
           const next = parseClock(e.target.value);
           if (next !== value) onSet(next);
         }}
-        className="w-20 rounded border border-slate-300 px-1.5 py-1 tabular-nums"
+        className="w-20 rounded border border-line-strong px-1.5 py-1 tabular-nums"
       />
     </label>
   );
@@ -142,12 +142,12 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
         </label>
         <button
           onClick={() => setMarking((v) => !v)}
-          className={`rounded-lg border px-2.5 py-1 font-semibold ${marking ? 'border-blue-600 bg-blue-50 text-blue-700' : ''}`}
+          className={`rounded-lg border px-2.5 py-1 font-semibold ${marking ? 'border-accent bg-accent-soft text-accent-ink' : ''}`}
         >
           {marking ? 'Done marking' : 'Mark timings'}
         </button>
       </div>
-      {error && <p className="text-xs text-rose-700">{error}</p>}
+      {error && <p className="text-xs text-bad-ink">{error}</p>}
 
       {matn.passages.map((p) => {
         const mine = here.find((x) => x.passage_id === p.id);
@@ -155,11 +155,11 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
         const end = mine ? endOf(mine) : null;
         const active = !!mine && now >= mine.start_seconds && (end === null || now < end);
         return (
-          <section key={p.id} className={`rounded-lg border p-2 ${active ? 'border-blue-400 bg-blue-50' : 'border-transparent border-b-slate-100'}`}>
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+          <section key={p.id} className={`rounded-lg border p-2 ${active ? 'border-accent-line bg-accent-soft' : 'border-transparent border-b-line'}`}>
+            <div className="flex items-center justify-between gap-2 text-xs text-ink-3">
               <h4 className="font-semibold">{p.title}</h4>
               {mine && (
-                <button onClick={() => play(mine)} className="inline-flex items-center gap-1 font-semibold tabular-nums text-blue-700">
+                <button onClick={() => play(mine)} className="inline-flex items-center gap-1 font-semibold tabular-nums text-accent-ink">
                   <Play className="h-3 w-3" /> {clock(mine.start_seconds)}
                 </button>
               )}
@@ -174,9 +174,9 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
             >
               {p.arabic_text}
             </p>
-            {showTranslation && p.translation_en && <p className="text-sm text-slate-600">{p.translation_en}</p>}
+            {showTranslation && p.translation_en && <p className="text-sm text-ink-2">{p.translation_en}</p>}
             {others.map((o) => (
-              <button key={o.lecture_id} onClick={() => void openElsewhere(o)} className="mr-2 text-xs text-blue-700 underline">
+              <button key={o.lecture_id} onClick={() => void openElsewhere(o)} className="mr-2 text-xs text-accent-ink underline">
                 Explained in {o.lecture_title} at {clock(o.start_seconds)}
               </button>
             ))}
@@ -215,7 +215,7 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
           </section>
         );
       })}
-      {!matn.passages.length && <p className="text-sm text-slate-500">Add passages in the Hifz section.</p>}
+      {!matn.passages.length && <p className="text-sm text-ink-3">Add passages in the Hifz section.</p>}
     </div>
   );
 }

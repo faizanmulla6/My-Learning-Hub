@@ -149,7 +149,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
             <button type="button" onClick={() => setFontScale((s) => Math.max(0.95, Number((s - 0.1).toFixed(2))))} className="p-1" title="Smaller text">
               <Minus className="h-3.5 w-3.5" />
             </button>
-            <span className="w-9 text-center tabular-nums text-[11px]">{Math.round(fontScale * 100)}%</span>
+            <span className="w-9 text-center tabular-nums text-2xs">{Math.round(fontScale * 100)}%</span>
             <button type="button" onClick={() => setFontScale((s) => Math.min(2.0, Number((s + 0.1).toFixed(2))))} className="p-1" title="Larger text">
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -207,7 +207,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800">
+        <div className="rounded-xl border border-bad-line bg-bad-soft px-4 py-2.5 text-xs font-medium text-bad-ink">
           {errorMsg}
         </div>
       )}

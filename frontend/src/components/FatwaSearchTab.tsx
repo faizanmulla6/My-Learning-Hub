@@ -1,3 +1,4 @@
+import { Dialog } from '../ui/Dialog';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -302,7 +303,7 @@ export function FatwaSearchTab({ notify }: Props) {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Import failed.');
-      notify(`Imported "${video.title}" into Lecture Studio!`);
+      notify(`Imported "${video.title}".`);
     } catch (err) {
       notify((err as Error).message);
     } finally {
@@ -490,15 +491,15 @@ export function FatwaSearchTab({ notify }: Props) {
   return (
     <div className="space-y-4">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => { setMode('web'); setHasSearched(false); }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               mode === 'web'
-                ? 'border border-blue-200 bg-blue-50 text-blue-700'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                ? 'border border-accent-line bg-accent-soft text-accent-ink'
+                : 'border border-line bg-sunken text-ink-2 hover:bg-subtle'
             }`}
           >
             <Globe className="h-3.5 w-3.5" /> Web search ({enabledSites.length})
@@ -508,8 +509,8 @@ export function FatwaSearchTab({ notify }: Props) {
             onClick={() => { setMode('youtube'); setHasSearched(false); }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
               mode === 'youtube'
-                ? 'border border-blue-200 bg-blue-50 text-blue-700'
-                : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                ? 'border border-accent-line bg-accent-soft text-accent-ink'
+                : 'border border-line bg-sunken text-ink-2 hover:bg-subtle'
             }`}
           >
             <PlayCircle className="h-3.5 w-3.5" /> YouTube channels ({enabledChannels.length})
@@ -523,7 +524,7 @@ export function FatwaSearchTab({ notify }: Props) {
               onChange={(e) => setSearchEngine(e.target.value as 'auto' | 'tavily' | 'duckduckgo')}
               aria-label="Web search engine"
               title="Choose Auto (Tavily then DuckDuckGo), Tavily API, or Zero-Key DuckDuckGo"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+              className="rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-xs font-semibold text-ink-2"
             >
               <option value="auto">
                 {apis.tavily_api ? 'Auto (Tavily, then DuckDuckGo)' : 'Auto (DuckDuckGo)'}
@@ -535,7 +536,7 @@ export function FatwaSearchTab({ notify }: Props) {
           <button
             type="button"
             onClick={() => { setShowDbManager(true); setDbFilter(''); }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-sunken px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-subtle"
           >
             <Settings2 className="h-3.5 w-3.5" /> Manage sites &amp; channels
           </button>
@@ -544,8 +545,8 @@ export function FatwaSearchTab({ notify }: Props) {
             onClick={() => setShowApiModal(true)}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
               apis.tavily_api || apis.youtube_api || apis.google_cse_ar || apis.google_cse_en
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-amber-200 bg-amber-50 text-amber-800'
+                ? 'border-line bg-surface text-ink-2'
+                : 'border-line bg-surface text-ink-2'
             }`}
           >
             <KeyRound className="h-3.5 w-3.5" />
@@ -559,11 +560,11 @@ export function FatwaSearchTab({ notify }: Props) {
         {!hasSearched && (
           <div className="text-center space-y-1 pb-2">
             <h2
-              className="text-2xl font-bold text-slate-900"
+              className="text-2xl font-bold text-ink"
               title={
                 mode === 'web'
                   ? 'Restricted to your editable database of scholarly websites.'
-                  : 'Search verified scholar channels, watch inline or import into Lecture Studio.'
+                  : 'Search verified scholar channels, watch inline or import as a lecture.'
               }
             >
               {mode === 'web' ? 'Fatwa & scholar search' : 'Scholar YouTube search'}
@@ -572,12 +573,12 @@ export function FatwaSearchTab({ notify }: Props) {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-2.5">
-          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm">
+          <div className="flex items-center gap-2 rounded-sm border border-line bg-surface px-3 py-2 shadow-sm">
             {mode === 'web' && searchScope === 'scholars' && (
               <button
                 type="button"
                 onClick={() => setShowPicker(true)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-subtle px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-line"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {selectedSites.length > 0 ? `${selectedSites.length} sites` : 'Sites'}
@@ -587,7 +588,7 @@ export function FatwaSearchTab({ notify }: Props) {
               <select
                 value={selectedChannel}
                 onChange={(e) => setSelectedChannel(e.target.value)}
-                className="max-w-[175px] shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                className="max-w-[175px] shrink-0 rounded-sm border border-line bg-sunken px-2.5 py-1.5 text-xs"
               >
                 <option value="">All ({enabledChannels.length})</option>
                 {enabledChannels.map((ch) => (
@@ -610,7 +611,7 @@ export function FatwaSearchTab({ notify }: Props) {
               <button
                 type="button"
                 onClick={() => { setQuery(''); setHasSearched(false); setWebItems([]); setVideos([]); }}
-                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-full p-1 text-ink-3 hover:bg-subtle hover:text-ink-2"
                 title="Clear"
               >
                 <X className="h-4 w-4" />
@@ -619,7 +620,7 @@ export function FatwaSearchTab({ notify }: Props) {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               Search
@@ -638,10 +639,10 @@ export function FatwaSearchTab({ notify }: Props) {
                   key={id}
                   type="button"
                   onClick={() => { setLang(id); setSearchScope('scholars'); setSelectedSites([]); }}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-sm px-3 py-1 text-2xs font-semibold transition ${
                     searchScope === 'scholars' && lang === id
-                      ? 'border border-blue-200 bg-blue-50 text-blue-700'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border border-accent-line bg-accent-soft text-accent-ink'
+                      : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
                   }`}
                 >
                   {label}
@@ -650,10 +651,10 @@ export function FatwaSearchTab({ notify }: Props) {
               <button
                 type="button"
                 onClick={() => setSearchScope('broad')}
-                className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-sm px-3 py-1 text-2xs font-semibold transition ${
                   searchScope === 'broad'
-                    ? 'border border-blue-200 bg-blue-50 text-blue-700'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border border-accent-line bg-accent-soft text-accent-ink'
+                    : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
                 }`}
               >
                 Broad (all web)
@@ -662,7 +663,7 @@ export function FatwaSearchTab({ notify }: Props) {
                 <button
                   type="button"
                   onClick={handleShareQuery}
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-sm border border-line bg-surface px-2.5 py-1 text-2xs font-semibold text-ink-2 hover:bg-sunken"
                 >
                   <Share2 className="h-3 w-3" /> Share
                 </button>
@@ -674,24 +675,24 @@ export function FatwaSearchTab({ notify }: Props) {
 
       {/* Status / External Engine Links */}
       {mode === 'web' && hasSearched && (googleUrl || ddgUrl || note) && (
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-sunken px-3.5 py-2 text-xs">
           {engineUsed === 'google_cse' ? (
-            <div className="flex flex-wrap gap-x-3 text-slate-600">
+            <div className="flex flex-wrap gap-x-3 text-ink-2">
               <span>Google Custom Search</span>
               <span className="tabular-nums">~{totalResults.toLocaleString()} results</span>
               <span className="tabular-nums">Page {currentPage}</span>
             </div>
           ) : (
-            <span className="text-slate-600">{note}</span>
+            <span className="text-ink-2">{note}</span>
           )}
           <div className="flex gap-2">
             {googleUrl && (
-              <a href={googleUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">
+              <a href={googleUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 font-semibold text-ink-2 hover:bg-subtle">
                 Google <ExternalLink className="h-3 w-3" />
               </a>
             )}
             {ddgUrl && (
-              <a href={ddgUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">
+              <a href={ddgUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1 font-semibold text-ink-2 hover:bg-subtle">
                 DuckDuckGo <ExternalLink className="h-3 w-3" />
               </a>
             )}
@@ -704,12 +705,12 @@ export function FatwaSearchTab({ notify }: Props) {
         <div className="mx-auto max-w-3xl space-y-3">
           {uniqueResultDomains.length > 1 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-slate-400" />
+              <Filter className="h-3.5 w-3.5 text-ink-3" />
               <button
                 type="button"
                 onClick={() => setResultDomainFilter('')}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  !resultDomainFilter ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
+                className={`rounded-sm px-2.5 py-0.5 text-2xs font-semibold ${
+                  !resultDomainFilter ? 'bg-accent-soft text-accent-ink' : 'bg-subtle text-ink-2'
                 }`}
               >
                 All ({webItems.length})
@@ -719,8 +720,8 @@ export function FatwaSearchTab({ notify }: Props) {
                   key={dom}
                   type="button"
                   onClick={() => setResultDomainFilter(dom)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    resultDomainFilter === dom ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
+                  className={`rounded-sm px-2.5 py-0.5 text-2xs font-semibold ${
+                    resultDomainFilter === dom ? 'bg-accent-soft text-accent-ink' : 'bg-subtle text-ink-2'
                   }`}
                 >
                   {dom}
@@ -730,16 +731,16 @@ export function FatwaSearchTab({ notify }: Props) {
           )}
 
           {filteredWebItems.map((it, idx) => (
-            <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4 space-y-1">
+            <div key={idx} className="rounded-xl border border-line bg-surface p-4 space-y-1">
               <div className="flex items-start justify-between gap-3">
-                <a href={it.link} target="_blank" rel="noreferrer" dir="auto" className="text-sm font-bold text-blue-700 hover:underline">
+                <a href={it.link} target="_blank" rel="noreferrer" dir="auto" className="text-sm font-bold text-accent-ink hover:underline">
                   {it.title}
                 </a>
-                <span className="shrink-0 text-[10px] font-semibold text-slate-500">
+                <span className="shrink-0 text-2xs font-semibold text-ink-3">
                   {it.displayLink}
                 </span>
               </div>
-              <p dir="auto" className="text-xs leading-relaxed text-slate-600">{it.snippet}</p>
+              <p dir="auto" className="text-xs leading-relaxed text-ink-2">{it.snippet}</p>
             </div>
           ))}
 
@@ -749,16 +750,16 @@ export function FatwaSearchTab({ notify }: Props) {
                 type="button"
                 disabled={startIndex <= 1 || loading}
                 onClick={() => void runWebSearch(Math.max(1, startIndex - 10))}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" /> Previous
               </button>
-              <span className="text-xs font-semibold text-slate-500">Page {currentPage}</span>
+              <span className="text-xs font-semibold text-ink-3">Page {currentPage}</span>
               <button
                 type="button"
                 disabled={!hasMore || loading}
                 onClick={() => void runWebSearch(startIndex + 10)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 disabled:opacity-40"
               >
                 Next <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -772,12 +773,12 @@ export function FatwaSearchTab({ notify }: Props) {
         <div className="space-y-3">
           {uniqueVideoChannels.length > 1 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-slate-400" />
+              <Filter className="h-3.5 w-3.5 text-ink-3" />
               <button
                 type="button"
                 onClick={() => setResultChannelFilter('')}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  !resultChannelFilter ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
+                className={`rounded-sm px-2.5 py-0.5 text-2xs font-semibold ${
+                  !resultChannelFilter ? 'bg-accent-soft text-accent-ink' : 'bg-subtle text-ink-2'
                 }`}
               >
                 All ({videos.length})
@@ -787,8 +788,8 @@ export function FatwaSearchTab({ notify }: Props) {
                   key={ch}
                   type="button"
                   onClick={() => setResultChannelFilter(ch)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    resultChannelFilter === ch ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
+                  className={`rounded-sm px-2.5 py-0.5 text-2xs font-semibold ${
+                    resultChannelFilter === ch ? 'bg-accent-soft text-accent-ink' : 'bg-subtle text-ink-2'
                   }`}
                 >
                   {ch}
@@ -801,14 +802,14 @@ export function FatwaSearchTab({ notify }: Props) {
               <div
                 key={v.video_id}
                 onClick={() => setActiveVideo(v)}
-                className="cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-blue-400"
+                className="cursor-pointer overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent-line"
               >
                 {v.thumbnail && (
                   <img src={v.thumbnail} alt={v.title} className="aspect-video w-full object-cover" />
                 )}
                 <div className="p-3 space-y-1">
-                  <div dir="auto" className="line-clamp-2 text-xs font-bold text-slate-900">{v.title}</div>
-                  <div className="text-[11px] text-slate-500">{v.channel_title}</div>
+                  <div dir="auto" className="line-clamp-2 text-xs font-bold text-ink">{v.title}</div>
+                  <div className="text-2xs text-ink-3">{v.channel_title}</div>
                 </div>
               </div>
             ))}
@@ -817,8 +818,8 @@ export function FatwaSearchTab({ notify }: Props) {
       )}
 
       {mode === 'youtube' && channelLinks.length > 0 && (
-        <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
-          {note && <p className="text-xs text-slate-500">{note}</p>}
+        <div className="space-y-2 rounded-xl border border-line bg-surface p-4">
+          {note && <p className="text-xs text-ink-3">{note}</p>}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {channelLinks.map((cl) => (
               <a
@@ -826,7 +827,7 @@ export function FatwaSearchTab({ notify }: Props) {
                 href={cl.search_url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700"
+                className="flex items-center justify-between gap-2 rounded-lg bg-sunken px-3 py-2 text-xs font-semibold text-ink hover:bg-accent-soft hover:text-accent-ink"
               >
                 <span dir="auto" className="truncate">{cl.label}</span>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -838,22 +839,22 @@ export function FatwaSearchTab({ notify }: Props) {
 
       {/* ---------------- MODAL 1: Site Picker ---------------- */}
       {showPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowPicker(false)}>
-          <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-2xl border border-slate-200 bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="border-b border-slate-100 p-4 space-y-2">
+        <Dialog bare title="Select sites" className="dialog-md" onClose={() => setShowPicker(false)}>
+          <div className="flex flex-col">
+            <div className="border-b border-line p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900">Select sites ({selectedSites.length} of {enabledSites.length})</h3>
+                <h3 className="text-sm font-bold text-ink">Select sites ({selectedSites.length} of {enabledSites.length})</h3>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setSelectedSites(pickerSites.map((s) => s.domain))} className="text-xs font-semibold text-blue-600">All</button>
-                  <button type="button" onClick={() => setSelectedSites([])} className="text-xs font-semibold text-slate-500">None</button>
-                  <button aria-label="Close" type="button" onClick={() => setShowPicker(false)}><X className="h-4 w-4 text-slate-400" /></button>
+                  <button type="button" onClick={() => setSelectedSites(pickerSites.map((s) => s.domain))} className="text-xs font-semibold text-accent-ink">All</button>
+                  <button type="button" onClick={() => setSelectedSites([])} className="text-xs font-semibold text-ink-3">None</button>
+                  <button aria-label="Close" type="button" onClick={() => setShowPicker(false)}><X className="h-4 w-4 text-ink-3" /></button>
                 </div>
               </div>
               <input
                 value={pickerSearch}
                 onChange={(e) => setPickerSearch(e.target.value)}
                 placeholder="Filter sites..."
-                className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                className="w-full rounded-lg border border-line px-3 py-1.5 text-xs"
               />
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
@@ -868,96 +869,96 @@ export function FatwaSearchTab({ notify }: Props) {
                         prev.includes(s.domain) ? prev.filter((d) => d !== s.domain) : [...prev, s.domain]
                       )
                     }
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-slate-50"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-sunken"
                   >
                     <div className="min-w-0">
-                      <div dir="auto" className="truncate text-xs font-semibold text-slate-900">{s.label}</div>
-                      {s.label !== s.domain && <div className="truncate text-[10px] text-slate-400">{s.domain}</div>}
+                      <div dir="auto" className="truncate text-xs font-semibold text-ink">{s.label}</div>
+                      {s.label !== s.domain && <div className="truncate text-2xs text-ink-3">{s.domain}</div>}
                     </div>
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${checked ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'}`}>
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${checked ? 'border-accent bg-accent text-on-accent' : 'border-line-strong'}`}>
                       {checked && <Check className="h-3 w-3" />}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 p-3">
-              <button type="button" onClick={() => { setShowPicker(false); setShowDbManager(true); }} className="text-xs font-semibold text-blue-600 hover:underline">
+            <div className="flex items-center justify-between border-t border-line p-3">
+              <button type="button" onClick={() => { setShowPicker(false); setShowDbManager(true); }} className="text-xs font-semibold text-accent-ink hover:underline">
                 Edit or delete sites
               </button>
-              <button type="button" onClick={() => setShowPicker(false)} className="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white">Done</button>
+              <button type="button" onClick={() => setShowPicker(false)} className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent">Done</button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* ---------------- MODAL 2: Full Database Manager (Add / Edit / Delete / Restore) ---------------- */}
       {showDbManager && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowDbManager(false)}>
-          <div className="flex max-h-[86vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-4">
+        <Dialog bare title="Manage search database" className="dialog-3xl" onClose={() => setShowDbManager(false)}>
+          <div className="flex flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Manage search database</h3>
-                <p className="text-[11px] text-slate-500">Add, edit, disable, or permanently delete any website or YouTube channel (including defaults).</p>
+                <h3 className="text-sm font-bold text-ink">Manage search database</h3>
+                <p className="text-2xs text-ink-3">Add, edit, disable, or permanently delete any website or YouTube channel (including defaults).</p>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => void handleResetDefaults()} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
+                <button type="button" onClick={() => void handleResetDefaults()} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-2xs font-semibold text-ink-2 hover:bg-sunken">
                   <RotateCcw className="h-3 w-3" /> Restore defaults
                 </button>
-                <button aria-label="Close" type="button" onClick={() => setShowDbManager(false)}><X className="h-4 w-4 text-slate-400" /></button>
+                <button aria-label="Close" type="button" onClick={() => setShowDbManager(false)}><X className="h-4 w-4 text-ink-3" /></button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
               <div className="flex gap-1.5">
-                <button type="button" onClick={() => setDbTab('sites')} className={`rounded-lg px-3 py-1 text-xs font-semibold ${dbTab === 'sites' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}`}>
+                <button type="button" onClick={() => setDbTab('sites')} className={`rounded-lg px-3 py-1 text-xs font-semibold ${dbTab === 'sites' ? 'bg-accent-soft text-accent-ink' : 'bg-subtle text-ink-2'}`}>
                   Websites ({sites.length})
                 </button>
-                <button type="button" onClick={() => setDbTab('channels')} className={`rounded-lg px-3 py-1 text-xs font-semibold ${dbTab === 'channels' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}`}>
+                <button type="button" onClick={() => setDbTab('channels')} className={`rounded-lg px-3 py-1 text-xs font-semibold ${dbTab === 'channels' ? 'bg-accent-soft text-accent-ink' : 'bg-subtle text-ink-2'}`}>
                   YouTube channels ({channels.length})
                 </button>
               </div>
-              <input value={dbFilter} onChange={(e) => setDbFilter(e.target.value)} placeholder="Search database..." className="w-48 rounded-lg border border-slate-200 px-2.5 py-1 text-xs" />
+              <input value={dbFilter} onChange={(e) => setDbFilter(e.target.value)} placeholder="Search database..." className="w-48 rounded-lg border border-line px-2.5 py-1 text-xs" />
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {dbTab === 'sites' ? (
                 <>
-                  <form onSubmit={handleAddSite} className="grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-12">
-                    <input value={newDomain} onChange={(e) => setNewDomain(e.target.value)} placeholder="domain.com" className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:col-span-5" />
-                    <input value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Label (optional)" className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:col-span-3" />
-                    <select value={newLang} onChange={(e) => setNewLang(e.target.value as 'custom' | 'ar' | 'en')} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:col-span-2">
+                  <form onSubmit={handleAddSite} className="grid gap-2 rounded-xl bg-sunken p-3 sm:grid-cols-12">
+                    <input value={newDomain} onChange={(e) => setNewDomain(e.target.value)} placeholder="domain.com" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs sm:col-span-5" />
+                    <input value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Label (optional)" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs sm:col-span-3" />
+                    <select value={newLang} onChange={(e) => setNewLang(e.target.value as 'custom' | 'ar' | 'en')} className="rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-xs sm:col-span-2">
                       <option value="custom">My site</option>
                       <option value="ar">Arabic</option>
                       <option value="en">English</option>
                     </select>
-                    <button type="submit" className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white sm:col-span-2">
+                    <button type="submit" className="inline-flex items-center justify-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-on-accent sm:col-span-2">
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>
                   </form>
 
                   <div>
                     {managedSites.map((s) => (
-                      <div key={s.domain} className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-xs ${s.enabled ? '' : 'bg-slate-50 opacity-60'}`}>
+                      <div key={s.domain} className={`flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-xs ${s.enabled ? '' : 'bg-sunken opacity-60'}`}>
                         {editingSite === s.domain ? (
                           <div className="flex flex-1 flex-wrap items-center gap-2">
-                            <input value={editSiteDomain} onChange={(e) => setEditSiteDomain(e.target.value)} className="w-40 rounded border border-slate-300 px-2 py-1 text-xs" />
-                            <input value={editSiteLabel} onChange={(e) => setEditSiteLabel(e.target.value)} className="w-36 rounded border border-slate-300 px-2 py-1 text-xs" />
-                            <select value={editSiteLang} onChange={(e) => setEditSiteLang(e.target.value as 'custom' | 'ar' | 'en')} className="rounded border border-slate-300 px-2 py-1 text-xs">
+                            <input value={editSiteDomain} onChange={(e) => setEditSiteDomain(e.target.value)} className="w-40 rounded border border-line-strong px-2 py-1 text-xs" />
+                            <input value={editSiteLabel} onChange={(e) => setEditSiteLabel(e.target.value)} className="w-36 rounded border border-line-strong px-2 py-1 text-xs" />
+                            <select value={editSiteLang} onChange={(e) => setEditSiteLang(e.target.value as 'custom' | 'ar' | 'en')} className="rounded border border-line-strong px-2 py-1 text-xs">
                               <option value="ar">Arabic</option>
                               <option value="en">English</option>
                               <option value="custom">My site</option>
                             </select>
-                            <button type="button" onClick={() => void handleSaveSiteEdit(s.domain)} className="rounded border border-emerald-300 px-2.5 py-1 font-semibold text-emerald-800 hover:bg-emerald-50">Save</button>
-                            <button type="button" onClick={() => setEditingSite(null)} className="rounded border px-2 py-1 text-slate-600">Cancel</button>
+                            <button type="button" onClick={() => void handleSaveSiteEdit(s.domain)} className="rounded border border-line-strong px-2.5 py-1 font-semibold text-ink hover:bg-subtle">Save</button>
+                            <button type="button" onClick={() => setEditingSite(null)} className="rounded border px-2 py-1 text-ink-2">Cancel</button>
                           </div>
                         ) : (
                           <>
                             <div className="flex min-w-0 flex-1 items-center gap-2">
                               <input type="checkbox" checked={s.enabled} onChange={() => void handleToggleSiteEnabled(s)} title="Include in search" />
-                              <span dir="auto" className="truncate font-semibold text-slate-900">{s.label}</span>
-                              {s.label !== s.domain && <span className="truncate text-slate-400">({s.domain})</span>}
-                              <span className="text-[10px] font-semibold text-slate-500">{SITE_LANG_LABELS[s.lang] ?? s.lang}</span>
+                              <span dir="auto" className="truncate font-semibold text-ink">{s.label}</span>
+                              {s.label !== s.domain && <span className="truncate text-ink-3">({s.domain})</span>}
+                              <span className="text-2xs font-semibold text-ink-3">{SITE_LANG_LABELS[s.lang] ?? s.lang}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                               <button
@@ -968,7 +969,7 @@ export function FatwaSearchTab({ notify }: Props) {
                                   setEditSiteLabel(s.label);
                                   setEditSiteLang(s.lang);
                                 }}
-                                className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-blue-700"
+                                className="rounded p-1 text-ink-3 hover:bg-subtle hover:text-accent-ink"
                                 title="Edit site"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -976,7 +977,7 @@ export function FatwaSearchTab({ notify }: Props) {
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteSite(s.domain)}
-                                className="rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                                className="rounded p-1 text-ink-3 hover:bg-bad-soft hover:text-bad-ink"
                                 title="Delete site"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -990,35 +991,35 @@ export function FatwaSearchTab({ notify }: Props) {
                 </>
               ) : (
                 <>
-                  <form onSubmit={handleAddChannel} className="grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-12">
-                    <input value={newChanInput} onChange={(e) => setNewChanInput(e.target.value)} placeholder="Channel ID (UC...) or @handle URL" className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:col-span-5" />
-                    <input value={newChanLabel} onChange={(e) => setNewChanLabel(e.target.value)} placeholder="Scholar / channel name" className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:col-span-5" />
-                    <button type="submit" className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white sm:col-span-2">
+                  <form onSubmit={handleAddChannel} className="grid gap-2 rounded-xl bg-sunken p-3 sm:grid-cols-12">
+                    <input value={newChanInput} onChange={(e) => setNewChanInput(e.target.value)} placeholder="Channel ID (UC...) or @handle URL" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs sm:col-span-5" />
+                    <input value={newChanLabel} onChange={(e) => setNewChanLabel(e.target.value)} placeholder="Scholar / channel name" className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs sm:col-span-5" />
+                    <button type="submit" className="inline-flex items-center justify-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-on-accent sm:col-span-2">
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>
                   </form>
 
                   <div>
                     {managedChannels.map((c) => (
-                      <div key={c.id} className={`flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-xs ${c.enabled ? '' : 'bg-slate-50 opacity-60'}`}>
+                      <div key={c.id} className={`flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 text-xs ${c.enabled ? '' : 'bg-sunken opacity-60'}`}>
                         {editingChan === c.id ? (
                           <div className="flex flex-1 flex-wrap items-center gap-2">
-                            <input value={editChanLabel} onChange={(e) => setEditChanLabel(e.target.value)} className="flex-1 rounded border border-slate-300 px-2 py-1 text-xs" />
-                            <input value={editChanId} onChange={(e) => setEditChanId(e.target.value)} className="w-48 rounded border border-slate-300 px-2 py-1 text-xs" />
-                            <button type="button" onClick={() => void handleSaveChanEdit(c.id)} className="rounded border border-emerald-300 px-2.5 py-1 font-semibold text-emerald-800 hover:bg-emerald-50">Save</button>
-                            <button type="button" onClick={() => setEditingChan(null)} className="rounded border px-2 py-1 text-slate-600">Cancel</button>
+                            <input value={editChanLabel} onChange={(e) => setEditChanLabel(e.target.value)} className="flex-1 rounded border border-line-strong px-2 py-1 text-xs" />
+                            <input value={editChanId} onChange={(e) => setEditChanId(e.target.value)} className="w-48 rounded border border-line-strong px-2 py-1 text-xs" />
+                            <button type="button" onClick={() => void handleSaveChanEdit(c.id)} className="rounded border border-line-strong px-2.5 py-1 font-semibold text-ink hover:bg-subtle">Save</button>
+                            <button type="button" onClick={() => setEditingChan(null)} className="rounded border px-2 py-1 text-ink-2">Cancel</button>
                           </div>
                         ) : (
                           <>
                             <div className="flex min-w-0 flex-1 items-center gap-2">
-                              <span dir="auto" className="truncate font-semibold text-slate-900">{c.label}</span>
-                              <span className="truncate text-[10px] text-slate-400">{c.id}</span>
+                              <span dir="auto" className="truncate font-semibold text-ink">{c.label}</span>
+                              <span className="truncate text-2xs text-ink-3">{c.id}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <button type="button" onClick={() => { setEditingChan(c.id); setEditChanId(c.id); setEditChanLabel(c.label); }} className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-blue-700" title="Edit channel">
+                              <button type="button" onClick={() => { setEditingChan(c.id); setEditChanId(c.id); setEditChanLabel(c.label); }} className="rounded p-1 text-ink-3 hover:bg-subtle hover:text-accent-ink" title="Edit channel">
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
-                              <button type="button" onClick={() => void handleDeleteChannel(c.id)} className="rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700" title="Delete channel">
+                              <button type="button" onClick={() => void handleDeleteChannel(c.id)} className="rounded p-1 text-ink-3 hover:bg-bad-soft hover:text-bad-ink" title="Delete channel">
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
@@ -1031,18 +1032,18 @@ export function FatwaSearchTab({ notify }: Props) {
               )}
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* ---------------- MODAL 3: API Keys (Tavily + YouTube + Legacy Google CSE) ---------------- */}
       {showApiModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowApiModal(false)}>
-          <form onSubmit={handleSaveApiKeys} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <Dialog bare title="Fatwa search API keys" className="dialog-md" onClose={() => setShowApiModal(false)}>
+          <form onSubmit={handleSaveApiKeys} className="space-y-3 p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Fatwa search API keys</h3>
-              <button aria-label="Close" type="button" onClick={() => setShowApiModal(false)}><X className="h-4 w-4 text-slate-400" /></button>
+              <h3 className="text-sm font-bold text-ink">Fatwa search API keys</h3>
+              <button aria-label="Close" type="button" onClick={() => setShowApiModal(false)}><X className="h-4 w-4 text-ink-3" /></button>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-2xs text-ink-3">
               Stored privately in your local SQLite database (never exposed back to the browser). Leave blank to keep existing saved keys. Zero-key <strong>DuckDuckGo</strong> always works as fallback.
             </p>
             {[
@@ -1066,15 +1067,15 @@ export function FatwaSearchTab({ notify }: Props) {
               },
             ].map((item) => (
               <div key={item.field} className="space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-slate-700">{item.label}</span>
+                <div className="flex items-center justify-between text-2xs">
+                  <span className="font-semibold text-ink-2">{item.label}</span>
                   {item.set ? (
-                    <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                    <span className="flex items-center gap-1.5 font-semibold text-ok-ink">
                       Saved
-                      <button type="button" onClick={() => void clearApiKeyField(item.field)} className="text-rose-600 hover:underline">Clear</button>
+                      <button type="button" onClick={() => void clearApiKeyField(item.field)} className="text-bad-ink hover:underline">Clear</button>
                     </span>
                   ) : (
-                    <span className="text-slate-400">Not set</span>
+                    <span className="text-ink-3">Not set</span>
                   )}
                 </div>
                 <input
@@ -1082,12 +1083,12 @@ export function FatwaSearchTab({ notify }: Props) {
                   value={item.val}
                   onChange={(e) => item.setter(e.target.value)}
                   placeholder={item.set ? '•••••••• (enter new value to replace)' : 'Paste key...'}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                  className="w-full rounded-lg border border-line-strong px-3 py-1.5 text-xs"
                 />
-                <div className="text-[10px] text-slate-500">
+                <div className="text-2xs text-ink-3">
                   {item.hint}{' '}
                   {item.link && (
-                    <a href={item.link} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline">
+                    <a href={item.link} target="_blank" rel="noreferrer" className="font-semibold text-accent-ink hover:underline">
                       Open Tavily
                     </a>
                   )}
@@ -1095,8 +1096,8 @@ export function FatwaSearchTab({ notify }: Props) {
               </div>
             ))}
 
-            <details className="rounded-lg bg-slate-50 p-2.5">
-              <summary className="cursor-pointer text-[11px] font-semibold text-slate-600">
+            <details className="rounded-lg bg-sunken p-2.5">
+              <summary className="cursor-pointer text-2xs font-semibold text-ink-2">
                 Legacy: Google Custom Search (shutting down Jan 1, 2027)
               </summary>
               <div className="mt-2.5 space-y-2.5">
@@ -1106,15 +1107,15 @@ export function FatwaSearchTab({ notify }: Props) {
                   { field: 'search_engine_id_en', label: 'Search engine ID (English CX)', set: apis.search_engine_id_en_set, val: kCxEn, setter: setKCxEn },
                 ].map((item) => (
                   <div key={item.field} className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-slate-600">{item.label}</span>
+                    <div className="flex items-center justify-between text-2xs">
+                      <span className="font-semibold text-ink-2">{item.label}</span>
                       {item.set ? (
-                        <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                        <span className="flex items-center gap-1.5 font-semibold text-ok-ink">
                           Saved
-                          <button type="button" onClick={() => void clearApiKeyField(item.field)} className="text-rose-600 hover:underline">Clear</button>
+                          <button type="button" onClick={() => void clearApiKeyField(item.field)} className="text-bad-ink hover:underline">Clear</button>
                         </span>
                       ) : (
-                        <span className="text-slate-400">Not set</span>
+                        <span className="text-ink-3">Not set</span>
                       )}
                     </div>
                     <input
@@ -1122,7 +1123,7 @@ export function FatwaSearchTab({ notify }: Props) {
                       value={item.val}
                       onChange={(e) => item.setter(e.target.value)}
                       placeholder={item.set ? '•••••••• (enter new value to replace)' : 'Legacy key/ID...'}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs"
                     />
                   </div>
                 ))}
@@ -1130,25 +1131,25 @@ export function FatwaSearchTab({ notify }: Props) {
             </details>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowApiModal(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600">Cancel</button>
-              <button type="submit" disabled={savingKeys} className="rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+              <button type="button" onClick={() => setShowApiModal(false)} className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink-2">Cancel</button>
+              <button type="submit" disabled={savingKeys} className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-60">
                 {savingKeys ? 'Saving...' : 'Save keys'}
               </button>
             </div>
           </form>
-        </div>
+        </Dialog>
       )}
 
       {/* ---------------- MODAL 4: Embedded YouTube Player + Import to Studio ---------------- */}
       {activeVideo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setActiveVideo(null)}>
-          <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+        <Dialog bare title={activeVideo.title} className="dialog-3xl" onClose={() => setActiveVideo(null)}>
+          <div className="overflow-hidden">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <div className="min-w-0">
-                <h3 dir="auto" className="truncate text-sm font-bold text-slate-900">{activeVideo.title}</h3>
-                <p className="text-[11px] text-slate-500">{activeVideo.channel_title}</p>
+                <h3 dir="auto" className="truncate text-sm font-bold text-ink">{activeVideo.title}</h3>
+                <p className="text-2xs text-ink-3">{activeVideo.channel_title}</p>
               </div>
-              <button aria-label="Close" type="button" onClick={() => setActiveVideo(null)}><X className="h-4 w-4 text-slate-400" /></button>
+              <button aria-label="Close" type="button" onClick={() => setActiveVideo(null)}><X className="h-4 w-4 text-ink-3" /></button>
             </div>
             <div className="aspect-video w-full bg-black">
               <iframe
@@ -1160,21 +1161,21 @@ export function FatwaSearchTab({ notify }: Props) {
               />
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 p-3">
-              <a href={activeVideo.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <a href={activeVideo.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-sunken">
                 Open on YouTube <ExternalLink className="h-3.5 w-3.5" />
               </a>
               <button
                 type="button"
                 disabled={importingVideo}
                 onClick={() => void handleImportVideo(activeVideo)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
               >
                 {importingVideo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                Import into Lecture Studio
+                Import as a lecture
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

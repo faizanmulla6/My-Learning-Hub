@@ -213,8 +213,8 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
             onClick={() => setSub(id)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               sub === id
-                ? 'border border-emerald-300 bg-emerald-100 text-emerald-900'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border border-ok-line bg-ok-soft text-ok-ink'
+                : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
             }`}
           >
             {label}
@@ -225,11 +225,11 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
       {/* 1. QuranEnc + Al-Sa'di */}
       {sub === 'quranenc' && (
         <div className="space-y-4">
-          <form onSubmit={fetchAyahAndTafsir} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-12">
+          <form onSubmit={fetchAyahAndTafsir} className="grid gap-3 rounded-xl border border-line bg-surface p-4 md:grid-cols-12">
             <select
               value={transKey}
               onChange={(e) => setTransKey(e.target.value)}
-              className="rounded-lg border border-slate-300 px-2.5 py-2 text-xs md:col-span-6"
+              className="rounded-lg border border-line-strong px-2.5 py-2 text-xs md:col-span-6"
             >
               {translations.length === 0 ? (
                 <option value="english_rwwad">English — Rowwad Translation Center</option>
@@ -248,7 +248,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               value={surah}
               onChange={(e) => setSurah(Number(e.target.value) || 1)}
               placeholder="Surah"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs md:col-span-2"
+              className="rounded-lg border border-line-strong px-3 py-2 text-xs md:col-span-2"
             />
             <input
               type="number"
@@ -257,21 +257,21 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               value={ayah}
               onChange={(e) => setAyah(Number(e.target.value) || 1)}
               placeholder="Ayah"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs md:col-span-2"
+              className="rounded-lg border border-line-strong px-3 py-2 text-xs md:col-span-2"
             />
             <button
               type="submit"
               disabled={qLoading}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 md:col-span-2"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong md:col-span-2"
             >
               {qLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Look up ayah
             </button>
           </form>
 
           {(qResult || sadiText) && (
-            <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-5">
+            <div className="space-y-3 rounded-xl border border-ok-line bg-ok-soft p-5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-x-3 text-[11px] text-emerald-800">
+                <div className="flex flex-wrap gap-x-3 text-2xs text-ok-ink">
                   <span className="font-bold tabular-nums">Quran {surah}:{ayah}</span>
                   <span>QuranEnc primary source</span>
                 </div>
@@ -279,14 +279,14 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                   <button
                     type="button"
                     onClick={() => onSendToHifz(`Quran ${surah}:${ayah}`, qResult.arabic_text || '')}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-2xs font-semibold text-ink hover:bg-subtle"
                   >
                     <Plus className="h-3 w-3" /> Send to Hifz
                   </button>
                 )}
               </div>
               {qResult?.arabic_text && (
-                <p dir="rtl" lang="ar" className="app-quran-arabic text-right text-slate-900">
+                <p dir="rtl" lang="ar" className="app-quran-arabic text-right text-ink">
                   {qResult.arabic_text}
                 </p>
               )}
@@ -299,10 +299,10 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                     lang={isUr ? 'ur' : isAr ? 'ar' : undefined}
                     className={
                       isUr
-                        ? 'app-urdu-translation text-right text-slate-800'
+                        ? 'app-urdu-translation text-right text-ink'
                         : isAr
-                          ? 'app-arabic-body text-right text-slate-800'
-                          : 'app-body-text text-sm text-slate-800'
+                          ? 'app-arabic-body text-right text-ink'
+                          : 'app-body-text text-sm text-ink'
                     }
                   >
                     {qResult.translation}
@@ -310,11 +310,11 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                 );
               })()}
               {sadiText && (
-                <div className="border-t border-emerald-200 pt-3 space-y-1.5">
-                  <div className="app-arabic-body text-right font-bold text-emerald-900">
-                    تفسير السعدي <span className="app-ref-text text-xs font-semibold text-emerald-700" dir="ltr">(Al-Sa&apos;di Arabic Tafsir)</span>
+                <div className="border-t border-ok-line pt-3 space-y-1.5">
+                  <div className="app-arabic-body text-right font-bold text-ok-ink">
+                    تفسير السعدي <span className="app-ref-text text-xs font-semibold text-ok-ink" dir="ltr">(Al-Sa&apos;di Arabic Tafsir)</span>
                   </div>
-                  <p dir="rtl" lang="ar" className="app-arabic-body text-right text-slate-800">
+                  <p dir="rtl" lang="ar" className="app-arabic-body text-right text-ink">
                     {sadiText}
                   </p>
                 </div>
@@ -327,11 +327,11 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
       {/* 2. HadeethEnc */}
       {sub === 'hadeethenc' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3.5">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3.5">
             <select
               value={hLang}
               onChange={(e) => setHLang(e.target.value as 'en' | 'ar' | 'ur' | 'roman')}
-              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-line-strong px-2.5 py-1.5 text-xs"
             >
               <option value="en">English</option>
               <option value="ar">العربية</option>
@@ -342,7 +342,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               value={hCatId}
               onChange={(e) => setHCatId(e.target.value)}
               dir={hApiLang === 'en' ? 'ltr' : 'rtl'}
-              className={`min-w-[220px] flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 ${hApiLang === 'ur' ? 'app-urdu-ui' : hApiLang === 'ar' ? 'app-arabic-body !text-sm' : 'text-xs'}`}
+              className={`min-w-[220px] flex-1 rounded-lg border border-line-strong px-2.5 py-1.5 ${hApiLang === 'ur' ? 'app-urdu-ui' : hApiLang === 'ar' ? 'app-arabic-body !text-sm' : 'text-xs'}`}
             >
               {hCats.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -354,7 +354,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               type="button"
               onClick={() => void fetchHadeethList()}
               disabled={hLoading}
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"
             >
               {hLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BookOpen className="h-3.5 w-3.5" />}
               Load hadiths
@@ -362,7 +362,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
           </div>
 
           {hLang === 'roman' && (
-            <div className="rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
+            <div className="rounded-lg bg-warn-soft px-3 py-1.5 text-2xs font-medium text-warn-ink">
               HadeethEnc publishes native <strong>Arabic, English &amp; Urdu</strong> editions only — showing English results for Roman Urdu selection.
             </div>
           )}
@@ -376,47 +376,47 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                 ? 'app-hadith-arabic text-right'
                 : 'app-body-text text-sm';
             const titleCls = isUr
-              ? 'app-urdu-body !font-bold text-right text-indigo-950'
+              ? 'app-urdu-body !font-bold text-right text-info-ink'
               : isAr
-                ? 'app-hadith-arabic !font-bold text-right text-indigo-950'
-                : 'app-body-text text-base font-bold text-indigo-950';
+                ? 'app-hadith-arabic !font-bold text-right text-info-ink'
+                : 'app-body-text text-base font-bold text-info-ink';
             const pillCls = isUr
               ? 'app-urdu-ui !text-xs'
               : isAr
                 ? 'app-arabic-body !text-sm'
-                : 'app-ref-text text-[11px]';
+                : 'app-ref-text text-2xs';
             return (
-              <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5" dir={isUr || isAr ? 'rtl' : 'ltr'}>
+              <div className="space-y-3 rounded-xl border border-info-line bg-info-soft p-5" dir={isUr || isAr ? 'rtl' : 'ltr'}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className={`flex-1 ${titleCls}`} lang={hApiLang}>{hOne.title}</h3>
                   <button
                     type="button"
                     dir="ltr"
                     onClick={() => onSendToHifz(hOne.title, hOne.hadeeth)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-800"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-info-line bg-surface px-2.5 py-1 text-2xs font-semibold text-info-ink"
                   >
                     <Plus className="h-3 w-3" /> Send to Hifz
                   </button>
                 </div>
-                <p className={`${bodyCls} text-slate-900`} lang={hApiLang}>{hOne.hadeeth}</p>
+                <p className={`${bodyCls} text-ink`} lang={hApiLang}>{hOne.hadeeth}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {hOne.attribution && (
-                    <span className={`font-semibold text-slate-700 ${pillCls}`}>
+                    <span className={`font-semibold text-ink-2 ${pillCls}`}>
                       {hOne.attribution}
                     </span>
                   )}
                   {hOne.grade && (
-                    <span className={`rounded-full bg-emerald-100 px-3 py-0.5 font-bold text-emerald-800 ${pillCls}`}>
+                    <span className={`rounded-sm bg-ok-soft px-3 py-0.5 font-bold text-ok-ink ${pillCls}`}>
                       {hOne.grade}
                     </span>
                   )}
                 </div>
                 {hOne.explanation && (
-                  <div className="border-t border-indigo-200 pt-3 space-y-1.5">
-                    <div className={`font-bold text-indigo-900 ${isUr ? 'app-urdu-ui !font-bold' : isAr ? 'app-arabic-body !font-bold' : 'text-xs'}`} dir={isUr || isAr ? 'rtl' : 'ltr'}>
+                  <div className="border-t border-info-line pt-3 space-y-1.5">
+                    <div className={`font-bold text-info-ink ${isUr ? 'app-urdu-ui !font-bold' : isAr ? 'app-arabic-body !font-bold' : 'text-xs'}`} dir={isUr || isAr ? 'rtl' : 'ltr'}>
                       {isUr ? 'تشریح / وضاحت' : isAr ? 'الشرح' : 'Explanation'}
                     </div>
-                    <p className={`whitespace-pre-line text-slate-800 ${bodyCls}`} lang={hApiLang}>{hOne.explanation}</p>
+                    <p className={`whitespace-pre-line text-ink ${bodyCls}`} lang={hApiLang}>{hOne.explanation}</p>
                   </div>
                 )}
               </div>
@@ -431,7 +431,7 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
                   type="button"
                   dir={hApiLang === 'en' ? 'ltr' : 'rtl'}
                   onClick={() => void openHadeethOne(item.id)}
-                  className={`rounded-xl border border-slate-200 bg-white p-3 font-semibold text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40 ${
+                  className={`rounded-xl border border-line bg-surface p-3 font-semibold text-ink hover:border-info-line hover:bg-subtle ${
                     hApiLang === 'ur'
                       ? 'app-urdu-ui text-right'
                       : hApiLang === 'ar'
@@ -451,15 +451,15 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
       {sub === 'kutub' && (
         <div className="space-y-4">
           {kNote && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-[11px] font-semibold text-amber-900">
+            <div className="rounded-lg border border-warn-line bg-warn-soft px-3.5 py-2 text-2xs font-semibold text-warn-ink">
               Source advisory: {kNote}
             </div>
           )}
-          <form onSubmit={lookupKutub} className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-4">
+          <form onSubmit={lookupKutub} className="flex flex-wrap gap-2 rounded-xl border border-line bg-surface p-4">
             <select
               value={colId}
               onChange={(e) => setColId(e.target.value)}
-              className="rounded-lg border border-slate-300 px-2.5 py-2 text-xs"
+              className="rounded-lg border border-line-strong px-2.5 py-2 text-xs"
             >
               {collections.map((c) => (
                 <option key={c.id} value={c.id}>{c.label}</option>
@@ -469,18 +469,18 @@ export function PrimarySourcesTab({ onSendToHifz, notify }: Props) {
               value={hadithNum}
               onChange={(e) => setHadithNum(e.target.value)}
               placeholder="Hadith # (leave empty to browse)"
-              className="w-48 rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              className="w-48 rounded-lg border border-line-strong px-3 py-2 text-xs"
             />
             <button
               type="submit"
               disabled={kLoading}
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent"
             >
               {kLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookMarked className="h-4 w-4" />} {hadithNum.trim() ? 'Fetch hadith' : 'Browse hadiths'}
             </button>
           </form>
           {kData !== null && (
-            <pre className="max-h-[460px] overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap">
+            <pre className="max-h-[460px] overflow-auto rounded-xl border border-line bg-sunken p-4 text-xs leading-relaxed text-ink whitespace-pre-wrap">
               {JSON.stringify(kData, null, 2)}
             </pre>
           )}

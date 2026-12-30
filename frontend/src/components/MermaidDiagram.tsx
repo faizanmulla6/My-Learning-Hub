@@ -132,7 +132,7 @@ export function MermaidDiagram({ code }: { code: string }) {
     return (
       <div className="sn-diagram-fallback">
         {failed && (
-          <div className="mb-1 text-[11px] font-semibold text-slate-600">
+          <div className="mb-1 text-2xs font-semibold text-ink-2">
             Diagram source
           </div>
         )}
