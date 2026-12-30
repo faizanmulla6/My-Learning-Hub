@@ -3,37 +3,32 @@ import mermaid from 'mermaid';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  BookOpen,
   Check,
   CheckCircle2,
   Copy,
+  ChevronDown,
   Download,
   Edit3,
   ExternalLink,
   FileAudio,
   FileText,
-  HelpCircle,
   Highlighter,
   Keyboard,
   Layers,
   Link2,
   ListChecks,
   Loader2,
-  MessageSquare,
   NotebookPen,
   Paperclip,
   Plus,
-  Printer,
   RefreshCw,
   RotateCcw,
   Save,
   Search,
   Send,
-  ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react';
@@ -66,6 +61,18 @@ interface Props {
   onUpdated: () => void;
   onOpenSettings: () => void;
 }
+
+const EXPORT_FORMATS = [
+  { id: 'md', label: 'Notes (.md)' },
+  { id: 'txt', label: 'Transcript (.txt)' },
+  { id: 'srt', label: 'Subtitles (.srt)' },
+  { id: 'vtt', label: 'Subtitles (.vtt)' },
+  { id: 'csv', label: 'Transcript table (.csv)' },
+  { id: 'json', label: 'Lecture data (.json)' },
+  { id: 'zip', label: 'Everything (.zip)' },
+];
+
+type TranscriptSource = 'gemini' | 'whisper' | 'assemblyai' | 'paste';
 
 type StudioTab = 'ai_notes' | 'personal' | 'attachments' | 'flashcards' | 'intelligence' | 'evidence' | 'quiz' | 'chat' | 'mcp';
 
@@ -591,7 +598,8 @@ export function LectureStudio({
   const [evidenceError, setEvidenceError] = useState('');
   const txSearchInputRef = useRef<HTMLInputElement>(null);
   // Multi-format export menu
-  const [exportFormat, setExportFormat] = useState<'md' | 'txt' | 'srt' | 'vtt' | 'csv' | 'json' | 'zip'>('md');
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showTxSources, setShowTxSources] = useState(false);
   // Interactive Quiz (StudyLens)
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [quizCount, setQuizCount] = useState<number>(8);
@@ -632,7 +640,7 @@ export function LectureStudio({
   const [useIntelligence, setUseIntelligence] = useState(true);
   const [useStructuredFormatter, setUseStructuredFormatter] = useState(true);
   const [usePredefinedPrompt, setUsePredefinedPrompt] = useState(true);
-  const [showCustomPrompt, setShowCustomPrompt] = useState(false);
+  const [showNoteOptions, setShowNoteOptions] = useState(false);
   const [customInstructions, setCustomInstructions] = useState('');
   const [noteFormat, setNoteFormat] = useState<'detailed' | 'concise'>('detailed');
   const [generatingNotes, setGeneratingNotes] = useState(false);
@@ -956,6 +964,7 @@ export function LectureStudio({
         return;
       }
       if (e.key === 'Escape') {
+        setShowExportMenu(false);
         if (showShortcuts) setShowShortcuts(false);
         else if (txSearch) setTxSearch('');
         return;
@@ -1514,6 +1523,36 @@ export function LectureStudio({
     win.document.close();
   };
 
+  const toggleTranscriptSource = (source: TranscriptSource | null) => {
+    setShowGeminiTx((v) => source === 'gemini' && !v);
+    setShowWhisper((v) => source === 'whisper' && !v);
+    setShowAssemblyAI((v) => source === 'assemblyai' && !v);
+    setShowManualTx((v) => source === 'paste' && !v);
+  };
+
+  const handleSaveToObsidian = async () => {
+    setObsidianMsg('');
+    setNotesError('');
+    try {
+      const res = await api.exportToObsidian(lectureId);
+      setObsidianMsg(`Saved to Obsidian: ${res.path}`);
+      setTimeout(() => setObsidianMsg(''), 5000);
+    } catch (err) {
+      setNotesError((err as Error).message);
+    }
+  };
+
+  const saveNotebookButton = (
+    <button
+      onClick={handleSaveNotebook}
+      disabled={savingNotes}
+      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+    >
+      {savingNotes ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+      {savedNotice ? 'Saved' : activeTab === 'personal' ? 'Save notebook' : 'Save notes'}
+    </button>
+  );
+
   const layoutSwitcher = (
     <div className="no-print inline-flex items-center gap-1 text-xs font-semibold">
       {([['classic', 'Classic'], ['side', 'Side by side'], ['study', 'Study desk']] as const).map(([key, label]) => (
@@ -1521,7 +1560,7 @@ export function LectureStudio({
           key={key}
           onClick={() => chooseLayout(key)}
           className={`rounded-lg border px-2.5 py-1.5 ${
-            layout === key ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700'
+            layout === key ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700'
           }`}
         >
           {label}
@@ -1634,14 +1673,16 @@ export function LectureStudio({
 
           <button
             onClick={handleToggleBookmark}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+            aria-pressed={!!lecture.is_bookmarked}
+            aria-label={lecture.is_bookmarked ? 'Remove bookmark' : 'Bookmark lecture'}
+            title={lecture.is_bookmarked ? 'Remove bookmark' : 'Bookmark lecture'}
+            className={`inline-flex items-center rounded-lg border px-2.5 py-1.5 ${
               lecture.is_bookmarked
                 ? 'border-amber-300 bg-amber-50 text-amber-800'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <Bookmark className="h-3.5 w-3.5" />
-            {lecture.is_bookmarked ? 'Bookmarked' : 'Bookmark'}
+            <Bookmark className={`h-4 w-4 ${lecture.is_bookmarked ? 'fill-current' : ''}`} />
           </button>
 
           <button
@@ -1656,63 +1697,54 @@ export function LectureStudio({
             {lecture.is_completed ? 'Completed' : 'Mark complete'}
           </button>
 
-          <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <select
-              value={exportFormat}
-              onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}
-              className="bg-slate-50 px-2 py-1.5 text-[11px] font-semibold text-slate-700 border-r border-slate-200 focus:outline-none"
-              title="Select export format"
-            >
-              <option value="md">.MD notes</option>
-              <option value="txt">.TXT transcript</option>
-              <option value="srt">.SRT subtitles</option>
-              <option value="vtt">.VTT WebVTT</option>
-              <option value="csv">.CSV table</option>
-              <option value="json">.JSON data</option>
-              <option value="zip">.ZIP all-in-one</option>
-            </select>
-            <a
-              href={`/api/lectures/${lectureId}/export?format=${exportFormat}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          <div className="relative">
+            <button
+              onClick={() => setShowExportMenu((v) => !v)}
+              aria-expanded={showExportMenu}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               <Download className="h-3.5 w-3.5" />
               Export
-            </a>
+              <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+            {showExportMenu && (
+              <>
+                <div className="fixed inset-0 z-20" onClick={() => setShowExportMenu(false)} />
+                <div
+                  className="absolute left-0 z-30 mt-1 w-52 rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium text-slate-700 shadow-lg"
+                  onClick={() => setShowExportMenu(false)}
+                >
+                  <button onClick={handleExportPdf} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-slate-100">
+                    Print or save as PDF
+                  </button>
+                  <button onClick={handleSaveToObsidian} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-slate-100">
+                    Save to Obsidian
+                  </button>
+                  <div className="my-1 border-t border-slate-100" />
+                  {EXPORT_FORMATS.map((f) => (
+                    <a
+                      key={f.id}
+                      href={`/api/lectures/${lectureId}/export?format=${f.id}`}
+                      className="block rounded-md px-2.5 py-1.5 hover:bg-slate-100"
+                    >
+                      {f.label}
+                    </a>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
-
-          <button
-            onClick={async () => {
-              setObsidianMsg('');
-              setNotesError('');
-              try {
-                const res = await api.exportToObsidian(lectureId);
-                setObsidianMsg(`Saved to Obsidian: ${res.path}`);
-                setTimeout(() => setObsidianMsg(''), 5000);
-              } catch (err) {
-                setNotesError((err as Error).message);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-800 hover:bg-purple-100"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            Save to Obsidian
-          </button>
 
           <button
             onClick={() => setShowShortcuts(true)}
             title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <Keyboard className="h-3.5 w-3.5" />
           </button>
 
-          <button
-            onClick={handleExportPdf}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Export PDF
-          </button>
+          {layout === 'classic' && layoutSwitcher}
         </div>
       </div>
 
@@ -1723,22 +1755,6 @@ export function LectureStudio({
       )}
 
       {/* Main Split Workspace */}
-      {layout === 'classic' && (
-        <div className="no-print flex flex-wrap items-center justify-end gap-3">
-          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={useLinked}
-              onChange={(e) => {
-                setUseLinked(e.target.checked);
-                localStorage.setItem('mlh.useLinked', e.target.checked ? 'yes' : 'no');
-              }}
-            />
-            Use linked Mutoon &amp; Books for AI notes
-          </label>
-          {layoutSwitcher}
-        </div>
-      )}
       <div
         className={
           layout === 'classic'
@@ -1891,49 +1907,20 @@ export function LectureStudio({
                   Transcript
                 </h2>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    setShowGeminiTx((v) => !v);
-                    setShowWhisper(false);
-                    setShowAssemblyAI(false);
-                    setShowManualTx(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
-                >
-                  Gemini
-                </button>
-                <button
-                  onClick={() => {
-                    setShowWhisper((v) => !v);
-                    setShowGeminiTx(false);
-                    setShowAssemblyAI(false);
-                    setShowManualTx(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
-                >
-                  Whisper
-                </button>
-                <button
-                  onClick={() => {
-                    setShowAssemblyAI((v) => !v);
-                    setShowWhisper(false);
-                    setShowManualTx(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
-                >
-                  AssemblyAI
-                </button>
-                <button
-                  onClick={() => {
-                    setShowManualTx((v) => !v);
-                    setShowWhisper(false);
-                    setShowAssemblyAI(false);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
-                >
-                  Paste
-                </button>
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                {detail.transcript.length > 0 && (
+                  <button
+                    onClick={() => {
+                      setShowTxSources((v) => !v);
+                      toggleTranscriptSource(null);
+                    }}
+                    aria-expanded={showTxSources}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Replace transcript
+                    <ChevronDown className={`h-3 w-3 ${showTxSources ? 'rotate-180' : ''}`} />
+                  </button>
+                )}
                 <button
                   onClick={async () => {
                     setVerifyingRefs(true);
@@ -1949,7 +1936,7 @@ export function LectureStudio({
                     }
                   }}
                   disabled={verifyingRefs || detail.transcript.length === 0}
-                  className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                   title="Cross-check Quran & Hadith across whole transcript"
                 >
                   {verifyingRefs ? (
@@ -1959,16 +1946,39 @@ export function LectureStudio({
                   )}
                   Cross-check
                 </button>
+              </div>
+            </div>
+
+            {(showTxSources || detail.transcript.length === 0) && (
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-4 py-2.5">
                 <button
                   onClick={handleReextract}
                   disabled={reextracting}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
                   title="Re-extract YouTube captions"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 >
-                  <RefreshCw className={`h-3 w-3 ${reextracting ? 'animate-spin' : ''}`} />
+                  {reextracting && <Loader2 className="h-3 w-3 animate-spin" />}
+                  YouTube captions
                 </button>
+                {([
+                  ['gemini', 'Gemini', showGeminiTx],
+                  ['whisper', 'Whisper', showWhisper],
+                  ['assemblyai', 'AssemblyAI', showAssemblyAI],
+                  ['paste', 'Paste text', showManualTx],
+                ] as const).map(([source, label, open]) => (
+                  <button
+                    key={source}
+                    onClick={() => toggleTranscriptSource(source)}
+                    aria-expanded={open}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                      open ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
-            </div>
+            )}
 
             {showGeminiTx && (
               <div className="border-b border-slate-200 bg-blue-50/50 p-3 space-y-2.5">
@@ -2474,115 +2484,40 @@ export function LectureStudio({
 
         {/* RIGHT PANE */}
         <div style={layout === 'classic' ? undefined : { display: 'none' }} className="space-y-4 lg:col-span-7">
-          {/* Recommended Learning Hub Workflow Bar */}
-          <div className="no-print grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-2.5 sm:grid-cols-4">
-            <div
-              className={`rounded-lg border px-2.5 py-2 text-xs ${
-                detail.transcript.length > 0
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
-              }`}
-            >
-              <div className="font-semibold">Lecture transcript</div>
-            </div>
-            <button
-              onClick={() => {
-                setActiveTab('ai_notes');
-                setNoteFormat('detailed');
-              }}
-              className={`rounded-lg border px-2.5 py-2 text-left text-xs transition ${
-                activeTab === 'ai_notes' && noteFormat === 'detailed'
-                  ? 'border-blue-500 bg-blue-50 text-blue-900'
-                  : aiMarkdown
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <div className="font-semibold">Detailed notes</div>
-            </button>
-            <button
-              onClick={() => {
-                setActiveTab('ai_notes');
-                setNoteFormat('concise');
-              }}
-              className={`rounded-lg border px-2.5 py-2 text-left text-xs transition ${
-                activeTab === 'ai_notes' && noteFormat === 'concise'
-                  ? 'border-blue-500 bg-blue-50 text-blue-900'
-                  : conciseMarkdown
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <div className="font-semibold">Revision notes</div>
-            </button>
-            <button
-              onClick={() => setActiveTab('flashcards')}
-              className={`rounded-lg border px-2.5 py-2 text-left text-xs transition ${
-                activeTab === 'flashcards'
-                  ? 'border-blue-500 bg-blue-50 text-blue-900'
-                  : flashcards.length > 0
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <div className="font-semibold">Self-assessment</div>
-            </button>
-          </div>
-
           {/* Tabs */}
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2">
-            <div className="flex flex-wrap gap-1">
-              {[
-                { id: 'ai_notes', label: 'AI study notes', icon: NotebookPen },
-                { id: 'personal', label: 'Personal notebook', icon: BookOpen },
-                { id: 'attachments', label: `References (${attachments.length})`, icon: Paperclip },
-                { id: 'flashcards', label: `Flashcards (${flashcards.length})`, icon: Layers },
-                {
-                  id: 'evidence',
-                  label: `Evidence (${
-                    (detail.verified_evidence?.quran?.length || 0) +
-                    (detail.verified_evidence?.hadith?.length || 0) +
-                    (detail.verified_evidence?.salaf_tafsir?.length || 0)
-                  })`,
-                  icon: ShieldCheck,
-                },
-                { id: 'intelligence', label: 'Intelligence', icon: Activity },
-                { id: 'quiz', label: 'Quiz', icon: HelpCircle },
-                { id: 'chat', label: 'Ask AI', icon: MessageSquare },
-                { id: 'mcp', label: 'MCP tools', icon: Link2 },
-              ].map((t) => {
-                const Icon = t.icon;
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => setActiveTab(t.id as StudioTab)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      activeTab === t.id
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {(activeTab === 'personal' || editingAiNotes) && (
+          <div className="no-print flex flex-wrap border-b border-slate-200">
+            {([
+              { id: 'ai_notes', label: 'Notes' },
+              { id: 'personal', label: 'Notebook' },
+              { id: 'flashcards', label: 'Flashcards', count: flashcards.length },
+              { id: 'quiz', label: 'Quiz' },
+              { id: 'chat', label: 'Ask AI' },
+              { id: 'attachments', label: 'References', count: attachments.length },
+              {
+                id: 'evidence',
+                label: 'Evidence',
+                count:
+                  (detail.verified_evidence?.quran?.length || 0) +
+                  (detail.verified_evidence?.hadith?.length || 0) +
+                  (detail.verified_evidence?.salaf_tafsir?.length || 0),
+              },
+              { id: 'intelligence', label: 'Intelligence' },
+              { id: 'mcp', label: 'MCP' },
+            ] as Array<{ id: StudioTab; label: string; count?: number }>).map((t) => (
               <button
-                onClick={handleSaveNotebook}
-                disabled={savingNotes}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                aria-current={activeTab === t.id ? 'page' : undefined}
+                className={`-mb-px border-b-2 px-2 py-2 text-xs font-semibold ${
+                  activeTab === t.id
+                    ? 'border-blue-600 text-blue-700'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
               >
-                {savingNotes ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Save className="h-3.5 w-3.5" />
-                )}
-                {savedNotice ? 'Saved!' : 'Save notebook'}
+                {t.label}
+                {t.count ? ` (${t.count})` : ''}
               </button>
-            )}
+            ))}
           </div>
 
           {notesError && (
@@ -2600,7 +2535,7 @@ export function LectureStudio({
           {/* TAB 1: AI STUDY ASSISTANT (Module 03) */}
           {activeTab === 'ai_notes' && (
             <div className="print-clean-container rounded-xl border border-slate-200 bg-white">
-              <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
                     <button
@@ -2611,7 +2546,7 @@ export function LectureStudio({
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      Detailed notes
+                      Detailed
                     </button>
                     <button
                       onClick={() => setNoteFormat('concise')}
@@ -2621,20 +2556,19 @@ export function LectureStudio({
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      Concise revision
+                      Concise
                     </button>
                   </div>
 
-                  <select
-                    value={outputLang}
-                    onChange={(e) => setOutputLang(e.target.value as OutputLanguage)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                  <button
+                    type="button"
+                    onClick={() => setShowNoteOptions((v) => !v)}
+                    aria-expanded={showNoteOptions}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    <option value="English">English</option>
-                    <option value="Urdu">Urdu (اردو)</option>
-                    <option value="Roman Urdu">Roman Urdu</option>
-                    <option value="Arabic">Arabic (العربية)</option>
-                  </select>
+                    Options ({outputLang}{noteFormat === 'detailed' && customInstructions.trim() ? ', custom prompt' : ''})
+                    <ChevronDown className={`h-3.5 w-3.5 ${showNoteOptions ? 'rotate-180' : ''}`} />
+                  </button>
 
                   {noteFormat === 'detailed' ? (
                     <>
@@ -2652,9 +2586,94 @@ export function LectureStudio({
                         ) : (
                           <NotebookPen className="h-3.5 w-3.5" />
                         )}
-                        {aiMarkdown ? 'Regenerate detailed notes' : 'Generate detailed notes'}
+                        {aiMarkdown ? 'Regenerate' : 'Generate notes'}
                       </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={handleGenerateConcise}
+                      disabled={generatingConcise || detail.transcript.length === 0}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 ${
+                        editingAiNotes
+                          ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                          : 'bg-blue-600 text-white hover:bg-blue-700'
+                      }`}
+                    >
+                      {generatingConcise ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <NotebookPen className="h-3.5 w-3.5" />
+                      )}
+                      {conciseMarkdown ? 'Regenerate' : 'Generate notes'}
+                    </button>
+                  )}
+                </div>
 
+                {(noteFormat === 'detailed' ? aiMarkdown : conciseMarkdown) && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={async () => {
+                        setVerifyingRefs(true);
+                        setNotesError('');
+                        try {
+                          const rep = await api.verifyReferences(lectureId, noteFormat);
+                          setVerifyReport(rep);
+                        } catch (err) {
+                          setNotesError((err as Error).message);
+                        } finally {
+                          setVerifyingRefs(false);
+                        }
+                      }}
+                      disabled={verifyingRefs}
+                      title="Cross-check Quran & Hadith in these notes"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    >
+                      {verifyingRefs && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {verifyingRefs ? 'Cross-checking...' : 'Cross-check'}
+                    </button>
+
+                    <button
+                      onClick={() => setEditingAiNotes((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      {editingAiNotes ? 'Preview' : 'Edit'}
+                    </button>
+                    {editingAiNotes && saveNotebookButton}
+                  </div>
+                )}
+              </div>
+
+              {showNoteOptions && (
+                <div className="no-print border-b border-slate-200 bg-slate-50 px-5 py-3 space-y-3">
+                  <label className="flex items-center gap-2 text-xs text-slate-600">
+                    Notes language
+                    <select
+                      value={outputLang}
+                      onChange={(e) => setOutputLang(e.target.value as OutputLanguage)}
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                    >
+                      <option value="English">English</option>
+                      <option value="Urdu">Urdu (اردو)</option>
+                      <option value="Roman Urdu">Roman Urdu</option>
+                      <option value="Arabic">Arabic (العربية)</option>
+                    </select>
+                  </label>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none">
+                      <input
+                        type="checkbox"
+                        checked={useLinked}
+                        onChange={(e) => {
+                          setUseLinked(e.target.checked);
+                          localStorage.setItem('mlh.useLinked', e.target.checked ? 'yes' : 'no');
+                        }}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                      />
+                      Use linked Mutoon &amp; books
+                    </label>
+                    {noteFormat === 'detailed' && (
+                      <>
                       <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none">
                         <input
                           type="checkbox"
@@ -2707,74 +2726,11 @@ export function LectureStudio({
                         />
                         Auto-format (app fonts and cards)
                       </label>
-
-                      <button
-                        type="button"
-                        onClick={() => setShowCustomPrompt((v) => !v)}
-                        className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-                      >
-                        {showCustomPrompt ? 'Hide prompt' : 'Custom prompt'}
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={handleGenerateConcise}
-                      disabled={generatingConcise || detail.transcript.length === 0}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 ${
-                        editingAiNotes
-                          ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                          : 'bg-emerald-600 text-white hover:bg-emerald-700'
-                      }`}
-                    >
-                      {generatingConcise ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <NotebookPen className="h-3.5 w-3.5" />
-                      )}
-                      {conciseMarkdown ? 'Regenerate concise notes' : 'Generate concise notes'}
-                    </button>
-                  )}
-                </div>
-
-                {(noteFormat === 'detailed' ? aiMarkdown : conciseMarkdown) && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={async () => {
-                        setVerifyingRefs(true);
-                        setNotesError('');
-                        try {
-                          const rep = await api.verifyReferences(lectureId, noteFormat);
-                          setVerifyReport(rep);
-                        } catch (err) {
-                          setNotesError((err as Error).message);
-                        } finally {
-                          setVerifyingRefs(false);
-                        }
-                      }}
-                      disabled={verifyingRefs}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60"
-                    >
-                      {verifyingRefs ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      )}
-                      {verifyingRefs ? 'Cross-checking...' : 'Cross-check Quran & Hadith'}
-                    </button>
-
-                    <button
-                      onClick={() => setEditingAiNotes((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      {editingAiNotes ? 'Preview notes' : 'Edit notes'}
-                    </button>
+                      </>
+                    )}
                   </div>
-                )}
-              </div>
-
-              {showCustomPrompt && noteFormat === 'detailed' && (
-                <div className="no-print border-b border-slate-200 bg-slate-50 px-5 py-3 space-y-2">
+                  {noteFormat === 'detailed' && (
+                    <>
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-700">
                       {usePredefinedPrompt
@@ -2790,6 +2746,8 @@ export function LectureStudio({
                     placeholder="e.g. Write clean bullet-point notes with practical examples and 5 quiz questions only..."
                     className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs focus:border-blue-500 focus:outline-none"
                   />
+                    </>
+                  )}
                 </div>
               )}
 
@@ -3030,6 +2988,7 @@ export function LectureStudio({
           {/* TAB 2: PERSONAL NOTEBOOK (Module 04) */}
           {activeTab === 'personal' && (
             <div className="space-y-4">
+              <div className="flex justify-end">{saveNotebookButton}</div>
               <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-blue-50/60 px-3.5 py-2.5">
                   <div className="text-xs text-blue-900">
