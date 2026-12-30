@@ -1,3 +1,4 @@
+import { Dialog } from '../ui/Dialog';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 import ReactMarkdown from 'react-markdown';
@@ -28,12 +29,12 @@ import {
   RotateCcw,
   Save,
   Search,
-  Send,
   Trash2,
   X,
 } from 'lucide-react';
 import { api } from '../api';
 import { buildPdfFontCss } from '../fontPrefs';
+import { LectureChat } from './LectureChat';
 import IntelligencePanel from './IntelligencePanel';
 import VerifiedEvidencePanel from './VerifiedEvidencePanel';
 import { StructuredNotesView } from './StructuredNotesView';
@@ -59,7 +60,7 @@ interface Props {
   onBack: () => void;
   onOpenLecture: (id: number) => void;
   onUpdated: () => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (section: 'assistant' | 'transcription') => void;
 }
 
 const EXPORT_FORMATS = [
@@ -135,12 +136,12 @@ const ATTACHMENT_TYPE_LABELS: Record<string, string> = {
 };
 
 const SPEAKER_BADGE_COLORS: Record<string, string> = {
-  A: 'bg-blue-100 text-blue-800',
-  B: 'bg-emerald-100 text-emerald-800',
-  C: 'bg-purple-100 text-purple-800',
-  D: 'bg-amber-100 text-amber-800',
-  E: 'bg-rose-100 text-rose-800',
-  F: 'bg-cyan-100 text-cyan-800',
+  A: 'bg-accent-soft text-accent-ink',
+  B: 'bg-ok-soft text-ok-ink',
+  C: 'bg-info-soft text-info-ink',
+  D: 'bg-warn-soft text-warn-ink',
+  E: 'bg-bad-soft text-bad-ink',
+  F: 'bg-info-soft text-info-ink',
 };
 
 const NOTE_MAKING_TOOL_NAMES = new Set([
@@ -187,10 +188,10 @@ const NOTE_MAKING_TOOL_NAMES = new Set([
 ]);
 
 const HIGHLIGHT_COLORS: Record<HighlightItem['color'], string> = {
-  amber: 'bg-amber-100 border-amber-300 text-amber-900',
-  emerald: 'bg-emerald-100 border-emerald-300 text-emerald-900',
-  cobalt: 'bg-blue-100 border-blue-300 text-blue-900',
-  rose: 'bg-rose-100 border-rose-300 text-rose-900',
+  amber: 'bg-warn-soft border-warn-line text-warn-ink',
+  emerald: 'bg-ok-soft border-ok-line text-ok-ink',
+  cobalt: 'bg-accent-soft border-accent-line text-accent-ink',
+  rose: 'bg-bad-soft border-bad-line text-bad-ink',
 };
 
 mermaid.initialize({
@@ -327,9 +328,9 @@ function MermaidBlock({ code }: { code: string }) {
 
   if (!svg) {
     return (
-      <div className="my-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="my-3 rounded-lg border border-line bg-sunken p-3">
         {failed && (
-          <div className="mb-1.5 text-[10px] font-semibold text-slate-700">
+          <div className="mb-1.5 text-2xs font-semibold text-ink-2">
             Diagram source (auto-format unavailable)
           </div>
         )}
@@ -342,7 +343,7 @@ function MermaidBlock({ code }: { code: string }) {
   return (
     <div
       ref={ref}
-      className="my-3 overflow-x-auto rounded-lg border border-slate-200 bg-white p-3 [&_svg]:max-w-full [&_svg]:h-auto [&_svg]:mx-auto"
+      className="my-3 overflow-x-auto rounded-lg border border-line bg-surface p-3 [&_svg]:max-w-full [&_svg]:h-auto [&_svg]:mx-auto"
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
@@ -608,9 +609,6 @@ export function LectureStudio({
   const [quizError, setQuizError] = useState('');
   // Interactive Lecture Q&A Chat (StudyLens)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [chatInput, setChatInput] = useState('');
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatError, setChatError] = useState('');
   const [showWhisper, setShowWhisper] = useState(false);
   const [whisperModel, setWhisperModel] = useState('base');
   const [whisperTranscribing, setWhisperTranscribing] = useState(false);
@@ -794,8 +792,6 @@ export function LectureStudio({
     setLoading(true);
     setNotesError('');
     setChatMessages([]);
-    setChatInput('');
-    setChatError('');
     setQuizQuestions([]);
     setQuizAnswers({});
     setQuizError('');
@@ -1329,23 +1325,23 @@ export function LectureStudio({
 
   if (!loading && !detail) {
     return (
-      <div className="mx-auto mt-10 max-w-md space-y-3 rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-sm">
-        <p className="text-sm font-bold text-slate-900">Could not open Lecture Studio</p>
-        <p className="text-xs text-rose-700">
+      <div className="mx-auto mt-10 max-w-md space-y-3 rounded-2xl border border-bad-line bg-surface p-6 text-center shadow-sm">
+        <p className="text-sm font-bold text-ink">This lecture could not be opened</p>
+        <p className="text-xs text-bad-ink">
           {notesError || 'Lecture not found. The server may be running from a different database folder.'}
         </p>
         <div className="flex justify-center gap-2 pt-1">
           <button
             type="button"
             onClick={onBack}
-            className="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-line px-3.5 py-1.5 text-xs font-semibold text-ink-2 hover:bg-sunken"
           >
             Back
           </button>
           <button
             type="button"
             onClick={() => void loadDetail()}
-            className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+            className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong"
           >
             Retry
           </button>
@@ -1356,9 +1352,9 @@ export function LectureStudio({
 
   if (loading || !detail) {
     return (
-      <div className="flex h-64 items-center justify-center text-slate-500">
+      <div className="flex h-64 items-center justify-center text-ink-3">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading Lecture Studio...
+        Opening the lecture
       </div>
     );
   }
@@ -1546,7 +1542,7 @@ export function LectureStudio({
     <button
       onClick={handleSaveNotebook}
       disabled={savingNotes}
-      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+      className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
     >
       {savingNotes ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
       {savedNotice ? 'Saved' : activeTab === 'personal' ? 'Save notebook' : 'Save notes'}
@@ -1560,7 +1556,7 @@ export function LectureStudio({
           key={key}
           onClick={() => chooseLayout(key)}
           className={`rounded-lg border px-2.5 py-1.5 ${
-            layout === key ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700'
+            layout === key ? 'border-accent bg-accent-soft text-accent-ink' : 'border-line bg-surface text-ink-2'
           }`}
         >
           {label}
@@ -1569,7 +1565,7 @@ export function LectureStudio({
       {layout !== 'classic' && (
         <button
           onClick={() => setFullScreen((v) => !v)}
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700"
+          className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-ink-2"
         >
           {fullScreen ? 'Exit full screen' : 'Full screen'}
         </button>
@@ -1605,18 +1601,18 @@ export function LectureStudio({
       <div className="print-page-frame hidden" aria-hidden="true" />
 
       {/* Studio Header */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-3.5">
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBack}
-            className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-line p-2 text-ink-2 hover:bg-sunken"
             title="Back to library"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-slate-900">{lecture.title}</h1>
-            <p className="flex flex-wrap gap-x-3 text-xs text-slate-500">
+            <h1 dir="auto" className="lecture-title">{lecture.title}</h1>
+            <p className="flex flex-wrap gap-x-3 text-xs text-ink-3">
               <span>{lecture.channel}</span>
               <span>{lecture.subject} / {lecture.course}</span>
               {lecture.spoken_language && lecture.spoken_language !== 'auto' && (
@@ -1645,24 +1641,24 @@ export function LectureStudio({
             const prevLec = pos > 0 ? siblings[pos - 1] : null;
             const nextLec = pos < siblings.length - 1 ? siblings[pos + 1] : null;
             return (
-              <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+              <div className="inline-flex items-center overflow-hidden rounded-lg border border-line bg-sunken">
                 <button
                   disabled={!prevLec}
                   onClick={() => prevLec && onOpenLecture(prevLec.id)}
                   title={prevLec ? `Previous: ${prevLec.title}` : 'First lecture in course'}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-white disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-ink-2 hover:bg-surface disabled:opacity-40"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Prev
                 </button>
-                <span className="border-x border-slate-200 bg-white px-2.5 py-1.5 tabular-nums text-[11px] font-semibold text-slate-600">
+                <span className="border-x border-line bg-surface px-2.5 py-1.5 tabular-nums text-2xs font-semibold text-ink-2">
                   {pos + 1} / {siblings.length}
                 </span>
                 <button
                   disabled={!nextLec}
                   onClick={() => nextLec && onOpenLecture(nextLec.id)}
                   title={nextLec ? `Next: ${nextLec.title}` : 'Last lecture in course'}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-white disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-ink-2 hover:bg-surface disabled:opacity-40"
                 >
                   Next
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -1678,8 +1674,8 @@ export function LectureStudio({
             title={lecture.is_bookmarked ? 'Remove bookmark' : 'Bookmark lecture'}
             className={`inline-flex items-center rounded-lg border px-2.5 py-1.5 ${
               lecture.is_bookmarked
-                ? 'border-amber-300 bg-amber-50 text-amber-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-warn-line bg-warn-soft text-warn-ink'
+                : 'border-line bg-surface text-ink-2 hover:bg-sunken'
             }`}
           >
             <Bookmark className={`h-4 w-4 ${lecture.is_bookmarked ? 'fill-current' : ''}`} />
@@ -1689,8 +1685,8 @@ export function LectureStudio({
             onClick={handleToggleComplete}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
               lecture.is_completed
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-ok-line bg-ok-soft text-ok-ink'
+                : 'border-line bg-surface text-ink-2 hover:bg-sunken'
             }`}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1701,7 +1697,7 @@ export function LectureStudio({
             <button
               onClick={() => setShowExportMenu((v) => !v)}
               aria-expanded={showExportMenu}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken"
             >
               <Download className="h-3.5 w-3.5" />
               Export
@@ -1711,21 +1707,21 @@ export function LectureStudio({
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setShowExportMenu(false)} />
                 <div
-                  className="absolute left-0 z-30 mt-1 w-52 rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium text-slate-700 shadow-lg"
+                  className="absolute left-0 z-30 mt-1 w-52 rounded-lg border border-line bg-surface p-1 text-xs font-medium text-ink-2 shadow-lg"
                   onClick={() => setShowExportMenu(false)}
                 >
-                  <button onClick={handleExportPdf} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-slate-100">
+                  <button onClick={handleExportPdf} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-subtle">
                     Print or save as PDF
                   </button>
-                  <button onClick={handleSaveToObsidian} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-slate-100">
+                  <button onClick={handleSaveToObsidian} className="block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-subtle">
                     Save to Obsidian
                   </button>
-                  <div className="my-1 border-t border-slate-100" />
+                  <div className="my-1 border-t border-line" />
                   {EXPORT_FORMATS.map((f) => (
                     <a
                       key={f.id}
                       href={`/api/lectures/${lectureId}/export?format=${f.id}`}
-                      className="block rounded-md px-2.5 py-1.5 hover:bg-slate-100"
+                      className="block rounded-md px-2.5 py-1.5 hover:bg-subtle"
                     >
                       {f.label}
                     </a>
@@ -1739,7 +1735,7 @@ export function LectureStudio({
             onClick={() => setShowShortcuts(true)}
             title="Keyboard shortcuts (?)"
             aria-label="Keyboard shortcuts"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken"
           >
             <Keyboard className="h-3.5 w-3.5" />
           </button>
@@ -1749,7 +1745,7 @@ export function LectureStudio({
       </div>
 
       {obsidianMsg && (
-        <div className="no-print rounded-xl border border-purple-200 bg-purple-50 px-4 py-2.5 text-xs font-medium text-purple-900">
+        <div className="no-print rounded-xl border border-info-line bg-info-soft px-4 py-2.5 text-xs font-medium text-info-ink">
           {obsidianMsg}
         </div>
       )}
@@ -1815,10 +1811,10 @@ export function LectureStudio({
             };
 
             return (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-5 text-center space-y-3">
+              <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-sunken p-5 text-center space-y-3">
                 <div>
-                  <div className="text-sm font-bold text-slate-900">{lecture.title}</div>
-                  <div className="flex flex-wrap justify-center gap-x-3 text-xs text-slate-500">
+                  <div className="text-sm font-bold text-ink">{lecture.title}</div>
+                  <div className="flex flex-wrap justify-center gap-x-3 text-xs text-ink-3">
                     <span>{isLocalVideo ? 'Local video lecture' : 'Local audio lecture'}</span>
                     <span>{lecture.course}</span>
                   </div>
@@ -1840,18 +1836,18 @@ export function LectureStudio({
                     className="w-full"
                   />
                 )}
-                <div className="flex w-full items-center justify-between text-[11px] text-slate-600 pt-0.5">
+                <div className="flex w-full items-center justify-between text-2xs text-ink-2 pt-0.5">
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={autoAdvance}
                       onChange={(e) => setAutoAdvance(e.target.checked)}
-                      className="rounded border-slate-300 text-emerald-600"
+                      className="rounded border-line-strong text-ok-ink"
                     />
                     Auto-complete (90%) &amp; advance to next
                   </label>
                   {autoToast && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
+                    <span className="rounded-sm bg-ok-soft px-2 py-0.5 font-semibold text-ok-ink">
                       {autoToast}
                     </span>
                   )}
@@ -1859,7 +1855,7 @@ export function LectureStudio({
               </div>
             );
           })() : (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-black aspect-video">
+            <div className="overflow-hidden rounded-xl border border-line bg-black aspect-video">
               <iframe
                 key={playerKey}
                 className="h-full w-full"
@@ -1879,10 +1875,10 @@ export function LectureStudio({
           {layout === 'study' && (
             <>
               <div className="study-divider-y" onPointerDown={startDrag('y')} title="Drag to resize" />
-              <div className="study-notes rounded-xl border border-slate-200 bg-white p-2">
+              <div className="study-notes rounded-xl border border-line bg-surface p-2">
                 <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-slate-700">Personal notes</span>
-                  <span className="text-slate-500">{noteStatus}</span>
+                  <span className="font-semibold text-ink-2">Personal notes</span>
+                  <span className="text-ink-3">{noteStatus}</span>
                 </div>
                 <StudyTools text={personalMd} onChange={editStudyNote} player={playerControl} />
                 <textarea
@@ -1890,18 +1886,18 @@ export function LectureStudio({
                   value={personalMd}
                   onChange={(e) => editStudyNote(e.target.value)}
                   placeholder="Write your notes while you watch…"
-                  className="w-full flex-1 resize-none rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-none"
+                  className="w-full flex-1 resize-none rounded-lg border border-line-strong p-3 text-sm focus:border-accent focus:outline-none"
                 />
               </div>
             </>
           )}
 
           {/* Transcript Manager */}
-          <div style={layout === 'classic' ? undefined : { display: 'none' }} className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div style={layout === 'classic' ? undefined : { display: 'none' }} className="flex flex-col rounded-xl border border-line bg-surface overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
               <div className="shrink-0">
                 <h2
-                  className="text-sm font-semibold text-slate-900"
+                  className="text-sm font-semibold text-ink"
                   title="Click any timestamp to jump. Edit a segment to correct captions."
                 >
                   Transcript
@@ -1915,7 +1911,7 @@ export function LectureStudio({
                       toggleTranscriptSource(null);
                     }}
                     aria-expanded={showTxSources}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-sunken"
                   >
                     Replace transcript
                     <ChevronDown className={`h-3 w-3 ${showTxSources ? 'rotate-180' : ''}`} />
@@ -1936,7 +1932,7 @@ export function LectureStudio({
                     }
                   }}
                   disabled={verifyingRefs || detail.transcript.length === 0}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-sunken disabled:opacity-60"
                   title="Cross-check Quran & Hadith across whole transcript"
                 >
                   {verifyingRefs ? (
@@ -1950,12 +1946,12 @@ export function LectureStudio({
             </div>
 
             {(showTxSources || detail.transcript.length === 0) && (
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 px-4 py-2.5">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2.5">
                 <button
                   onClick={handleReextract}
                   disabled={reextracting}
                   title="Re-extract YouTube captions"
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-sunken disabled:opacity-60"
                 >
                   {reextracting && <Loader2 className="h-3 w-3 animate-spin" />}
                   YouTube captions
@@ -1971,7 +1967,7 @@ export function LectureStudio({
                     onClick={() => toggleTranscriptSource(source)}
                     aria-expanded={open}
                     className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
-                      open ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                      open ? 'border-accent bg-accent-soft text-accent-ink' : 'border-line text-ink-2 hover:bg-sunken'
                     }`}
                   >
                     {label}
@@ -1981,15 +1977,15 @@ export function LectureStudio({
             )}
 
             {showGeminiTx && (
-              <div className="border-b border-slate-200 bg-blue-50/50 p-3 space-y-2.5">
+              <div className="border-b border-line bg-accent-soft p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold text-blue-900">
+                  <p className="text-2xs font-semibold text-accent-ink">
                     Transcribe audio or video with Gemini (free tier eligible)
                   </p>
                   <button
                     onClick={() => handleGeminiTranscribe()}
                     disabled={geminiTranscribing}
-                    className="rounded-md bg-blue-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="rounded-md bg-accent px-3 py-1 text-2xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
                   >
                     {geminiTranscribing
                       ? 'Transcribing...'
@@ -1999,13 +1995,13 @@ export function LectureStudio({
                   </button>
                 </div>
                 {lecture.youtube_video_id.startsWith('local_') || lecture.url.startsWith('/api/uploads/') ? (
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-2xs text-ink-2">
                     Stored local audio detected — uploads directly to Gemini (no re-upload needed).
                   </p>
                 ) : (
-                  <div className="flex items-center justify-between text-[11px] text-slate-600">
+                  <div className="flex items-center justify-between text-2xs text-ink-2">
                     <span>Or upload audio/video (.mp3, .mp4, .wav, .m4a):</span>
-                    <label className="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">
+                    <label className="cursor-pointer rounded-md border border-line-strong bg-surface px-2.5 py-1 font-semibold text-ink-2 hover:bg-sunken">
                       {geminiTranscribing ? 'Uploading...' : 'Upload & transcribe'}
                       <input
                         type="file"
@@ -2023,16 +2019,16 @@ export function LectureStudio({
                 )}
                 {geminiProgress && (
                   <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-blue-900">
+                    <div className="flex items-center justify-between text-2xs font-medium text-accent-ink">
                       <span>{geminiProgress.stage}</span>
                       <span className="flex flex-wrap gap-x-3 tabular-nums">
                         <span>{geminiProgress.percent}%</span>
                         <span>Est. remaining: {formatEta(geminiProgress.eta_seconds)}</span>
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-blue-100">
+                    <div className="h-2 w-full overflow-hidden bg-accent-soft">
                       <div
-                        className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                        className="h-full bg-accent transition-all duration-300"
                         style={{ width: `${geminiProgress.percent}%` }}
                       />
                     </div>
@@ -2042,15 +2038,15 @@ export function LectureStudio({
             )}
 
             {showWhisper && (
-              <div className="border-b border-slate-200 bg-emerald-50/50 p-3 space-y-2.5">
+              <div className="border-b border-line bg-ok-soft p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold text-emerald-900">
+                  <p className="text-2xs font-semibold text-ok-ink">
                     Local OpenAI Whisper transcription (offline)
                   </p>
                   <select
                     value={whisperModel}
                     onChange={(e) => setWhisperModel(e.target.value)}
-                    className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px]"
+                    className="rounded border border-line-strong bg-surface px-2 py-0.5 text-2xs"
                   >
                     <option value="tiny">Tiny (fastest)</option>
                     <option value="base">Base (balanced)</option>
@@ -2059,22 +2055,22 @@ export function LectureStudio({
                   </select>
                 </div>
                 {lecture.youtube_video_id.startsWith('local_') || lecture.url.startsWith('/api/uploads/') ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2">
-                    <span className="text-[11px] text-slate-700">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ok-line bg-surface px-3 py-2">
+                    <span className="text-2xs text-ink-2">
                       Stored local audio detected — transcribes directly offline (no re-upload needed).
                     </span>
                     <button
                       onClick={() => handleWhisperTranscribe()}
                       disabled={whisperTranscribing}
-                      className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                      className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
                     >
                       {whisperTranscribing ? 'Transcribing...' : 'Transcribe stored audio'}
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between text-[11px] text-slate-600">
+                  <div className="flex items-center justify-between text-2xs text-ink-2">
                     <span>Upload audio/video (.mp3, .mp4, .wav, .m4a):</span>
-                    <label className="cursor-pointer rounded-md bg-emerald-700 px-2.5 py-1 font-semibold text-white hover:bg-emerald-800">
+                    <label className="cursor-pointer rounded-md bg-accent px-2.5 py-1 font-semibold text-on-accent hover:bg-accent-strong">
                       {whisperTranscribing ? 'Transcribing...' : 'Upload & transcribe'}
                       <input
                         type="file"
@@ -2092,16 +2088,16 @@ export function LectureStudio({
                 )}
                 {whisperProgress && (
                   <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-emerald-900">
+                    <div className="flex items-center justify-between text-2xs font-medium text-ok-ink">
                       <span>{whisperProgress.stage}</span>
                       <span className="flex flex-wrap gap-x-3 tabular-nums">
                         <span>{whisperProgress.percent}%</span>
                         <span>Est. remaining: {formatEta(whisperProgress.eta_seconds)}</span>
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-emerald-100">
+                    <div className="h-2 w-full overflow-hidden bg-ok-soft">
                       <div
-                        className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                        className="h-full bg-ok transition-all duration-300"
                         style={{ width: `${whisperProgress.percent}%` }}
                       />
                     </div>
@@ -2111,27 +2107,27 @@ export function LectureStudio({
             )}
 
             {showAssemblyAI && (
-              <div className="border-b border-slate-200 bg-indigo-50/50 p-3 space-y-2.5">
+              <div className="border-b border-line bg-info-soft p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold text-indigo-900">
+                  <p className="text-2xs font-semibold text-info-ink">
                     Transcribe audio or video with AssemblyAI
                   </p>
                   <button
-                    onClick={onOpenSettings}
-                    className="text-[11px] font-semibold text-indigo-700 hover:underline"
+                    onClick={() => onOpenSettings('transcription')}
+                    className="text-2xs font-semibold text-info-ink hover:underline"
                   >
                     Configure API key
                   </button>
                 </div>
                 {lecture.youtube_video_id.startsWith('local_') || lecture.url.startsWith('/api/uploads/') ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-white px-3 py-2">
-                    <span className="text-[11px] text-slate-700">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-info-line bg-surface px-3 py-2">
+                    <span className="text-2xs text-ink-2">
                       Stored local audio detected — uploads directly to AssemblyAI (no re-upload needed).
                     </span>
                     <button
                       onClick={() => handleAssemblyAITranscribe()}
                       disabled={aaiTranscribing}
-                      className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                      className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
                     >
                       {aaiTranscribing ? 'Transcribing...' : 'Transcribe stored audio'}
                     </button>
@@ -2143,12 +2139,12 @@ export function LectureStudio({
                       value={aaiAudioUrl}
                       onChange={(e) => setAaiAudioUrl(e.target.value)}
                       placeholder="Optional audio URL (leave empty to use this lecture's YouTube link)"
-                      className="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      className="flex-1 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs"
                     />
                     <button
                       onClick={() => handleAssemblyAITranscribe()}
                       disabled={aaiTranscribing}
-                      className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                      className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
                     >
                       {aaiTranscribing
                         ? 'Transcribing...'
@@ -2159,19 +2155,19 @@ export function LectureStudio({
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-900 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-2xs font-medium text-info-ink cursor-pointer">
                     <input
                       type="checkbox"
                       checked={aaiSpeakerLabels}
                       onChange={(e) => setAaiSpeakerLabels(e.target.checked)}
-                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="rounded border-line-strong text-info-ink focus:ring-info"
                     />
                     Speaker diarization (A, B, C...)
                   </label>
                   <select
                     value={aaiLanguage}
                     onChange={(e) => setAaiLanguage(e.target.value)}
-                    className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] text-slate-700"
+                    className="rounded border border-line-strong bg-surface px-2 py-0.5 text-2xs text-ink-2"
                   >
                     <option value="auto">Auto-detect language</option>
                     <option value="en">English</option>
@@ -2189,10 +2185,10 @@ export function LectureStudio({
                   {AAI_FEATURE_LABELS.map((f) => (
                     <label
                       key={f.key}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
+                      className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-2xs font-medium cursor-pointer ${
                         aaiFeatures[f.key]
-                          ? 'border-indigo-400 bg-indigo-100 text-indigo-900'
-                          : 'border-slate-200 bg-white text-slate-600'
+                          ? 'border-info-line bg-info-soft text-info-ink'
+                          : 'border-line bg-surface text-ink-2'
                       }`}
                     >
                       <input
@@ -2214,9 +2210,9 @@ export function LectureStudio({
                   ))}
                 </div>
                 {!(lecture.youtube_video_id.startsWith('local_') || lecture.url.startsWith('/api/uploads/')) && (
-                  <div className="flex items-center justify-between text-[11px] text-slate-600">
+                  <div className="flex items-center justify-between text-2xs text-ink-2">
                     <span>Or upload a local file (.mp3, .mp4, .wav, .m4a, .webm):</span>
-                    <label className="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">
+                    <label className="cursor-pointer rounded-md border border-line-strong bg-surface px-2.5 py-1 font-semibold text-ink-2 hover:bg-sunken">
                       {aaiTranscribing ? 'Uploading...' : 'Upload & transcribe'}
                       <input
                         type="file"
@@ -2234,16 +2230,16 @@ export function LectureStudio({
                 )}
                 {aaiProgress && (
                   <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-indigo-900">
+                    <div className="flex items-center justify-between text-2xs font-medium text-info-ink">
                       <span>{aaiProgress.stage}</span>
                       <span className="flex flex-wrap gap-x-3 tabular-nums">
                         <span>{aaiProgress.percent}%</span>
                         <span>Est. remaining: {formatEta(aaiProgress.eta_seconds)}</span>
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+                    <div className="h-2 w-full overflow-hidden bg-info-soft">
                       <div
-                        className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                        className="h-full bg-info transition-all duration-300"
                         style={{ width: `${aaiProgress.percent}%` }}
                       />
                     </div>
@@ -2253,8 +2249,8 @@ export function LectureStudio({
             )}
 
             {showManualTx && (
-              <div className="border-b border-slate-200 bg-slate-50 p-3 space-y-2">
-                <p className="text-[11px] font-medium text-slate-700">
+              <div className="border-b border-line bg-sunken p-3 space-y-2">
+                <p className="text-2xs font-medium text-ink-2">
                   Paste transcript (with or without [HH:MM:SS] timestamps) or upload .txt / .srt / .vtt:
                 </p>
                 <textarea
@@ -2262,7 +2258,7 @@ export function LectureStudio({
                   value={manualTxText}
                   onChange={(e) => setManualTxText(e.target.value)}
                   placeholder="[00:00:05] Welcome to today's lecture..."
-                  className="w-full rounded-md border border-slate-300 bg-white p-2 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-md border border-line-strong bg-surface p-2 text-xs focus:border-accent focus:outline-none"
                 />
                 <div className="flex items-center justify-between gap-2">
                   <input
@@ -2274,12 +2270,12 @@ export function LectureStudio({
                         setManualTxText(await f.text());
                       }
                     }}
-                    className="text-[11px] text-slate-600"
+                    className="text-2xs text-ink-2"
                   />
                   <button
                     onClick={handleSaveManualTranscript}
                     disabled={savingManualTx || !manualTxText.trim()}
-                    className="rounded-md bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
                   >
                     {savingManualTx ? 'Saving...' : 'Save transcript'}
                   </button>
@@ -2287,17 +2283,17 @@ export function LectureStudio({
               </div>
             )}
 
-            <div className="border-b border-slate-100 px-4 py-2.5 space-y-2">
+            <div className="border-b border-line px-4 py-2.5 space-y-2">
               <div className="flex items-center gap-1.5">
                 <div className="relative flex-1">
-                  <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                  <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-ink-3" />
                   <input
                     ref={txSearchInputRef}
                     type="text"
                     value={txSearch}
                     onChange={(e) => setTxSearch(e.target.value)}
                     placeholder="Search transcript words or timestamps... (Ctrl+F)"
-                    className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs focus:border-blue-500 focus:bg-white focus:outline-none"
+                    className="w-full rounded-md border border-line bg-sunken py-1.5 pl-8 pr-3 text-xs focus:border-accent focus:bg-surface focus:outline-none"
                   />
                 </div>
                 {detail.transcript.length > 0 && (
@@ -2313,7 +2309,7 @@ export function LectureStudio({
                         });
                       }}
                       title="Copy full transcript"
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-1.5 text-2xs font-medium text-ink-2 hover:bg-sunken"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       {txCopied ? 'Copied!' : 'Copy'}
@@ -2344,7 +2340,7 @@ export function LectureStudio({
                         }
                       }}
                       title="Clear existing transcript"
-                      className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+                      className="inline-flex items-center gap-1 rounded-md border border-bad-line bg-bad-soft px-2 py-1.5 text-2xs font-medium text-bad-ink hover:bg-bad-line"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Clear
@@ -2359,7 +2355,7 @@ export function LectureStudio({
                 const durMin = lecture.duration_seconds > 0 ? lecture.duration_seconds / 60 : 0;
                 const wpm = durMin > 0.5 ? Math.round(words / durMin) : 0;
                 return (
-                  <div className="flex flex-wrap items-center gap-x-3 text-[10px] font-medium tabular-nums text-slate-500">
+                  <div className="flex flex-wrap items-center gap-x-3 text-2xs font-medium tabular-nums text-ink-3">
                     <span>{words.toLocaleString()} words</span>
                     <span>{detail.transcript.length} segments</span>
                     <span>~{readMin} min read</span>
@@ -2374,9 +2370,9 @@ export function LectureStudio({
               })()}
             </div>
 
-            <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
+            <div className="max-h-[420px] divide-y divide-line overflow-y-auto">
               {filteredTranscript.length === 0 ? (
-                <div className="p-6 text-center space-y-2.5 text-xs text-slate-500">
+                <div className="p-6 text-center space-y-2.5 text-xs text-ink-3">
                   <p>
                     {detail.transcript.length === 0
                       ? lecture.error_message || 'No transcript available for this video.'
@@ -2385,7 +2381,7 @@ export function LectureStudio({
                   {detail.transcript.length === 0 && (
                     <button
                       onClick={() => setShowManualTx(true)}
-                      className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                      className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong"
                     >
                       Paste or upload transcript
                     </button>
@@ -2393,11 +2389,11 @@ export function LectureStudio({
                 </div>
               ) : (
                 filteredTranscript.map((seg) => (
-                  <div key={seg.id} className="group px-4 py-2.5 hover:bg-slate-50/80">
+                  <div key={seg.id} className="group px-4 py-2.5 hover:bg-sunken">
                     <div className="flex items-start gap-2.5">
                       <button
                         onClick={() => jumpToTimestamp(seg.start_seconds)}
-                        className="mt-0.5 shrink-0 rounded bg-blue-50 px-1.5 py-0.5 tabular-nums text-[11px] font-medium text-blue-700 hover:bg-blue-100"
+                        className="mt-0.5 shrink-0 rounded bg-accent-soft px-1.5 py-0.5 tabular-nums text-2xs font-medium text-accent-ink hover:bg-accent-line"
                       >
                         {seg.timestamp_str}
                       </button>
@@ -2408,18 +2404,18 @@ export function LectureStudio({
                             rows={2}
                             value={editingSegText}
                             onChange={(e) => setEditingSegText(e.target.value)}
-                            className="w-full rounded border border-blue-400 p-1.5 text-xs focus:outline-none"
+                            className="w-full rounded border border-accent-line p-1.5 text-xs focus:outline-none"
                           />
                           <div className="flex gap-2">
                             <button
                               onClick={() => handleSaveSegment(seg)}
-                              className="rounded bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                              className="rounded bg-accent px-2.5 py-1 text-2xs font-semibold text-on-accent"
                             >
                               Save
                             </button>
                             <button
                               onClick={() => setEditingSegId(null)}
-                              className="rounded bg-slate-200 px-2.5 py-1 text-[11px] text-slate-700"
+                              className="rounded bg-line px-2.5 py-1 text-2xs text-ink-2"
                             >
                               Cancel
                             </button>
@@ -2427,11 +2423,11 @@ export function LectureStudio({
                         </div>
                       ) : (
                         <div className="flex flex-1 items-start justify-between gap-2">
-                          <p className="text-xs leading-relaxed text-slate-700">
+                          <p className="text-xs leading-relaxed text-ink-2">
                             {seg.speaker && (
                               <span
-                                className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                                  SPEAKER_BADGE_COLORS[seg.speaker] || 'bg-slate-200 text-slate-700'
+                                className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-2xs font-bold ${
+                                  SPEAKER_BADGE_COLORS[seg.speaker] || 'bg-line text-ink-2'
                                 }`}
                               >
                                 Speaker {seg.speaker}
@@ -2439,7 +2435,7 @@ export function LectureStudio({
                             )}
                             {seg.text}
                             {seg.is_corrected === 1 && (
-                              <span className="ml-1.5 rounded bg-emerald-50 px-1 py-0.5 text-[10px] font-medium text-emerald-700">
+                              <span className="ml-1.5 rounded bg-ok-soft px-1 py-0.5 text-2xs font-medium text-ok-ink">
                                 Edited
                               </span>
                             )}
@@ -2449,7 +2445,7 @@ export function LectureStudio({
                               setEditingSegId(seg.id);
                               setEditingSegText(seg.text);
                             }}
-                            className="opacity-0 group-hover:opacity-100 rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                            className="opacity-0 group-hover:opacity-100 rounded p-1 text-ink-3 hover:bg-line hover:text-ink-2"
                             title="Correct transcript"
                           >
                             <Edit3 className="h-3 w-3" />
@@ -2485,7 +2481,7 @@ export function LectureStudio({
         {/* RIGHT PANE */}
         <div style={layout === 'classic' ? undefined : { display: 'none' }} className="space-y-4 lg:col-span-7">
           {/* Tabs */}
-          <div className="no-print flex flex-wrap border-b border-slate-200">
+          <div className="no-print flex overflow-x-auto border-b border-line">
             {([
               { id: 'ai_notes', label: 'Notes' },
               { id: 'personal', label: 'Notebook' },
@@ -2502,16 +2498,16 @@ export function LectureStudio({
                   (detail.verified_evidence?.salaf_tafsir?.length || 0),
               },
               { id: 'intelligence', label: 'Intelligence' },
-              { id: 'mcp', label: 'MCP' },
+              { id: 'mcp', label: 'Libraries' },
             ] as Array<{ id: StudioTab; label: string; count?: number }>).map((t) => (
               <button
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
                 aria-current={activeTab === t.id ? 'page' : undefined}
-                className={`-mb-px border-b-2 px-2 py-2 text-xs font-semibold ${
+                className={`shrink-0 whitespace-nowrap border-b-2 px-2 py-2 text-xs font-semibold ${
                   activeTab === t.id
-                    ? 'border-blue-600 text-blue-700'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    ? 'border-accent text-accent-ink'
+                    : 'border-transparent text-ink-2 hover:text-ink'
                 }`}
               >
                 {t.label}
@@ -2521,11 +2517,11 @@ export function LectureStudio({
           </div>
 
           {notesError && (
-            <div className="no-print flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            <div className="no-print flex items-center justify-between gap-3 rounded-xl border border-bad-line bg-bad-soft px-4 py-3 text-xs text-bad-ink">
               <span>{notesError}</span>
               <button
-                onClick={onOpenSettings}
-                className="shrink-0 rounded-md border border-rose-300 bg-white px-3 py-1 font-semibold text-rose-800 hover:bg-rose-100"
+                onClick={() => onOpenSettings('assistant')}
+                className="shrink-0 rounded-md border border-bad-line bg-surface px-3 py-1 font-semibold text-bad-ink hover:bg-bad-line"
               >
                 Open AI settings
               </button>
@@ -2534,16 +2530,16 @@ export function LectureStudio({
 
           {/* TAB 1: AI STUDY ASSISTANT (Module 03) */}
           {activeTab === 'ai_notes' && (
-            <div className="print-clean-container rounded-xl border border-slate-200 bg-white">
-              <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5">
+            <div className="print-clean-container rounded-xl border border-line bg-surface">
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                  <div className="inline-flex rounded-lg border border-line bg-sunken p-0.5">
                     <button
                       onClick={() => setNoteFormat('detailed')}
                       className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                         noteFormat === 'detailed'
-                          ? 'bg-white text-blue-700 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-surface text-accent-ink shadow-xs'
+                          : 'text-ink-2 hover:text-ink'
                       }`}
                     >
                       Detailed
@@ -2552,8 +2548,8 @@ export function LectureStudio({
                       onClick={() => setNoteFormat('concise')}
                       className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                         noteFormat === 'concise'
-                          ? 'bg-white text-blue-700 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-surface text-accent-ink shadow-xs'
+                          : 'text-ink-2 hover:text-ink'
                       }`}
                     >
                       Concise
@@ -2564,7 +2560,7 @@ export function LectureStudio({
                     type="button"
                     onClick={() => setShowNoteOptions((v) => !v)}
                     aria-expanded={showNoteOptions}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken"
                   >
                     Options ({outputLang}{noteFormat === 'detailed' && customInstructions.trim() ? ', custom prompt' : ''})
                     <ChevronDown className={`h-3.5 w-3.5 ${showNoteOptions ? 'rotate-180' : ''}`} />
@@ -2577,8 +2573,8 @@ export function LectureStudio({
                         disabled={generatingNotes || detail.transcript.length === 0}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 ${
                           editingAiNotes
-                            ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                            : 'bg-blue-600 text-white hover:bg-blue-700'
+                            ? 'border border-line-strong bg-surface text-ink-2 hover:bg-sunken'
+                            : 'bg-accent text-on-accent hover:bg-accent-strong'
                         }`}
                       >
                         {generatingNotes ? (
@@ -2595,8 +2591,8 @@ export function LectureStudio({
                       disabled={generatingConcise || detail.transcript.length === 0}
                       className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 ${
                         editingAiNotes
-                          ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                          : 'bg-blue-600 text-white hover:bg-blue-700'
+                          ? 'border border-line-strong bg-surface text-ink-2 hover:bg-sunken'
+                          : 'bg-accent text-on-accent hover:bg-accent-strong'
                       }`}
                     >
                       {generatingConcise ? (
@@ -2626,7 +2622,7 @@ export function LectureStudio({
                       }}
                       disabled={verifyingRefs}
                       title="Cross-check Quran & Hadith in these notes"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken disabled:opacity-60"
                     >
                       {verifyingRefs && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       {verifyingRefs ? 'Cross-checking...' : 'Cross-check'}
@@ -2634,7 +2630,7 @@ export function LectureStudio({
 
                     <button
                       onClick={() => setEditingAiNotes((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       {editingAiNotes ? 'Preview' : 'Edit'}
@@ -2645,13 +2641,13 @@ export function LectureStudio({
               </div>
 
               {showNoteOptions && (
-                <div className="no-print border-b border-slate-200 bg-slate-50 px-5 py-3 space-y-3">
-                  <label className="flex items-center gap-2 text-xs text-slate-600">
+                <div className="no-print border-b border-line bg-sunken px-5 py-3 space-y-3">
+                  <label className="flex items-center gap-2 text-xs text-ink-2">
                     Notes language
                     <select
                       value={outputLang}
                       onChange={(e) => setOutputLang(e.target.value as OutputLanguage)}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                      className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-2"
                     >
                       <option value="English">English</option>
                       <option value="Urdu">Urdu (اردو)</option>
@@ -2660,7 +2656,7 @@ export function LectureStudio({
                     </select>
                   </label>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 select-none">
                       <input
                         type="checkbox"
                         checked={useLinked}
@@ -2668,61 +2664,61 @@ export function LectureStudio({
                           setUseLinked(e.target.checked);
                           localStorage.setItem('mlh.useLinked', e.target.checked ? 'yes' : 'no');
                         }}
-                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                        className="h-3.5 w-3.5 rounded border-line-strong text-accent-ink"
                       />
                       Use linked Mutoon &amp; books
                     </label>
                     {noteFormat === 'detailed' && (
                       <>
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 select-none">
                         <input
                           type="checkbox"
                           checked={includePersonalCtx}
                           onChange={(e) => setIncludePersonalCtx(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                          className="h-3.5 w-3.5 rounded border-line-strong text-accent-ink"
                         />
                         Include my notes & references
                       </label>
 
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 select-none">
                         <input
                           type="checkbox"
                           checked={verifyWithMcp}
                           onChange={(e) => setVerifyWithMcp(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
+                          className="h-3.5 w-3.5 rounded border-line-strong text-ok-ink"
                         />
                         Verify Quran & Hadith (MCP)
                       </label>
 
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 select-none">
                         <input
                           type="checkbox"
                           checked={useIntelligence}
                           onChange={(e) => setUseIntelligence(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                          className="h-3.5 w-3.5 rounded border-line-strong text-info-ink"
                         />
                         Use transcript intelligence
                       </label>
 
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 select-none">
                         <input
                           type="checkbox"
                           checked={usePredefinedPrompt}
                           onChange={(e) => setUsePredefinedPrompt(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                          className="h-3.5 w-3.5 rounded border-line-strong text-accent-ink"
                         />
                         Use 8-section academic format
                       </label>
 
                       <label
-                        className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none"
+                        className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-2 select-none"
                         title="AI returns plain structured JSON; the app applies exact fonts, colors, single-border quote cards, and uniform RTL/LTR formatting."
                       >
                         <input
                           type="checkbox"
                           checked={useStructuredFormatter}
                           onChange={(e) => setUseStructuredFormatter(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-indigo-300 text-indigo-600"
+                          className="h-3.5 w-3.5 rounded border-info-line text-info-ink"
                         />
                         Auto-format (app fonts and cards)
                       </label>
@@ -2732,7 +2728,7 @@ export function LectureStudio({
                   {noteFormat === 'detailed' && (
                     <>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">
+                    <span className="font-semibold text-ink-2">
                       {usePredefinedPrompt
                         ? 'Additional instructions (added on top of 8-section format)'
                         : 'Custom note format and instructions (8-section format disabled)'}
@@ -2744,7 +2740,7 @@ export function LectureStudio({
                     onChange={(e) => setCustomInstructions(e.target.value)}
                     title="Optional: customize structure, tone, or length"
                     placeholder="e.g. Write clean bullet-point notes with practical examples and 5 quiz questions only..."
-                    className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-lg border border-line-strong bg-surface p-2.5 text-xs focus:border-accent focus:outline-none"
                   />
                     </>
                   )}
@@ -2760,21 +2756,21 @@ export function LectureStudio({
                   return ar > 0 && (la === 0 || ar > la);
                 };
                 return (
-                <div className="no-print border-b border-slate-200 bg-emerald-50/40 p-5 space-y-4">
+                <div className="no-print border-b border-line bg-ok-soft p-5 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-ink">
                       Quran & Hadith cross-check report
                     </h3>
                     <button
                       onClick={() => setVerifyReport(null)}
-                      className="text-xs font-medium text-slate-500 hover:text-slate-800"
+                      className="text-xs font-medium text-ink-3 hover:text-ink"
                     >
                       Close
                     </button>
                   </div>
 
                   {(verifyReport.quran || []).length === 0 && (verifyReport.hadith || []).length === 0 ? (
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-ink-2">
                       No explicit Quran Ayah or Hadith references were detected in these notes.
                     </p>
                   ) : (
@@ -2782,42 +2778,42 @@ export function LectureStudio({
                       {(verifyReport.quran || []).map((q, idx) => (
                         <div
                           key={`q-${idx}`}
-                          className="rounded-lg bg-white p-3.5 space-y-2"
+                          className="rounded-lg bg-surface p-3.5 space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="app-ref-text text-xs font-bold text-slate-900">
+                            <span className="app-ref-text text-xs font-bold text-ink">
                               Quran: {q.reference}
                             </span>
                             <span
-                              className={`app-ref-text rounded px-2 py-0.5 text-[10px] font-semibold ${
+                              className={`app-ref-text rounded px-2 py-0.5 text-2xs font-semibold ${
                                 q.status === 'verified'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-ok-soft text-ok-ink'
                                   : q.status === 'partial'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-rose-100 text-rose-800'
+                                  ? 'bg-warn-soft text-warn-ink'
+                                  : 'bg-bad-soft text-bad-ink'
                               }`}
                             >
                               {REFERENCE_STATUS_LABELS[q.status] || q.status}
                             </span>
                           </div>
                           {q.quote_in_notes && (
-                            <p dir={isMostlyAr(q.quote_in_notes) ? 'rtl' : 'ltr'} className={`text-slate-600 ${isMostlyAr(q.quote_in_notes) ? 'app-quran-arabic text-right !text-[1.2rem]' : 'app-body-text text-xs'}`}>
+                            <p dir={isMostlyAr(q.quote_in_notes) ? 'rtl' : 'ltr'} className={`text-ink-2 ${isMostlyAr(q.quote_in_notes) ? 'app-quran-arabic text-right !text-[1.2rem]' : 'app-body-text text-xs'}`}>
                               <strong dir="ltr" className="mr-1 font-sans text-xs">In notes:</strong>
                               {q.quote_in_notes}
                             </p>
                           )}
                           {q.verified_arabic && (
-                            <p dir="rtl" lang="ar" className="app-quran-arabic rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 text-right text-slate-900">
+                            <p dir="rtl" lang="ar" className="app-quran-arabic rounded-lg border border-line bg-sunken px-3 py-2 text-right text-ink">
                               {q.verified_arabic}
                             </p>
                           )}
                           {q.verified_translation && (
-                            <p className="app-body-text text-xs text-emerald-900">
+                            <p className="app-body-text text-xs text-ok-ink">
                               <strong>Verified (Sahih Int.):</strong> {q.verified_translation}
                             </p>
                           )}
                           {q.tafsir_summary && (
-                            <p dir={isMostlyAr(q.tafsir_summary) ? 'rtl' : 'auto'} className={`rounded bg-slate-50 p-2.5 text-slate-700 whitespace-pre-line ${isMostlyAr(q.tafsir_summary) ? 'app-arabic-body text-right' : 'app-body-text text-xs'}`}>
+                            <p dir={isMostlyAr(q.tafsir_summary) ? 'rtl' : 'auto'} className={`rounded bg-sunken p-2.5 text-ink-2 whitespace-pre-line ${isMostlyAr(q.tafsir_summary) ? 'app-arabic-body text-right' : 'app-body-text text-xs'}`}>
                               {q.tafsir_summary}
                             </p>
                           )}
@@ -2826,7 +2822,7 @@ export function LectureStudio({
                               href={q.source_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="app-ref-text inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                              className="app-ref-text inline-flex items-center gap-1 text-2xs font-semibold text-accent-ink hover:underline"
                             >
                               <ExternalLink className="h-3 w-3" />
                               View on Quran.com
@@ -2838,35 +2834,35 @@ export function LectureStudio({
                       {(verifyReport.hadith || []).map((h, idx) => (
                         <div
                           key={`h-${idx}`}
-                          className="rounded-lg bg-white p-3.5 space-y-2"
+                          className="rounded-lg bg-surface p-3.5 space-y-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="app-ref-text text-xs font-bold text-slate-900">
+                            <span className="app-ref-text text-xs font-bold text-ink">
                               Hadith: {h.reference}
                             </span>
                             <span
-                              className={`app-ref-text rounded px-2 py-0.5 text-[10px] font-semibold ${
+                              className={`app-ref-text rounded px-2 py-0.5 text-2xs font-semibold ${
                                 h.status === 'verified'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-ok-soft text-ok-ink'
+                                  : 'bg-warn-soft text-warn-ink'
                               }`}
                             >
                               {REFERENCE_STATUS_LABELS[h.status] || h.status}
                             </span>
                           </div>
                           {h.quote_in_notes && (
-                            <p dir={isMostlyAr(h.quote_in_notes) ? 'rtl' : 'ltr'} className={`text-slate-600 ${isMostlyAr(h.quote_in_notes) ? 'app-hadith-arabic text-right' : 'app-body-text text-xs'}`}>
+                            <p dir={isMostlyAr(h.quote_in_notes) ? 'rtl' : 'ltr'} className={`text-ink-2 ${isMostlyAr(h.quote_in_notes) ? 'app-hadith-arabic text-right' : 'app-body-text text-xs'}`}>
                               <strong dir="ltr" className="mr-1 font-sans text-xs">In notes:</strong>
                               {h.quote_in_notes}
                             </p>
                           )}
                           {h.source_title && (
-                            <p className="app-ref-text text-xs font-semibold text-indigo-900">
+                            <p className="app-ref-text text-xs font-semibold text-info-ink">
                               Source match: {h.source_title}
                             </p>
                           )}
                           {h.verified_text && (
-                            <p dir={isMostlyAr(h.verified_text) ? 'rtl' : 'auto'} className={`rounded bg-slate-50 p-2.5 text-slate-800 whitespace-pre-line ${isMostlyAr(h.verified_text) ? 'app-hadith-arabic text-right' : 'app-body-text text-xs'}`}>
+                            <p dir={isMostlyAr(h.verified_text) ? 'rtl' : 'auto'} className={`rounded bg-sunken p-2.5 text-ink whitespace-pre-line ${isMostlyAr(h.verified_text) ? 'app-hadith-arabic text-right' : 'app-body-text text-xs'}`}>
                               {h.verified_text}
                             </p>
                           )}
@@ -2875,7 +2871,7 @@ export function LectureStudio({
                               href={h.source_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="app-ref-text inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                              className="app-ref-text inline-flex items-center gap-1 text-2xs font-semibold text-accent-ink hover:underline"
                             >
                               <ExternalLink className="h-3 w-3" />
                               Open source in Qaf / Turath
@@ -2891,18 +2887,18 @@ export function LectureStudio({
 
               <div className="print-clean-container p-6">
                 {/* Print-only metadata header for clean PDF booklet export */}
-                <div className="hidden print:block mb-4 rounded-md border border-slate-300 bg-slate-50 px-4 py-3 text-[9.5pt] text-slate-700">
-                  <div className="font-bold text-slate-900 text-[11pt] mb-1">
+                <div className="hidden print:block mb-4 rounded-md border border-line-strong bg-sunken px-4 py-3 text-[9.5pt] text-ink-2">
+                  <div className="font-bold text-ink text-[11pt] mb-1">
                     {lecture.title}
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[8.5pt] text-slate-600">
+                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[8.5pt] text-ink-2">
                     <span><strong>Subject:</strong> {lecture.subject}</span>
                     <span><strong>Course:</strong> {lecture.course}</span>
                     <span><strong>Format:</strong> {noteFormat === 'detailed' ? 'Detailed Notes' : 'Concise Revision Notes'}</span>
                     <span><strong>Language:</strong> {outputLang}</span>
                     <span><strong>Date:</strong> {new Date().toLocaleDateString()}</span>
                   </div>
-                  <div className="mt-0.5 text-[8pt] text-slate-500 break-all">
+                  <div className="mt-0.5 text-[8pt] text-ink-3 break-all">
                     <strong>Source:</strong> {lecture.url}
                   </div>
                 </div>
@@ -2910,10 +2906,10 @@ export function LectureStudio({
                 {noteFormat === 'detailed' ? (
                   !aiMarkdown ? (
                     <div className="py-12 text-center space-y-3">
-                      <h3 className="text-sm font-semibold text-slate-900">
+                      <h3 className="text-sm font-semibold text-ink">
                         Detailed study notes
                       </h3>
-                      <p className="mx-auto max-w-md text-xs text-slate-500">
+                      <p className="mx-auto max-w-md text-xs text-ink-3">
                         Generates complete explanations, definitions, comparisons, examples, and revision questions in English, Urdu, or Arabic.
                       </p>
                     </div>
@@ -2923,7 +2919,7 @@ export function LectureStudio({
                       dir={isRtl ? 'rtl' : 'ltr'}
                       value={aiMarkdown}
                       onChange={(e) => setAiMarkdown(e.target.value)}
-                      className={`w-full rounded-lg border border-slate-300 p-4 font-mono-ts text-xs leading-relaxed focus:border-blue-500 focus:outline-none ${
+                      className={`w-full rounded-lg border border-line-strong p-4 font-mono-ts text-xs leading-relaxed focus:border-accent focus:outline-none ${
                         isRtl ? 'rtl-content' : ''
                       }`}
                     />
@@ -2956,10 +2952,10 @@ export function LectureStudio({
                   )
                 ) : !conciseMarkdown ? (
                   <div className="py-12 text-center space-y-3">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3 className="text-sm font-semibold text-ink">
                       Concise revision notes
                     </h3>
-                    <p className="mx-auto max-w-md text-xs text-slate-500">
+                    <p className="mx-auto max-w-md text-xs text-ink-3">
                       Generates a crisp, high-yield cheat sheet with core bullets, key terms, timestamps, and rapid recall prompts.
                     </p>
                   </div>
@@ -2969,7 +2965,7 @@ export function LectureStudio({
                     dir={isRtl ? 'rtl' : 'ltr'}
                     value={conciseMarkdown}
                     onChange={(e) => setConciseMarkdown(e.target.value)}
-                    className={`w-full rounded-lg border border-slate-300 p-4 font-mono-ts text-xs leading-relaxed focus:border-blue-500 focus:outline-none ${
+                    className={`w-full rounded-lg border border-line-strong p-4 font-mono-ts text-xs leading-relaxed focus:border-accent focus:outline-none ${
                       isRtl ? 'rtl-content' : ''
                     }`}
                   />
@@ -2989,13 +2985,17 @@ export function LectureStudio({
           {activeTab === 'personal' && (
             <div className="space-y-4">
               <div className="flex justify-end">{saveNotebookButton}</div>
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-blue-50/60 px-3.5 py-2.5">
-                  <div className="text-xs text-blue-900">
+              <div className="rounded-xl border border-line bg-surface p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-accent-soft px-3.5 py-2.5">
+                  <div className="text-xs text-accent-ink">
                     <span className="font-semibold">Attach a handwritten note image or PDF:</span>{' '}
-                    Text is extracted automatically (OCR / PDF) and included when generating AI Notes.
+                    Its text is included when AI notes are written. PDFs are read on this computer. Pictures are uploaded to OCR.space or Google Gemini to be read, if you have set one up. You can turn that off in{' '}
+                    <button type="button" className="link" onClick={() => onOpenSettings('transcription')}>
+                      Settings
+                    </button>
+                    .
                   </div>
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-accent-line bg-surface px-3 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent-soft">
                     <Paperclip className="h-3.5 w-3.5" />
                     Upload image / PDF
                     <input
@@ -3038,7 +3038,7 @@ export function LectureStudio({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-ink-2">
                     Personal study notes (Markdown)
                   </label>
                   <textarea
@@ -3047,13 +3047,13 @@ export function LectureStudio({
                     value={personalMd}
                     onChange={(e) => setPersonalMd(e.target.value)}
                     placeholder="Write your own summary, key takeaways, or study reflections..."
-                    className="w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-lg border border-line-strong p-3 text-sm focus:border-accent focus:outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-ink-2">
                       My explanations
                     </label>
                     <textarea
@@ -3061,11 +3061,11 @@ export function LectureStudio({
                       value={personalExp}
                       onChange={(e) => setPersonalExp(e.target.value)}
                       placeholder="Explain difficult concepts in your own words..."
-                      className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                      className="w-full rounded-lg border border-line-strong p-2.5 text-xs focus:border-accent focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-ink-2">
                       Questions & doubts
                     </label>
                     <textarea
@@ -3073,11 +3073,11 @@ export function LectureStudio({
                       value={personalQ}
                       onChange={(e) => setPersonalQ(e.target.value)}
                       placeholder="Questions to ask or research later..."
-                      className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                      className="w-full rounded-lg border border-line-strong p-2.5 text-xs focus:border-accent focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-ink-2">
                       Corrections & errata
                     </label>
                     <textarea
@@ -3085,16 +3085,16 @@ export function LectureStudio({
                       value={personalCorr}
                       onChange={(e) => setPersonalCorr(e.target.value)}
                       placeholder="Note any lecturer slips or transcript fixes..."
-                      className="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                      className="w-full rounded-lg border border-line-strong p-2.5 text-xs focus:border-accent focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Highlight Important Concepts */}
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                  <Highlighter className="h-4 w-4 text-amber-500" />
+              <div className="rounded-xl border border-line bg-surface p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                  <Highlighter className="h-4 w-4 text-warn-ink" />
                   Highlighted concepts
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -3103,12 +3103,12 @@ export function LectureStudio({
                     value={newHighlightText}
                     onChange={(e) => setNewHighlightText(e.target.value)}
                     placeholder="Add a key concept or quote to highlight..."
-                    className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none"
+                    className="flex-1 min-w-[200px] rounded-lg border border-line-strong px-3 py-1.5 text-xs focus:border-accent focus:outline-none"
                   />
                   <select
                     value={newHighlightColor}
                     onChange={(e) => setNewHighlightColor(e.target.value as HighlightItem['color'])}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs"
                   >
                     <option value="amber">Amber</option>
                     <option value="emerald">Emerald</option>
@@ -3118,7 +3118,7 @@ export function LectureStudio({
                   <button
                     type="button"
                     onClick={addHighlight}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-sunken"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Highlight
@@ -3150,10 +3150,10 @@ export function LectureStudio({
               </div>
 
               {/* Link Notes from Different Lectures (Compact Search + Filters) */}
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+              <div className="rounded-xl border border-line bg-surface p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                    <Link2 className="h-4 w-4 text-blue-600" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                    <Link2 className="h-4 w-4 text-accent-ink" />
                     Connect related lectures ({linkedIds.length} linked)
                   </div>
                 </div>
@@ -3167,7 +3167,7 @@ export function LectureStudio({
                       return (
                         <span
                           key={id}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-800"
+                          className="inline-flex items-center gap-1.5 rounded-sm border border-accent-line bg-accent-soft px-2.5 py-1 text-2xs font-semibold text-accent-ink"
                         >
                           <button
                             type="button"
@@ -3181,7 +3181,7 @@ export function LectureStudio({
                           <button
                             type="button"
                             onClick={() => toggleLinkedLecture(id)}
-                            className="text-blue-500 hover:text-rose-600"
+                            className="text-accent-ink hover:text-bad-ink"
                             title="Unlink lecture"
                           >
                             <X className="h-3 w-3" />
@@ -3224,13 +3224,13 @@ export function LectureStudio({
                     <div className="space-y-2">
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <div className="relative">
-                          <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                          <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-ink-3" />
                           <input
                             type="text"
                             value={linkSearch}
                             onChange={(e) => setLinkSearch(e.target.value)}
                             placeholder="Search lectures to link..."
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs focus:border-blue-500 focus:bg-white focus:outline-none"
+                            className="w-full rounded-lg border border-line bg-sunken py-1.5 pl-8 pr-2.5 text-xs focus:border-accent focus:bg-surface focus:outline-none"
                           />
                         </div>
                         <select
@@ -3239,7 +3239,7 @@ export function LectureStudio({
                             setLinkSubject(e.target.value);
                             setLinkCourse('All');
                           }}
-                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+                          className="rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-xs text-ink-2"
                         >
                           <option value="All">All subjects</option>
                           {subjList.map((s) => (
@@ -3251,7 +3251,7 @@ export function LectureStudio({
                         <select
                           value={linkCourse}
                           onChange={(e) => setLinkCourse(e.target.value)}
-                          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+                          className="rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-xs text-ink-2"
                         >
                           <option value="All">All courses</option>
                           {courseList.map((c) => (
@@ -3264,9 +3264,9 @@ export function LectureStudio({
 
                       {showResults ? (
                         matches.length === 0 ? (
-                          <p className="text-xs text-slate-500 py-1">No matching lectures found.</p>
+                          <p className="text-xs text-ink-3 py-1">No matching lectures found.</p>
                         ) : (
-                          <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50/40">
+                          <div className="max-h-44 overflow-y-auto divide-y divide-line rounded-lg border border-line bg-sunken">
                             {matches.map((l) => {
                               const active = linkedIds.includes(l.id);
                               return (
@@ -3276,8 +3276,8 @@ export function LectureStudio({
                                   onClick={() => toggleLinkedLecture(l.id)}
                                   className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition ${
                                     active
-                                      ? 'bg-blue-50 font-semibold text-blue-800'
-                                      : 'hover:bg-white text-slate-700'
+                                      ? 'bg-accent-soft font-semibold text-accent-ink'
+                                      : 'hover:bg-surface text-ink-2'
                                   }`}
                                 >
                                   <span className="flex min-w-0 items-center gap-1.5">
@@ -3288,7 +3288,7 @@ export function LectureStudio({
                                     )}
                                     <span className="truncate">{l.title}</span>
                                   </span>
-                                  <span className="shrink-0 text-[10px] text-slate-400">
+                                  <span className="shrink-0 text-2xs text-ink-3">
                                     {l.course}
                                   </span>
                                 </button>
@@ -3297,7 +3297,7 @@ export function LectureStudio({
                           </div>
                         )
                       ) : (
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-2xs text-ink-3">
                           Search, or pick a subject or course, to connect related lectures.
                         </p>
                       )}
@@ -3310,16 +3310,16 @@ export function LectureStudio({
 
           {/* TAB 3: ATTACHMENTS & REFERENCES */}
           {activeTab === 'attachments' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
+            <div className="rounded-xl border border-line bg-surface p-5 space-y-5">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-lg bg-slate-50 p-4">
-                  <p className="text-xs font-semibold text-slate-800">
+                <div className="rounded-lg bg-sunken p-4">
+                  <p className="text-xs font-semibold text-ink">
                     Upload PDF slides or audio lecture
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
+                  <p className="mt-0.5 text-2xs text-ink-3">
                     Saved locally in your knowledge library
                   </p>
-                  <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+                  <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-inverse px-3 py-1.5 text-xs font-semibold text-on-inverse hover:bg-inverse/85">
                     {uploadingFile ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
@@ -3335,15 +3335,15 @@ export function LectureStudio({
                   </label>
                 </div>
 
-                <form onSubmit={handleAddLink} className="rounded-lg bg-slate-50 p-4 space-y-2.5">
-                  <p className="text-xs font-semibold text-slate-800">Add reference link</p>
+                <form onSubmit={handleAddLink} className="rounded-lg bg-sunken p-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-ink">Add reference link</p>
                   <input
                     type="text"
                     required
                     value={linkTitle}
                     onChange={(e) => setLinkTitle(e.target.value)}
                     placeholder="Reference title (e.g. Paper / Textbook)"
-                    className="w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs"
+                    className="w-full rounded-md border border-line-strong px-2.5 py-1.5 text-xs"
                   />
                   <div className="flex gap-2">
                     <input
@@ -3352,11 +3352,11 @@ export function LectureStudio({
                       value={linkUrl}
                       onChange={(e) => setLinkUrl(e.target.value)}
                       placeholder="https://..."
-                      className="flex-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs"
+                      className="flex-1 rounded-md border border-line-strong px-2.5 py-1.5 text-xs"
                     />
                     <button
                       type="submit"
-                      className="rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                      className="rounded-md border border-accent-line bg-surface px-3 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent-soft"
                     >
                       Add link
                     </button>
@@ -3364,9 +3364,9 @@ export function LectureStudio({
                 </form>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-line">
                 {attachments.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-slate-500">
+                  <p className="py-6 text-center text-xs text-ink-3">
                     No PDFs, audio files, or references attached yet.
                   </p>
                 ) : (
@@ -3374,29 +3374,29 @@ export function LectureStudio({
                     <div key={att.id} className="flex items-center justify-between py-3">
                       <div className="flex items-center gap-3 min-w-0">
                         {att.file_type === 'audio' ? (
-                          <FileAudio className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <FileAudio className="h-4 w-4 text-ok-ink shrink-0" />
                         ) : att.file_type === 'pdf' ? (
-                          <FileText className="h-4 w-4 text-rose-600 shrink-0" />
+                          <FileText className="h-4 w-4 text-bad-ink shrink-0" />
                         ) : (
-                          <ExternalLink className="h-4 w-4 text-blue-600 shrink-0" />
+                          <ExternalLink className="h-4 w-4 text-accent-ink shrink-0" />
                         )}
                         <div className="min-w-0">
                           <a
                             href={att.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="truncate block text-sm font-medium text-slate-800 hover:text-blue-600"
+                            className="truncate block text-sm font-medium text-ink hover:text-accent-ink"
                           >
                             {att.title}
                           </a>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-2xs text-ink-3">
                             {ATTACHMENT_TYPE_LABELS[att.file_type] || att.file_type}
                           </span>
                         </div>
                       </div>
                       <button
                         onClick={() => handleDeleteAttachment(att.id)}
-                        className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded p-1.5 text-ink-3 hover:bg-bad-soft hover:text-bad-ink"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -3409,18 +3409,18 @@ export function LectureStudio({
 
           {/* TAB 4: LECTURE FLASHCARDS */}
           {activeTab === 'flashcards' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
+            <div className="rounded-xl border border-line bg-surface p-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Lecture flashcards</h3>
-                  <p className="text-xs text-slate-500">
+                  <h3 className="text-sm font-semibold text-ink">Lecture flashcards</h3>
+                  <p className="text-xs text-ink-3">
                     Generate spaced-repetition cards from your AI notes or add custom ones.
                   </p>
                 </div>
                 <button
                   onClick={handleGenerateFlashcards}
                   disabled={generatingCards || !aiMarkdown}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
                 >
                   {generatingCards ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -3433,7 +3433,7 @@ export function LectureStudio({
 
               <form
                 onSubmit={handleAddManualCard}
-                className="grid grid-cols-1 gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-4"
+                className="grid grid-cols-1 gap-2 rounded-lg bg-sunken p-3 sm:grid-cols-4"
               >
                 <input
                   type="text"
@@ -3441,7 +3441,7 @@ export function LectureStudio({
                   value={cardFront}
                   onChange={(e) => setCardFront(e.target.value)}
                   placeholder="Front (Question / Term)"
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  className="rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="text"
@@ -3449,18 +3449,18 @@ export function LectureStudio({
                   value={cardBack}
                   onChange={(e) => setCardBack(e.target.value)}
                   placeholder="Back (Answer)"
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  className="rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="text"
                   value={cardTopic}
                   onChange={(e) => setCardTopic(e.target.value)}
                   placeholder="Topic"
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                  className="rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center justify-center gap-1 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-subtle"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add card
@@ -3469,9 +3469,9 @@ export function LectureStudio({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {flashcards.map((fc) => (
-                  <div key={fc.id} className="rounded-lg bg-slate-50 p-3.5 space-y-1.5">
+                  <div key={fc.id} className="rounded-lg bg-sunken p-3.5 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold text-slate-500">
+                      <span className="text-2xs font-semibold text-ink-3">
                         {fc.topic || 'General'}
                       </span>
                       <button
@@ -3486,13 +3486,13 @@ export function LectureStudio({
                               : prev
                           );
                         }}
-                        className="text-slate-400 hover:text-rose-600"
+                        className="text-ink-3 hover:text-bad-ink"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <p className="text-xs font-semibold text-slate-900">{fc.front}</p>
-                    <p className="text-xs text-slate-600">{fc.back}</p>
+                    <p className="text-xs font-semibold text-ink">{fc.front}</p>
+                    <p className="text-xs text-ink-2">{fc.back}</p>
                   </div>
                 ))}
               </div>
@@ -3565,13 +3565,13 @@ export function LectureStudio({
 
           {/* TAB: INTERACTIVE MCQ QUIZ */}
           {activeTab === 'quiz' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <div className="rounded-xl border border-line bg-surface p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-sm font-semibold text-ink">
                     Lecture quiz (multiple choice)
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-3">
                     Test your understanding with AI-generated questions grounded strictly in this lecture.
                   </p>
                 </div>
@@ -3579,7 +3579,7 @@ export function LectureStudio({
                   <select
                     value={quizCount}
                     onChange={(e) => setQuizCount(Number(e.target.value))}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                    className="rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-xs font-medium text-ink-2"
                   >
                     <option value={5}>5 questions</option>
                     <option value={8}>8 questions</option>
@@ -3589,7 +3589,7 @@ export function LectureStudio({
                   {quizQuestions.length > 0 && (
                     <button
                       onClick={() => setQuizAnswers({})}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-sunken"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Retry
@@ -3610,7 +3610,7 @@ export function LectureStudio({
                       }
                     }}
                     disabled={quizGenerating}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
                   >
                     {quizGenerating ? (
                       <>
@@ -3628,7 +3628,7 @@ export function LectureStudio({
               </div>
 
               {quizError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="rounded-lg border border-bad-line bg-bad-soft px-3 py-2 text-xs text-bad-ink">
                   {quizError}
                 </div>
               )}
@@ -3640,11 +3640,11 @@ export function LectureStudio({
                   0
                 );
                 return (
-                  <div className="flex items-center justify-between rounded-lg bg-blue-50/70 px-4 py-2.5 text-xs">
-                    <span className="font-semibold text-blue-900">
+                  <div className="flex items-center justify-between rounded-lg bg-accent-soft px-4 py-2.5 text-xs">
+                    <span className="font-semibold text-accent-ink">
                       Progress: {answered} / {quizQuestions.length} answered
                     </span>
-                    <span className="font-bold text-emerald-700">
+                    <span className="font-bold text-ok-ink">
                       Score: {correct} / {quizQuestions.length}
                       {answered === quizQuestions.length && quizQuestions.length > 0
                         ? ` (${Math.round((correct / quizQuestions.length) * 100)}%)`
@@ -3655,7 +3655,7 @@ export function LectureStudio({
               })()}
 
               {quizQuestions.length === 0 ? (
-                <div className="rounded-xl bg-slate-50 p-8 text-center text-xs text-slate-500">
+                <div className="rounded-xl bg-sunken p-8 text-center text-xs text-ink-3">
                   Click <strong>Generate quiz</strong> to create interactive multiple-choice questions from this lecture.
                 </div>
               ) : (
@@ -3666,14 +3666,14 @@ export function LectureStudio({
                     return (
                       <div
                         key={qIdx}
-                        className="rounded-xl bg-slate-50 p-4 space-y-2.5"
+                        className="rounded-xl bg-sunken p-4 space-y-2.5"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-xs font-semibold text-slate-900 leading-relaxed">
+                          <p className="text-xs font-semibold text-ink leading-relaxed">
                             {qIdx + 1}. {q.question}
                           </p>
                           {q.topic && (
-                            <span className="shrink-0 text-[10px] font-medium text-slate-500">
+                            <span className="shrink-0 text-2xs font-medium text-ink-3">
                               {q.topic}
                             </span>
                           )}
@@ -3683,14 +3683,14 @@ export function LectureStudio({
                             const isSelected = chosen === oIdx;
                             const isCorrect = oIdx === q.correct_index;
                             let cls =
-                              'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/40';
+                              'border-line bg-surface text-ink-2 hover:border-accent-line hover:bg-accent-soft';
                             if (isAnswered) {
                               if (isCorrect) {
-                                cls = 'border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold';
+                                cls = 'border-ok-line bg-ok-soft text-ok-ink font-semibold';
                               } else if (isSelected && !isCorrect) {
-                                cls = 'border-rose-400 bg-rose-50 text-rose-900';
+                                cls = 'border-bad-line bg-bad-soft text-bad-ink';
                               } else {
-                                cls = 'border-slate-200 bg-white/60 text-slate-400';
+                                cls = 'border-line bg-surface/60 text-ink-3';
                               }
                             }
                             return (
@@ -3711,8 +3711,8 @@ export function LectureStudio({
                           })}
                         </div>
                         {isAnswered && q.explanation && (
-                          <div className="rounded-lg bg-white px-3 py-2 text-[11px] text-slate-600">
-                            <span className="font-semibold text-slate-800">Explanation: </span>
+                          <div className="rounded-lg bg-surface px-3 py-2 text-2xs text-ink-2">
+                            <span className="font-semibold text-ink">Explanation: </span>
                             {q.explanation}
                           </div>
                         )}
@@ -3726,138 +3726,19 @@ export function LectureStudio({
 
           {/* TAB: INTERACTIVE LECTURE Q&A CHAT */}
           {activeTab === 'chat' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 flex flex-col gap-3 min-h-[420px]">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Ask AI about this lecture
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Answers are grounded in this lecture&apos;s transcript, study notes, and personal notes.
-                  </p>
-                </div>
-                {chatMessages.length > 0 && (
-                  <button
-                    onClick={() => setChatMessages([])}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
-                  >
-                    Clear chat
-                  </button>
-                )}
-              </div>
-
-              {chatError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                  {chatError}
-                </div>
-              )}
-
-              <div className="flex-1 max-h-[380px] overflow-y-auto space-y-3 rounded-lg bg-slate-50/60 p-3">
-                {chatMessages.length === 0 ? (
-                  <div className="p-6 text-center space-y-2">
-                    <p className="text-xs text-slate-500">
-                      Try asking a question about the lecture:
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-1.5">
-                      {[
-                        'Summarize the main argument in 5 bullets',
-                        'What Quran or Hadith references were mentioned?',
-                        'Explain the key concepts simply',
-                      ].map((prompt) => (
-                        <button
-                          key={prompt}
-                          onClick={() => setChatInput(prompt)}
-                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] text-slate-700 hover:border-blue-300 hover:text-blue-700"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  chatMessages.map((msg, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
-                          msg.role === 'user'
-                            ? 'bg-blue-600 text-white'
-                            : 'border border-slate-200 bg-white text-slate-800 study-prose'
-                        }`}
-                      >
-                        {msg.role === 'assistant' ? (
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                            {msg.content}
-                          </ReactMarkdown>
-                        ) : (
-                          msg.content
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-                {chatLoading && (
-                  <div className="flex justify-start">
-                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Thinking...
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const q = chatInput.trim();
-                  if (!q || chatLoading) return;
-                  const nextHistory: ChatMessage[] = [...chatMessages, { role: 'user', content: q }];
-                  setChatMessages(nextHistory);
-                  setChatInput('');
-                  setChatLoading(true);
-                  setChatError('');
-                  try {
-                    const res = await api.askLectureQuestion(lectureId, q, chatMessages);
-                    setChatMessages([...nextHistory, { role: 'assistant', content: res.answer }]);
-                  } catch (err) {
-                    setChatError((err as Error).message);
-                  } finally {
-                    setChatLoading(false);
-                  }
-                }}
-                className="flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Ask anything about this lecture..."
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={chatLoading || !chatInput.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  Send
-                </button>
-              </form>
-            </div>
+            <LectureChat lectureId={lectureId} messages={chatMessages} onMessages={setChatMessages} />
           )}
 
           {/* TAB 5: MCP TOOLS */}
           {activeTab === 'mcp' && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <div className="rounded-xl border border-line bg-surface p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Connected MCP server tools
+                  <h3 className="text-sm font-semibold text-ink">
+                    Ask your libraries
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Query external knowledge bases or verification tools and insert results into your personal notebook.
+                  <p className="text-xs text-ink-3">
+                    Your question is sent to the library you choose. You can add the answer to your notebook.
                   </p>
                 </div>
                 <button
@@ -3887,8 +3768,8 @@ export function LectureStudio({
                   disabled={mcpLoadingTools}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-60 ${
                     mcpTools.length > 0
-                      ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                      ? 'border border-line-strong bg-surface text-ink-2 hover:bg-sunken'
+                      : 'bg-accent text-on-accent hover:bg-accent-strong'
                   }`}
                 >
                   {mcpLoadingTools ? (
@@ -3901,8 +3782,8 @@ export function LectureStudio({
               </div>
 
               {/* Quick Shamela Classical Library tool buttons */}
-              <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-emerald-50/50 px-3 py-2">
-                <span className="text-[11px] font-semibold text-emerald-900 mr-1">Shamela quick tools:</span>
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-ok-soft px-3 py-2">
+                <span className="text-2xs font-semibold text-ok-ink mr-1">Shamela quick tools:</span>
                 {[
                   { tool: 'shamela_find', label: 'Find in Shamela' },
                   { tool: 'shamela_find_scoped', label: 'Scoped search' },
@@ -3928,10 +3809,10 @@ export function LectureStudio({
                         ];
                       });
                     }}
-                    className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                    className={`rounded-md px-2 py-1 text-2xs font-semibold transition ${
                       selectedMcpServerId === 'shamela-mcp' && selectedMcpTool === btn.tool
-                        ? 'bg-emerald-600 text-white'
-                        : 'border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100'
+                        ? 'bg-ok text-on-fill'
+                        : 'border border-line-strong bg-surface text-ink hover:bg-subtle'
                     }`}
                   >
                     {btn.label}
@@ -3951,18 +3832,18 @@ export function LectureStudio({
                           !/issue|version|overview|stat|random|list_/i.test(t.name))
                     );
                 return (
-                <div className="space-y-3 rounded-lg bg-slate-50 p-4">
+                <div className="space-y-3 rounded-lg bg-sunken p-4">
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <label className="text-xs font-medium text-slate-700">
+                      <label className="text-xs font-medium text-ink-2">
                         Select note-making tool ({visibleTools.length})
                       </label>
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-600">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-2xs text-ink-2">
                         <input
                           type="checkbox"
                           checked={showAllMcpTools}
                           onChange={(e) => setShowAllMcpTools(e.target.checked)}
-                          className="h-3 w-3 rounded border-slate-300 text-blue-600"
+                          className="h-3 w-3 rounded border-line-strong text-accent-ink"
                         />
                         Show all ({mcpTools.length})
                       </label>
@@ -3974,7 +3855,7 @@ export function LectureStudio({
                         setSelectedMcpServerId(sid);
                         setSelectedMcpTool(tname);
                       }}
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs"
+                      className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-xs"
                     >
                       {visibleTools.map((t) => (
                         <option
@@ -3989,7 +3870,7 @@ export function LectureStudio({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1 block text-xs font-medium text-ink-2">
                       Quick query or keyword
                     </label>
                     <input
@@ -4015,7 +3896,7 @@ export function LectureStudio({
                           ? 'Paste passage ID...'
                           : 'Type Arabic or English search keyword (e.g. التوبة)...'
                       }
-                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                      className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-xs focus:border-accent focus:outline-none"
                     />
                     {(() => {
                       const suggestions: { label: string; value: string; surah?: number; ayah?: number; kind: string }[] = [];
@@ -4069,7 +3950,7 @@ export function LectureStudio({
                       if (suggestions.length === 0) return null;
                       return (
                         <div className="mt-2 space-y-1">
-                          <div className="text-[10px] font-semibold text-slate-600">
+                          <div className="text-2xs font-semibold text-ink-2">
                             Suggested from this lecture (click to fill query):
                           </div>
                           <div className="flex flex-wrap gap-1.5">
@@ -4098,14 +3979,14 @@ export function LectureStudio({
                                   }
                                   setMcpArgsJson(JSON.stringify(argsObj, null, 2));
                                 }}
-                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                                className={`rounded-sm border px-2.5 py-0.5 text-2xs font-medium transition ${
                                   sg.kind === 'quran'
-                                    ? 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100'
+                                    ? 'border-accent-line bg-accent-soft text-accent-ink hover:bg-accent-line'
                                     : sg.kind === 'hadith'
-                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                    ? 'border-line-strong bg-surface text-ink hover:bg-subtle'
                                     : sg.kind === 'entity' || sg.kind === 'phrase'
-                                    ? 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                                    ? 'border-line-strong bg-surface text-ink hover:bg-subtle'
+                                    : 'border-line bg-surface text-ink-2 hover:bg-subtle'
                                 }`}
                               >
                                 {sg.label}
@@ -4118,14 +3999,14 @@ export function LectureStudio({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1 block text-xs font-medium text-ink-2">
                       Arguments (JSON)
                     </label>
                     <textarea
                       rows={4}
                       value={mcpArgsJson}
                       onChange={(e) => setMcpArgsJson(e.target.value)}
-                      className="w-full rounded-md border border-slate-300 bg-white p-2.5 font-mono-ts text-xs"
+                      className="w-full rounded-md border border-line-strong bg-surface p-2.5 font-mono-ts text-xs"
                     />
                   </div>
 
@@ -4148,7 +4029,7 @@ export function LectureStudio({
                       }
                     }}
                     disabled={mcpRunning || !selectedMcpTool}
-                    className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                    className="rounded-lg bg-inverse px-4 py-2 text-xs font-semibold text-on-inverse hover:bg-inverse/85 disabled:opacity-60"
                   >
                     {mcpRunning ? 'Running tool...' : 'Run MCP tool'}
                   </button>
@@ -4159,7 +4040,7 @@ export function LectureStudio({
               {mcpOutput && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">MCP tool output</span>
+                    <span className="text-xs font-semibold text-ink-2">MCP tool output</span>
                     <button
                       onClick={() => {
                         setPersonalExp((prev) =>
@@ -4169,12 +4050,12 @@ export function LectureStudio({
                         );
                         setActiveTab('personal');
                       }}
-                      className="rounded-md border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                      className="rounded-md border border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink hover:bg-subtle"
                     >
                       Insert into personal notebook
                     </button>
                   </div>
-                  <pre className="max-h-72 overflow-auto rounded-lg bg-slate-900 p-3 font-mono-ts text-xs text-slate-100">
+                  <pre className="max-h-72 overflow-auto rounded-lg bg-inverse p-3 font-mono-ts text-xs text-on-inverse">
                     {mcpOutput}
                   </pre>
                 </div>
@@ -4186,13 +4067,13 @@ export function LectureStudio({
 
       {/* Keyboard Shortcuts Modal (Transcriptr) */}
       {showShortcuts && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-3">
+        <Dialog bare title="Keyboard shortcuts" className="dialog-md" onClose={() => setShowShortcuts(false)}>
+          <div className="p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Keyboard shortcuts</h3>
+              <h3 className="text-sm font-semibold text-ink">Keyboard shortcuts</h3>
               <button
                 onClick={() => setShowShortcuts(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-ink-3 hover:bg-subtle hover:text-ink-2"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -4201,17 +4082,17 @@ export function LectureStudio({
               {KEYBOARD_SHORTCUTS.map((s) => (
                 <div
                   key={s.key}
-                  className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-slate-50"
+                  className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs hover:bg-sunken"
                 >
-                  <span className="text-slate-600">{s.action}</span>
-                  <kbd className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono-ts text-[11px] font-semibold text-slate-800">
+                  <span className="text-ink-2">{s.action}</span>
+                  <kbd className="rounded border border-line bg-subtle px-2 py-0.5 font-mono-ts text-2xs font-semibold text-ink">
                     {s.key}
                   </kbd>
                 </div>
               ))}
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );
