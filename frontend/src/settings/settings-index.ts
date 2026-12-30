@@ -19,7 +19,7 @@ export const SECTIONS = [
   { id: 'reading', label: 'Reading and fonts', about: 'Fonts for each language, and book colours', icon: BookType },
   { id: 'study', label: 'Study goals', about: 'Daily targets and notes language', icon: CalendarCheck },
   { id: 'sources', label: 'Sources and references', about: 'Libraries used to check quotations', icon: Library },
-  { id: 'files', label: 'Files and backup', about: 'Backup, Obsidian and deleting data', icon: FolderArchive },
+  { id: 'files', label: 'Files and backup', about: 'Backup, Obsidian, Claude and deleting data', icon: FolderArchive },
   { id: 'system', label: 'System check', about: 'What is installed and working', icon: Stethoscope },
 ] as const satisfies readonly { id: string; label: string; about: string; icon: LucideIcon }[]
 
@@ -63,6 +63,7 @@ export const SETTINGS_ENTRIES: { section: SectionId; label: string; words: strin
   { section: 'sources', label: 'Connected libraries', words: 'mcp server qaf dalail shamela add' },
   { section: 'files', label: 'Back up and restore', words: 'download zip export' },
   { section: 'files', label: 'Obsidian folder', words: 'vault sync markdown' },
+  { section: 'files', label: 'Read this library from Claude', words: 'mcp server connect desktop code personal notes' },
   { section: 'files', label: 'Delete study data', words: 'reset clear erase' },
   { section: 'system', label: 'System check', words: 'ffmpeg pdf youtube yt-dlp installed status' },
   { section: 'system', label: 'Run setup again', words: 'wizard guide onboarding' },

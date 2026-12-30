@@ -188,6 +188,8 @@ Built-in support for **9 pre-configured MCP servers**:
 
 Choose one in **Settings → AI assistant**, or put keys in `.env` (copy from [`.env.example`](.env.example)). Setup for each is in [docs/providers.md](docs/providers.md).
 
+**Use your own Claude app:** Claude Desktop and Claude Code can read your notes, transcripts and flashcards, without changing them. Connect it in **Settings → Files and backup**. See [docs/mcp-server.md](docs/mcp-server.md).
+
 ---
 
 ## 🖥️ Desktop app & Windows installer
@@ -217,6 +219,7 @@ My-Learning-Hub/
 │   ├── app.py              # Flask REST API, exports (MD w/ transcript, PDF, ZIP, Obsidian) & SPA server
 │   ├── db.py               # SQLite schema, migrations & default seeds
 │   ├── providers/          # One adapter per AI provider, see docs/providers.md
+│   ├── library_mcp.py      # Lets Claude read the library, see docs/mcp-server.md
 │   ├── assemblyai_cli.py   # Finds, installs and signs in to the AssemblyAI tool
 │   ├── ai_service.py       # Structured JSON notes, Canonical Quran lock, Whisper/Gemini/AssemblyAI
 │   ├── course_exam.py      # 7-format Comprehensive Mastery Exams, AI verification & Exam History
@@ -233,6 +236,7 @@ My-Learning-Hub/
 ├── tests/
 │   ├── test_core_fixes.py  # Security & core helpers
 │   ├── test_providers.py   # AI providers, against stand-in servers
+│   ├── test_library_mcp.py # What Claude can and cannot read
 │   └── test_assemblyai_setup.py
 ├── frontend/
 │   ├── public/fonts/       # Offline Arabic, Urdu & Quran fonts

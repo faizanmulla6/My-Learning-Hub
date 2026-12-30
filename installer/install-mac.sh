@@ -92,7 +92,7 @@ install_python() {
     "$UV" python install --quiet --no-bin "$PYTHON_VERSION" || fail "Python could not be downloaded. Check your connection and run this again."
     "$UV" venv --quiet --clear --seed --managed-python --python "$PYTHON_VERSION" "$ROOT/venv"
   fi
-  "$UV" pip install --quiet --python "$ROOT/venv/bin/python" -r "$TMP/app/requirements.txt" \
+  "$UV" pip install --quiet --python "$ROOT/venv/bin/python" -r "$TMP/app/requirements.txt" -r "$TMP/app/requirements-mcp.txt" \
     || fail "The Python packages could not be installed. Check your connection and run this again."
 }
 

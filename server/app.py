@@ -45,6 +45,7 @@ from ai_service import (
 )
 from academic import append_lessons, create_blueprint
 from backup import bp as backup_bp
+from library_access import connection_details
 from providers import chatgpt_auth, store as provider_store
 from providers.base import ChatResult, ProviderError
 from providers.routes import bp as providers_bp
@@ -156,6 +157,7 @@ def get_settings_dict(conn) -> Dict[str, Any]:
     out["note_prefs"] = clean_note_prefs(out.get("note_prefs"))
     out.setdefault("obsidian_vault_path", "")
     out.setdefault("image_reading", "1")
+    out.setdefault("mcp_personal_notes", "0")
     out.setdefault("mcp_server_url", "https://api.qaf.ai/v1")
     out.setdefault("mcp_api_key", "")
     # A saved copy of an old default is not a customisation: use the new default.
@@ -3309,6 +3311,7 @@ def update_settings():
             "default_output_language",
             "obsidian_vault_path",
             "image_reading",
+            "mcp_personal_notes",
             "mcp_server_url",
             "detailed_prompt_template",
             "concise_prompt_template",
@@ -3376,6 +3379,16 @@ def update_settings():
         return jsonify(_public_settings(conn))
     except ProviderError as exc:
         return jsonify(exc.to_dict()), 400
+    finally:
+        conn.close()
+
+
+@app.route("/api/library-access", methods=["GET"])
+def library_access():
+    """How to connect Claude to this library. It only shows commands and never runs them."""
+    conn = get_connection()
+    try:
+        return jsonify(connection_details(_current_user_id(conn)))
     finally:
         conn.close()
 

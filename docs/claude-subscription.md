@@ -36,4 +36,4 @@ Add a provider that runs the person's own `claude` program with its tools switch
 ## What works today
 
 - **Claude API key**, or Claude through **Amazon Bedrock**.
-- **Planned:** let Claude read the library instead. See [mcp-server-plan.md](mcp-server-plan.md).
+- **The other way round:** Claude Desktop or Claude Code can read the library. See [mcp-server.md](mcp-server.md).

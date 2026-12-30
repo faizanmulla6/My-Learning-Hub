@@ -410,6 +410,7 @@ export interface AppSettings {
   mcp_api_key?: string;
   mcp_api_key_set?: boolean;
   image_reading?: string;
+  mcp_personal_notes?: string;
   appearance?: Record<string, string>;
   setup_progress?: Record<string, 'done' | 'skipped'>;
   mcp_servers: McpServerConfig[];

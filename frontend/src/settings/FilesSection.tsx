@@ -8,6 +8,7 @@ import { Dialog } from '../ui/Dialog'
 import { Field, Switch } from '../ui/fields'
 import { ErrorNotice, Notice } from '../ui/Notice'
 import { changeSettings, flushSettings } from './settings-store'
+import { LibraryAccess } from './LibraryAccess'
 import { SheetSection } from './SheetSection'
 
 function Backup() {
@@ -159,6 +160,7 @@ export function FilesSection({ settings, onDataReset }: { settings: AppSettings;
           {error && <ErrorNotice error={error} />}
         </div>
       </SheetSection>
+      <LibraryAccess settings={settings} />
       <SheetSection title="Delete study data" about="Removes every lecture, transcript, note, flashcard and uploaded file. Your settings, prompts, keys and libraries stay.">
         {cleared ? (
           <Notice tone="ok">All study data has been deleted.</Notice>
