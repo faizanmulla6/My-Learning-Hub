@@ -24,7 +24,14 @@ export function SetupWizard({ settings, onDone }: Props) {
   const [step, setStep] = useState(0);
   const [current, setCurrent] = useState(settings);
   const [providerKey, setProviderKey] = useState(settings.active_provider);
-  const [cfg, setCfg] = useState<ProviderConfig>(settings.providers[settings.active_provider]);
+  const [cfg, setCfg] = useState<ProviderConfig>(
+    settings.providers[settings.active_provider] || {
+      label: settings.active_provider || 'AI Provider',
+      api_key: '',
+      model: '',
+      base_url: '',
+    }
+  );
   const [models, setModels] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);

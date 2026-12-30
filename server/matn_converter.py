@@ -111,6 +111,9 @@ def merge(first: Any, second: Any) -> Any:
         return {k: merge(v, second.get(k)) for k, v in first.items()}
     if isinstance(first, list) and isinstance(second, list):
         return first + second
+    # Avoid treating boolean False as empty (since False == 0 in Python)
+    if isinstance(first, bool):
+        return first
     return second if first in ("", 0, None) else first
 
 

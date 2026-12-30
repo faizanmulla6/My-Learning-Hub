@@ -74,11 +74,20 @@ Name: "{group}\Stop Server"; Filename: "{app}\stop_server.bat"; IconFilename: "{
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\desktop\app.ico"; Tasks: desktopicon
 
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  { Stop any running server BEFORE overwriting server\*.py files during an upgrade }
+  if FileExists(ExpandConstant('{app}\stop_server.bat')) then
+    Exec(ExpandConstant('{app}\stop_server.bat'), '--silent', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Result := '';
+end;
+
 [Run]
-; Stop any running server before finishing an upgrade
-Filename: "{app}\stop_server.bat"; Parameters: "--silent"; Flags: runhidden waituntilterminated
 ; Optionally install/update Python dependencies on first install
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""if (-not (Test-Path '{app}\.venv')) {{ python -m venv --system-site-packages '{app}\.venv' }}; & '{app}\.venv\Scripts\python.exe' -m pip install -r '{app}\requirements.txt'"""; StatusMsg: "Setting up Python dependencies..."; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""if (-not (Get-Command python -ErrorAction SilentlyContinue)) {{ exit 0 }}; if (-not (Test-Path '{app}\.venv')) {{ python -m venv --system-site-packages '{app}\.venv' }}; if (Test-Path '{app}\.venv\Scripts\python.exe') {{ & '{app}\.venv\Scripts\python.exe' -m pip install -r '{app}\requirements.txt' }}"""; StatusMsg: "Setting up Python dependencies..."; Flags: runhidden waituntilterminated
 ; Launch app after install
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 

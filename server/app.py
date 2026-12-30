@@ -11,6 +11,7 @@ import requests
 import urllib.parse
 import secrets
 import uuid
+from datetime import date
 import zipfile
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
@@ -43,6 +44,11 @@ from ai_service import (
 from academic import append_lessons, create_blueprint
 from backup import bp as backup_bp
 from matn_sync import bp as matn_sync_bp
+from planner import build_plan, reschedule
+from weak_areas import add_to_plan, weak_areas
+from fatwa_search import bp as fatwa_bp
+from primary_sources import bp as primary_sources_bp
+from course_exam import bp as course_exam_bp
 from linked_context import build_linked_context
 from verify_service import cross_check_notes
 from db import BASE_DIR, UPLOADS_DIR, get_connection, init_db, utc_now
@@ -88,11 +94,20 @@ CORS(app, origins=[r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$"])
 @app.before_request
 def _block_other_websites():
     """Stop web pages from other sites reading or changing this app's data."""
-    allowed = _LOCAL_HOSTS | {urllib.parse.urlsplit(os.environ.get("APP_BASE_URL", "")).hostname}
+    allowed = set(_LOCAL_HOSTS)
+    env_host = urllib.parse.urlsplit(os.environ.get("APP_BASE_URL", "")).hostname
+    if env_host:
+        allowed.add(env_host.lower())
     origin = request.headers.get("Origin")
-    host = urllib.parse.urlsplit("//" + request.host).hostname
-    if host not in allowed or (origin and urllib.parse.urlsplit(origin).hostname not in allowed):
+    host = (urllib.parse.urlsplit("//" + request.host).hostname or "").lower()
+    if not host or host not in allowed:
         return jsonify({"error": "Request from another site was blocked."}), 403
+    if origin is not None:
+        if origin.strip().lower() == "null":
+            return jsonify({"error": "Request from null origin was blocked."}), 403
+        origin_host = (urllib.parse.urlsplit(origin).hostname or "").lower()
+        if not origin_host or origin_host not in allowed:
+            return jsonify({"error": "Request from another site was blocked."}), 403
 init_db()
 
 
@@ -100,18 +115,24 @@ def row_to_dict(row) -> Dict[str, Any]:
     return dict(row) if row is not None else {}
 
 
+from note_prefs import clean as clean_note_prefs
+
+
 def get_settings_dict(conn) -> Dict[str, Any]:
     rows = conn.execute("SELECT key, value FROM settings").fetchall()
     out: Dict[str, Any] = {}
     for r in rows:
         k, v = r["key"], r["value"]
-        if k in ("providers", "mcp_servers", "lang_rules", "mcp_features", "font_preferences"):
+        if k in ("providers", "mcp_servers", "lang_rules", "mcp_features", "font_preferences", "note_prefs"):
             try:
                 out[k] = json.loads(v)
             except Exception:
-                out[k] = {} if k in ("providers", "lang_rules", "mcp_features", "font_preferences") else []
+                out[k] = {} if k in ("providers", "lang_rules", "mcp_features", "font_preferences", "note_prefs") else []
         elif k in ("daily_target_minutes", "daily_target_cards"):
-            out[k] = int(v)
+            try:
+                out[k] = max(1, int(v))
+            except (ValueError, TypeError):
+                out[k] = 45 if k == "daily_target_minutes" else 15
         else:
             out[k] = v
     providers = out.setdefault("providers", {})
@@ -122,6 +143,10 @@ def get_settings_dict(conn) -> Dict[str, Any]:
             "model": "universal-2",
             "base_url": "https://api.assemblyai.com/v2",
         }
+    if "groq" in providers and not (providers["groq"].get("api_key") or "").strip():
+        env_groq = os.environ.get("GROQ_API_KEY", "").strip()
+        if env_groq:
+            providers["groq"]["api_key"] = env_groq
     if "ollama_cloud" not in providers:
         providers["ollama_cloud"] = {
             "label": "Ollama Cloud",
@@ -154,6 +179,7 @@ def get_settings_dict(conn) -> Dict[str, Any]:
         )
         or conn.execute("SELECT COUNT(*) FROM lectures").fetchone()[0] > 0
     )
+    out["note_prefs"] = clean_note_prefs(out.get("note_prefs"))
     out.setdefault("obsidian_vault_path", "")
     out.setdefault("mcp_server_url", "https://api.qaf.ai/v1")
     out.setdefault("mcp_api_key", "")
@@ -248,16 +274,40 @@ def get_settings_dict(conn) -> Dict[str, Any]:
     }
     out["mcp_features"] = {**default_feats, **(out.get("mcp_features") or {})}
     default_fonts = {
+        # English (LTR)
         "main_heading": "Plus Jakarta Sans",
         "sub_heading": "Plus Jakarta Sans",
         "body_text": "Plus Jakarta Sans",
+        "reference_text": "Plus Jakarta Sans",
+        "exam_en_heading": "Plus Jakarta Sans",
+        "exam_en_prompt": "Plus Jakarta Sans",
+        "exam_en_options": "Plus Jakarta Sans",
+        "exam_en_explanation": "Plus Jakarta Sans",
+        "exam_en_size": "1",
+        # Urdu (RTL)
+        "urdu_body": "Noto Naskh Arabic",
+        "urdu_translation": "Noto Naskh Arabic",
+        "exam_ur_heading": "Noto Naskh Arabic",
+        "exam_ur_prompt": "Noto Naskh Arabic",
+        "exam_ur_options": "Noto Naskh Arabic",
+        "exam_ur_explanation": "Noto Naskh Arabic",
+        "exam_ur_size": "1.12",
+        # Roman Urdu (LTR)
         "roman_urdu_body": "Plus Jakarta Sans",
+        "exam_ru_heading": "Plus Jakarta Sans",
+        "exam_ru_prompt": "Plus Jakarta Sans",
+        "exam_ru_options": "Plus Jakarta Sans",
+        "exam_ru_explanation": "Plus Jakarta Sans",
+        "exam_ru_size": "1",
+        # Arabic (RTL)
         "quran_arabic": "Digital Khatt V1",
         "hadith_arabic": "Amiri",
-        "urdu_translation": "Noto Naskh Arabic",
-        "urdu_body": "Noto Naskh Arabic",
         "arabic_body": "Amiri",
-        "reference_text": "Plus Jakarta Sans",
+        "exam_ar_heading": "Amiri",
+        "exam_ar_prompt": "Scheherazade New",
+        "exam_ar_options": "Scheherazade New",
+        "exam_ar_explanation": "Amiri",
+        "exam_ar_size": "1.45",
     }
     out["font_preferences"] = {**default_fonts, **(out.get("font_preferences") or {})}
     return out
@@ -271,9 +321,56 @@ def get_active_provider_config(conn):
     return active_key, cfg
 
 
-def sanitize_filename_slug(name: str) -> str:
-    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-")
-    return slug[:80] or "lecture-notes"
+def sanitize_filename_slug(name: str, fallback: str = "lecture-notes") -> str:
+    # Keep Unicode letters/digits (Arabic, Urdu, etc.) so non-ASCII lectures don't collide!
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "-", str(name or ""))
+    cleaned = re.sub(r"[\s]+", "-", cleaned).strip(".- ")
+    return cleaned[:80] or fallback
+
+
+def _safe_upload_name(orig_filename: str, prefix: str = "") -> str:
+    base, ext = os.path.splitext(orig_filename or "")
+    ext = re.sub(r"[^A-Za-z0-9.]", "", ext.lower())[:12]
+    stem = secure_filename(base) or f"file_{uuid.uuid4().hex[:8]}"
+    pfx = f"{prefix}_" if prefix else ""
+    return f"{pfx}{uuid.uuid4().hex[:8]}_{stem}{ext}"
+
+
+def _yaml_escape(val: Any) -> str:
+    s = str(val or "").replace("\\", "\\\\").replace('"', '\\"').replace("\r", " ").replace("\n", " ")
+    return s
+
+
+_ALLOWED_UPLOAD_EXTS = {
+    ".pdf", ".txt", ".md", ".csv", ".json",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif",
+    ".mp3", ".wav", ".m4a", ".ogg", ".opus", ".aac", ".flac", ".mp4", ".webm", ".mkv",
+}
+_ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+_ALLOWED_AUDIO_VIDEO_EXTS = {".mp3", ".wav", ".m4a", ".ogg", ".opus", ".aac", ".flac", ".mp4", ".webm", ".mkv"}
+
+
+def _is_safe_public_url(url: str) -> bool:
+    import ipaddress
+    import socket
+    parsed = urllib.parse.urlparse(url or "")
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    if host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
+        return False
+    try:
+        addrs = {ai[4][0] for ai in socket.getaddrinfo(host, None)}
+    except Exception:
+        return False
+    for a in addrs:
+        try:
+            ip = ipaddress.ip_address(a)
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                return False
+        except ValueError:
+            return False
+    return True
 
 
 @app.route("/api/health", methods=["GET"])
@@ -630,11 +727,15 @@ def import_local_audio():
     conn = get_connection()
     try:
         now = utc_now()
+        uid = _current_user_id(conn)
         imported = []
         for idx, file in enumerate(sorted_files, start=1):
             orig_name = file.filename
+            ext = os.path.splitext(orig_name)[1].lower()
+            if ext not in _ALLOWED_AUDIO_VIDEO_EXTS:
+                return jsonify({"error": f"Unsupported media file type: {ext or 'unknown'}"}), 400
             title = os.path.splitext(orig_name)[0].replace("_", " ").replace("-", " ").strip() or orig_name
-            safe_name = f"local_{uuid.uuid4().hex[:8]}_{secure_filename(orig_name)}"
+            safe_name = _safe_upload_name(orig_name, "local")
             save_path = os.path.join(UPLOADS_DIR, safe_name)
             file.save(save_path)
             local_url = f"/api/uploads/{safe_name}"
@@ -645,8 +746,8 @@ def import_local_audio():
                 INSERT INTO lectures (
                     youtube_video_id, playlist_id, url, title, channel,
                     duration_seconds, thumbnail_url, subject, course, topic,
-                    status, output_language, course_order, created_at, updated_at
-                ) VALUES (?, NULL, ?, ?, 'Local Audio', 0, '', ?, ?, ?, 'transcript_pending', ?, ?, ?, ?)
+                    status, output_language, course_order, user_id, created_at, updated_at
+                ) VALUES (?, NULL, ?, ?, 'Local Audio', 0, '', ?, ?, ?, 'transcript_pending', ?, ?, ?, ?, ?)
                 """,
                 (
                     local_vid,
@@ -657,6 +758,7 @@ def import_local_audio():
                     topic,
                     output_language,
                     idx,
+                    uid,
                     now,
                     now,
                 ),
@@ -871,6 +973,8 @@ def update_lecture(lecture_id: int):
 def delete_lecture(lecture_id: int):
     conn = get_connection()
     try:
+        for table in ("sync_points", "lecture_resources"):
+            conn.execute(f"DELETE FROM {table} WHERE lecture_id = ?", (lecture_id,))
         conn.execute("DELETE FROM lectures WHERE id = ?", (lecture_id,))
         conn.commit()
         return jsonify({"deleted": True})
@@ -1231,7 +1335,9 @@ def transcribe_assemblyai_route(lecture_id: int):
                 with open(local_path, "rb") as f:
                     file_bytes = f.read()
                 audio_url = None
-            elif "youtube.com" in audio_url or "youtu.be" in audio_url:
+            elif (urllib.parse.urlparse(audio_url).hostname or "").lower() in (
+                "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "music.youtube.com"
+            ):
                 import glob
                 import yt_dlp
 
@@ -1361,7 +1467,7 @@ def transcribe_whisper_route(lecture_id: int):
             if not file or not file.filename:
                 return jsonify({"error": "Please select an audio/video file."}), 400
             model_name = (request.form.get("model") or "base").strip()
-            safe_name = f"whisper_{uuid.uuid4().hex[:8]}_{secure_filename(file.filename)}"
+            safe_name = _safe_upload_name(file.filename, "whisper")
             temp_path = os.path.join(UPLOADS_DIR, safe_name)
             file.save(temp_path)
             is_temp_upload = True
@@ -1920,6 +2026,7 @@ def generate_notes_route(lecture_id: int):
                             else ""
                         ),
                         custom_lang_rules=settings.get("lang_rules", {}),
+                        note_prefs=settings.get("note_prefs", {}),
                     )
                     structured_json_str = json.dumps(structured_obj, ensure_ascii=False)
                 except Exception as structured_exc:
@@ -1939,6 +2046,7 @@ def generate_notes_route(lecture_id: int):
                         custom_system_prompt=settings.get("detailed_prompt_template", ""),
                         verified_islamic_context=verified_islamic_ctx,
                         custom_lang_rules=settings.get("lang_rules", {}),
+                        note_prefs=settings.get("note_prefs", {}),
                     )
                     structured_json_str = ""
                     notes_md = (
@@ -1960,6 +2068,7 @@ def generate_notes_route(lecture_id: int):
                     custom_system_prompt=settings.get("detailed_prompt_template", ""),
                     verified_islamic_context=verified_islamic_ctx,
                     custom_lang_rules=settings.get("lang_rules", {}),
+                    note_prefs=settings.get("note_prefs", {}),
                 )
             now = utc_now()
             conn.execute(
@@ -2062,6 +2171,7 @@ def generate_concise_notes_route(lecture_id: int):
             detailed_notes=detailed_md,
             custom_system_prompt=settings.get("concise_prompt_template", ""),
             custom_lang_rules=settings.get("lang_rules", {}),
+            note_prefs=settings.get("note_prefs", {}),
         )
         now = utc_now()
         conn.execute(
@@ -2147,16 +2257,25 @@ def save_personal_notes(lecture_id: int):
 def add_attachment(lecture_id: int):
     conn = get_connection()
     try:
+        if not conn.execute("SELECT id FROM lectures WHERE id = ?", (lecture_id,)).fetchone():
+            return jsonify({"error": "Lecture not found."}), 404
         now = utc_now()
         if request.content_type and "multipart/form-data" in request.content_type:
             file = request.files.get("file")
             if not file or not file.filename:
                 return jsonify({"error": "No file uploaded."}), 400
-            safe_name = f"{uuid.uuid4().hex[:8]}_{secure_filename(file.filename)}"
+            ext = os.path.splitext(file.filename)[1].lower()
+            if ext not in _ALLOWED_UPLOAD_EXTS:
+                return jsonify({"error": f"File type '{ext or 'unknown'}' is not allowed."}), 400
+            safe_name = _safe_upload_name(file.filename)
             save_path = os.path.join(UPLOADS_DIR, safe_name)
             file.save(save_path)
-            ext = os.path.splitext(file.filename)[1].lower()
-            ftype = "audio" if ext in (".mp3", ".wav", ".m4a", ".ogg") else "pdf"
+            if ext in _ALLOWED_AUDIO_VIDEO_EXTS:
+                ftype = "audio"
+            elif ext in _ALLOWED_IMAGE_EXTS:
+                ftype = "image"
+            else:
+                ftype = "pdf"
             title = request.form.get("title") or file.filename
             cur = conn.execute(
                 """
@@ -2172,6 +2291,8 @@ def add_attachment(lecture_id: int):
             ftype = (data.get("file_type") or "reference").strip()
             if not title or not url:
                 return jsonify({"error": "Title and URL are required."}), 400
+            if urllib.parse.urlparse(url).scheme.lower() not in ("http", "https", ""):
+                return jsonify({"error": "Only http/https URLs are allowed."}), 400
             cur = conn.execute(
                 """
                 INSERT INTO attachments (lecture_id, title, file_type, file_path, url, created_at)
@@ -2211,7 +2332,14 @@ def delete_attachment(att_id: int):
 
 @app.route("/api/uploads/<path:filename>", methods=["GET"])
 def serve_upload(filename: str):
-    return send_from_directory(UPLOADS_DIR, filename)
+    norm = filename.replace("\\", "/").lstrip("/")
+    if norm.startswith("shamela4/") or "/../" in f"/{norm}/":
+        return jsonify({"error": "Access denied."}), 403
+    ext = os.path.splitext(norm)[1].lower()
+    inline_safe = ext in (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp3", ".wav", ".m4a", ".ogg", ".opus", ".aac", ".flac", ".mp4", ".webm", ".mkv")
+    resp = send_from_directory(UPLOADS_DIR, filename, as_attachment=not inline_safe)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
 
 
 def _format_sub_time(seconds: float, sep: str = ",") -> str:
@@ -2266,6 +2394,22 @@ def _build_txt_transcript(lec, segments) -> str:
         spk = (s["speaker"] or "").strip() if "speaker" in s.keys() else ""
         spk_tag = f"[Speaker {spk}] " if spk else ""
         lines.append(f"[{s['timestamp_str']}] {spk_tag}{(s['text'] or '').strip()}")
+    return "\n".join(lines)
+
+
+def _build_md_transcript(segments) -> str:
+    if not segments:
+        return ""
+    lines = ["## Full Transcript", ""]
+    for s in segments:
+        spk = (s["speaker"] or "").strip() if "speaker" in s.keys() else ""
+        spk_tag = f"**Speaker {spk}:** " if spk else ""
+        text = (s["text"] or "").strip()
+        ts = (s["timestamp_str"] or "").strip()
+        if ts:
+            lines.append(f"- **[{ts}]** {spk_tag}{text}")
+        else:
+            lines.append(f"- {spk_tag}{text}")
     return "\n".join(lines)
 
 
@@ -2326,6 +2470,8 @@ def export_lecture(lecture_id: int):
             md_parts.append("\n\n### Personal Questions\n\n" + note["personal_questions"])
         if note and note["personal_corrections"]:
             md_parts.append("\n\n### Corrections & Errata\n\n" + note["personal_corrections"])
+        if segments:
+            md_parts.append("\n\n---\n\n" + _build_md_transcript(segments))
 
         md_content = "\n".join(md_parts)
 
@@ -2849,7 +2995,10 @@ def list_flashcards():
 @app.route("/api/flashcards/<int:card_id>/review", methods=["POST"])
 def review_flashcard(card_id: int):
     data = request.get_json(silent=True) or {}
-    quality = int(data.get("quality", 3))  # 1=Again, 3=Hard, 4=Good, 5=Easy
+    try:
+        quality = max(0, min(5, int(data.get("quality", 3))))  # 1=Again, 3=Hard, 4=Good, 5=Easy
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid quality score."}), 400
     conn = get_connection()
     try:
         card = conn.execute(
@@ -2923,7 +3072,10 @@ def log_study_activity():
     lecture_id = data.get("lecture_id")
     activity_type = data.get("activity_type", "lecture_study")
     details = data.get("details", "Studied lecture")
-    duration_minutes = int(data.get("duration_minutes", 10))
+    try:
+        duration_minutes = max(0, min(1440, int(data.get("duration_minutes", 10))))
+    except (ValueError, TypeError):
+        duration_minutes = 10
     conn = get_connection()
     try:
         conn.execute(
@@ -3099,8 +3251,6 @@ def update_settings():
     try:
         for key in (
             "active_provider",
-            "daily_target_minutes",
-            "daily_target_cards",
             "default_output_language",
             "obsidian_vault_path",
             "mcp_server_url",
@@ -3108,40 +3258,56 @@ def update_settings():
             "detailed_prompt_template",
             "concise_prompt_template",
         ):
-            if key in data:
+            if key in data and data[key] is not None:
                 conn.execute(
                     "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                     (key, str(data[key])),
+                )
+        for num_key, default_val in (("daily_target_minutes", 45), ("daily_target_cards", 15)):
+            if num_key in data:
+                try:
+                    n = max(1, min(1000, int(data[num_key])))
+                except (ValueError, TypeError):
+                    n = default_val
+                conn.execute(
+                    "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                    (num_key, str(n)),
                 )
         if "setup_completed" in data:
             conn.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES ('setup_completed', ?)",
                 ("1" if data["setup_completed"] else "0",),
             )
-        if "providers" in data:
+        if "providers" in data and isinstance(data["providers"], dict):
             conn.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES ('providers', ?)",
                 (json.dumps(data["providers"]),),
             )
-        if "mcp_servers" in data:
+        if "mcp_servers" in data and isinstance(data["mcp_servers"], list):
             conn.execute(
                 "INSERT OR REPLACE INTO settings (key, value) VALUES ('mcp_servers', ?)",
                 (json.dumps(data["mcp_servers"]),),
             )
-        if "lang_rules" in data:
+        for merge_key in ("lang_rules", "mcp_features", "font_preferences"):
+            if merge_key in data and isinstance(data[merge_key], dict):
+                existing_row = conn.execute(
+                    "SELECT value FROM settings WHERE key = ?", (merge_key,)
+                ).fetchone()
+                try:
+                    existing_val = json.loads(existing_row["value"]) if existing_row else {}
+                except Exception:
+                    existing_val = {}
+                if not isinstance(existing_val, dict):
+                    existing_val = {}
+                merged_val = {**existing_val, **data[merge_key]}
+                conn.execute(
+                    "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                    (merge_key, json.dumps(merged_val)),
+                )
+        if "note_prefs" in data and isinstance(data["note_prefs"], dict):
             conn.execute(
-                "INSERT OR REPLACE INTO settings (key, value) VALUES ('lang_rules', ?)",
-                (json.dumps(data["lang_rules"]),),
-            )
-        if "mcp_features" in data:
-            conn.execute(
-                "INSERT OR REPLACE INTO settings (key, value) VALUES ('mcp_features', ?)",
-                (json.dumps(data["mcp_features"]),),
-            )
-        if "font_preferences" in data:
-            conn.execute(
-                "INSERT OR REPLACE INTO settings (key, value) VALUES ('font_preferences', ?)",
-                (json.dumps(data["font_preferences"]),),
+                "INSERT OR REPLACE INTO settings (key, value) VALUES ('note_prefs', ?)",
+                (json.dumps(clean_note_prefs(data["note_prefs"])),),
             )
         conn.commit()
         return jsonify(get_settings_dict(conn))
@@ -3199,19 +3365,32 @@ def reset_study_data():
             DELETE FROM transcript_segments;
             DELETE FROM notes;
             DELETE FROM revision_history;
+            DELETE FROM sync_points;
+            DELETE FROM lecture_resources;
+            DELETE FROM course_resources;
+            DELETE FROM pdf_ink_strokes;
+            DELETE FROM course_exam_attempts;
+            DELETE FROM course_exams;
+            DELETE FROM study_plans;
+            DELETE FROM hifz_passages;
+            DELETE FROM hifz_matns;
+            DELETE FROM books;
+            DELETE FROM subjects;
             DELETE FROM lectures;
             DELETE FROM playlists;
             """
         )
         conn.commit()
         if os.path.exists(UPLOADS_DIR):
-            for fname in os.listdir(UPLOADS_DIR):
-                fpath = os.path.join(UPLOADS_DIR, fname)
-                if os.path.isfile(fpath):
-                    try:
-                        os.remove(fpath)
-                    except Exception:
-                        pass
+            for entry in os.listdir(UPLOADS_DIR):
+                epath = os.path.join(UPLOADS_DIR, entry)
+                try:
+                    if os.path.isfile(epath):
+                        os.remove(epath)
+                    elif os.path.isdir(epath):
+                        shutil.rmtree(epath, ignore_errors=True)
+                except Exception:
+                    pass
         return jsonify({"reset": True})
     finally:
         conn.close()
@@ -3252,12 +3431,12 @@ def export_to_obsidian(lecture_id: int):
 
         frontmatter = (
             "---\n"
-            f'title: "{lec["title"].replace(chr(34), chr(39))}"\n'
-            f'subject: "{lec["subject"]}"\n'
-            f'course: "{lec["course"]}"\n'
-            f'source: "{lec["url"]}"\n'
-            f'language: "{lec["output_language"]}"\n'
-            f'tags: [learning-hub, {safe_subj.lower()}]\n'
+            f'title: "{_yaml_escape(lec["title"])}"\n'
+            f'subject: "{_yaml_escape(lec["subject"])}"\n'
+            f'course: "{_yaml_escape(lec["course"])}"\n'
+            f'source: "{_yaml_escape(lec["url"])}"\n'
+            f'language: "{_yaml_escape(lec["output_language"])}"\n'
+            f'tags: [learning-hub, "{_yaml_escape(safe_subj.lower())}"]\n'
             "---\n\n"
         )
 
@@ -3272,6 +3451,13 @@ def export_to_obsidian(lecture_id: int):
             body_parts.append("## Personal Notes\n\n" + note["personal_markdown"] + "\n\n")
         if note and note["personal_questions"]:
             body_parts.append("## Questions\n\n" + note["personal_questions"] + "\n\n")
+
+        segments = conn.execute(
+            "SELECT * FROM transcript_segments WHERE lecture_id = ? ORDER BY seq_index ASC",
+            (lecture_id,),
+        ).fetchall()
+        if segments:
+            body_parts.append("---\n\n" + _build_md_transcript(segments) + "\n\n")
 
         with open(target_file, "w", encoding="utf-8") as f:
             f.write("".join(body_parts))
@@ -3313,12 +3499,12 @@ def sync_all_to_obsidian():
 
             frontmatter = (
                 "---\n"
-                f'title: "{r["title"].replace(chr(34), chr(39))}"\n'
-                f'subject: "{r["subject"]}"\n'
-                f'course: "{r["course"]}"\n'
-                f'source: "{r["url"]}"\n'
-                f'language: "{r["output_language"]}"\n'
-                f'tags: [learning-hub, {safe_subj.lower()}]\n'
+                f'title: "{_yaml_escape(r["title"])}"\n'
+                f'subject: "{_yaml_escape(r["subject"])}"\n'
+                f'course: "{_yaml_escape(r["course"])}"\n'
+                f'source: "{_yaml_escape(r["url"])}"\n'
+                f'language: "{_yaml_escape(r["output_language"])}"\n'
+                f'tags: [learning-hub, "{_yaml_escape(safe_subj.lower())}"]\n'
                 "---\n\n"
             )
             parts = [frontmatter]
@@ -3330,6 +3516,13 @@ def sync_all_to_obsidian():
                 parts.append("## Personal Notes\n\n" + r["personal_markdown"] + "\n\n")
             if r["personal_questions"]:
                 parts.append("## Questions\n\n" + r["personal_questions"] + "\n\n")
+
+            segments = conn.execute(
+                "SELECT * FROM transcript_segments WHERE lecture_id = ? ORDER BY seq_index ASC",
+                (r["id"],),
+            ).fetchall()
+            if segments:
+                parts.append("---\n\n" + _build_md_transcript(segments) + "\n\n")
 
             with open(target_file, "w", encoding="utf-8") as f:
                 f.write("".join(parts))
@@ -3767,6 +3960,7 @@ def auth_google_start():
                 "error": "Google OAuth is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env.local (see .env.example)."
             }
         ), 400
+    state = secrets.token_urlsafe(24)
     params = {
         "client_id": client_id,
         "redirect_uri": f"{base_url}/api/auth/google/callback",
@@ -3774,8 +3968,11 @@ def auth_google_start():
         "scope": "openid email profile",
         "access_type": "online",
         "prompt": "select_account",
+        "state": state,
     }
-    return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params))
+    resp = redirect("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params))
+    resp.set_cookie("mlh_oauth_state", state, httponly=True, samesite="Lax", max_age=600)
+    return resp
 
 
 @app.route("/api/auth/google/callback", methods=["GET"])
@@ -3784,33 +3981,38 @@ def auth_google_callback():
     from flask import redirect
 
     code = (request.args.get("code") or "").strip()
-    if not code:
-        return redirect("/?auth_error=missing_code")
+    state = (request.args.get("state") or "").strip()
+    expected_state = (request.cookies.get("mlh_oauth_state") or "").strip()
+    if not code or not state or not expected_state or not hmac.compare_digest(state, expected_state):
+        return redirect("/?auth_error=invalid_state")
     client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
     client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
     base_url = os.environ.get("APP_BASE_URL", "http://127.0.0.1:5001").rstrip("/")
-    tok_resp = req.post(
-        "https://oauth2.googleapis.com/token",
-        data={
-            "code": code,
-            "client_id": client_id,
-            "client_secret": client_secret,
-            "redirect_uri": f"{base_url}/api/auth/google/callback",
-            "grant_type": "authorization_code",
-        },
-        timeout=20,
-    )
-    if not tok_resp.ok:
-        return redirect("/?auth_error=token_exchange_failed")
-    access_token = tok_resp.json().get("access_token", "")
-    info_resp = req.get(
-        "https://www.googleapis.com/oauth2/v2/userinfo",
-        headers={"Authorization": f"Bearer {access_token}"},
-        timeout=15,
-    )
-    if not info_resp.ok:
-        return redirect("/?auth_error=userinfo_failed")
-    info = info_resp.json()
+    try:
+        tok_resp = req.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uri": f"{base_url}/api/auth/google/callback",
+                "grant_type": "authorization_code",
+            },
+            timeout=20,
+        )
+        if not tok_resp.ok:
+            return redirect("/?auth_error=token_exchange_failed")
+        access_token = tok_resp.json().get("access_token", "")
+        info_resp = req.get(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+        if not info_resp.ok:
+            return redirect("/?auth_error=userinfo_failed")
+        info = info_resp.json()
+    except Exception:
+        return redirect("/?auth_error=oauth_network_error")
     email = (info.get("email") or "").strip().lower()
     name = (info.get("name") or email.split("@")[0]).strip()
     if not email:
@@ -3834,8 +4036,16 @@ def auth_google_callback():
             (token, uid, now),
         )
         conn.commit()
-        resp = redirect(f"/?auth_token={token}")
-        resp.set_cookie("mlh_session", token, httponly=True, samesite="Lax", max_age=86400 * 30)
+        resp = redirect("/")
+        resp.delete_cookie("mlh_oauth_state")
+        resp.set_cookie(
+            "mlh_session",
+            token,
+            httponly=True,
+            samesite="Lax",
+            secure=base_url.startswith("https://"),
+            max_age=86400 * 30,
+        )
         return resp
     finally:
         conn.close()
@@ -3853,6 +4063,7 @@ def list_study_plans():
             "SELECT * FROM study_plans WHERE COALESCE(user_id, 1) = ? ORDER BY updated_at DESC",
             (uid,),
         ).fetchall()
+        finished = {r["id"] for r in conn.execute("SELECT id FROM lectures WHERE is_completed = 1")}
         plans = []
         for r in rows:
             d = row_to_dict(r)
@@ -3860,6 +4071,17 @@ def list_study_plans():
                 d["days"] = json.loads(d.get("plan_json") or "[]")
             except Exception:
                 d["days"] = []
+            changed = False
+            for day in d["days"]:
+                for task in day.get("tasks", []):
+                    if task.get("type") != "quiz" and task.get("lecture_id") in finished and not task.get("done"):
+                        task["done"] = changed = True
+            if changed:
+                conn.execute(
+                    "UPDATE study_plans SET plan_json = ? WHERE id = ?",
+                    (json.dumps(d["days"], ensure_ascii=False), d["id"]),
+                )
+                conn.commit()
             plans.append(d)
         return jsonify(plans)
     finally:
@@ -3888,16 +4110,46 @@ def generate_study_plan_route():
             ).fetchall()
         if not rows:
             return jsonify({"error": "No lectures found for this course."}), 400
-        provider_key, provider_cfg = get_active_provider_config(conn)
-        days = generate_study_plan(
-            title=title,
-            course=course,
-            lectures_info=[row_to_dict(r) for r in rows],
-            daily_minutes=daily_minutes,
-            deadline=deadline,
-            provider_key=provider_key,
-            provider_cfg=provider_cfg,
-        )
+        warning = ""
+        plan_mode = data.get("mode", "smart")
+        if plan_mode != "ai":
+            if course == "All Courses":
+                rows = conn.execute(
+                    "SELECT id, title, duration_seconds, is_completed FROM lectures "
+                    "WHERE COALESCE(user_id, 1) = ? ORDER BY course ASC, course_order ASC, id ASC",
+                    (uid,),
+                ).fetchall()
+            try:
+                start = date.fromisoformat(data.get("start_date") or date.today().isoformat())
+                if deadline:
+                    date.fromisoformat(deadline)
+            except (ValueError, TypeError):
+                return jsonify({"error": "Invalid start date or deadline format (use YYYY-MM-DD)."}), 400
+            try:
+                rev_every = max(0, min(14, int(data.get("revision_every", 4))))
+            except (ValueError, TypeError):
+                rev_every = 4
+            days, daily_minutes, warning = build_plan(
+                [row_to_dict(r) for r in rows],
+                daily_minutes,
+                start,
+                data.get("study_days") or range(7),
+                rev_every,
+                deadline,
+            )
+            if not days:
+                return jsonify({"error": "Every lecture here is already completed."}), 400
+        else:
+            provider_key, provider_cfg = get_active_provider_config(conn)
+            days = generate_study_plan(
+                title=title,
+                course=course,
+                lectures_info=[row_to_dict(r) for r in rows],
+                daily_minutes=daily_minutes,
+                deadline=deadline,
+                provider_key=provider_key,
+                provider_cfg=provider_cfg,
+            )
         now = utc_now()
         cur = conn.execute(
             """
@@ -3916,6 +4168,7 @@ def generate_study_plan_route():
                 "deadline": deadline,
                 "daily_minutes": daily_minutes,
                 "days": days,
+                "warning": warning,
                 "created_at": now,
                 "updated_at": now,
             }
@@ -3945,6 +4198,73 @@ def toggle_study_plan_task(plan_id: int):
             tasks = days[day_idx].get("tasks") or []
             if 0 <= task_idx < len(tasks):
                 tasks[task_idx]["done"] = not bool(tasks[task_idx].get("done"))
+        conn.execute(
+            "UPDATE study_plans SET plan_json = ?, updated_at = ? WHERE id = ?",
+            (json.dumps(days, ensure_ascii=False), utc_now(), plan_id),
+        )
+        conn.commit()
+        return jsonify({"id": plan_id, "days": days})
+    finally:
+        conn.close()
+
+
+@app.route("/api/weak-areas", methods=["GET"])
+def list_weak_areas():
+    conn = get_connection()
+    try:
+        return jsonify({"areas": weak_areas(conn, _current_user_id(conn))})
+    finally:
+        conn.close()
+
+
+@app.route("/api/study-plans/<int:plan_id>/weak-areas", methods=["POST"])
+def add_weak_areas(plan_id: int):
+    conn = get_connection()
+    try:
+        uid = _current_user_id(conn)
+        row = conn.execute(
+            "SELECT * FROM study_plans WHERE id = ? AND COALESCE(user_id, 1) = ?",
+            (plan_id, uid),
+        ).fetchone()
+        if not row:
+            return jsonify({"error": "Study plan not found."}), 404
+        days = json.loads(row["plan_json"] or "[]")
+        if not any(d.get("date") for d in days):
+            return jsonify({"error": "This older plan has no dates. Create a new plan first."}), 400
+        areas = weak_areas(conn, uid, row["course"])
+        added = add_to_plan(days, areas, date.today())
+        conn.execute(
+            "UPDATE study_plans SET plan_json = ?, updated_at = ? WHERE id = ?",
+            (json.dumps(days, ensure_ascii=False), utc_now(), plan_id),
+        )
+        conn.commit()
+        return jsonify({"days": days, "added": added, "found": len(areas)})
+    finally:
+        conn.close()
+
+
+@app.route("/api/study-plans/<int:plan_id>/reschedule", methods=["POST"])
+def reschedule_study_plan(plan_id: int):
+    data = request.get_json(silent=True) or {}
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT * FROM study_plans WHERE id = ? AND COALESCE(user_id, 1) = ?",
+            (plan_id, _current_user_id(conn)),
+        ).fetchone()
+        if not row:
+            return jsonify({"error": "Study plan not found."}), 404
+        try:
+            rev_every = max(0, min(14, int(data.get("revision_every", 4))))
+        except (ValueError, TypeError):
+            rev_every = 4
+        days = reschedule(
+            json.loads(row["plan_json"] or "[]"),
+            row["daily_minutes"],
+            date.today(),
+            data.get("study_days") or range(7),
+            rev_every,
+        )
         conn.execute(
             "UPDATE study_plans SET plan_json = ?, updated_at = ? WHERE id = ?",
             (json.dumps(days, ensure_ascii=False), utc_now(), plan_id),
@@ -4073,9 +4393,12 @@ def stream_local_media(lecture_id: int):
     conn = get_connection()
     try:
         lec = conn.execute("SELECT local_file_path FROM lectures WHERE id = ?", (lecture_id,)).fetchone()
-        if not lec or not lec["local_file_path"] or not os.path.isfile(lec["local_file_path"]):
+        fpath = lec["local_file_path"] if lec else ""
+        if not fpath or not os.path.isfile(fpath):
             return jsonify({"error": "Local media file not found."}), 404
-        return send_file(lec["local_file_path"], conditional=True)
+        if os.path.splitext(fpath)[1].lower() not in _ALLOWED_AUDIO_VIDEO_EXTS:
+            return jsonify({"error": "Unsupported media file type."}), 403
+        return send_file(fpath, conditional=True)
     finally:
         conn.close()
 
@@ -4620,15 +4943,31 @@ def archive_import_pdf_route():
     edition = str(data.get("edition") or "en").strip().lower()
     if not title_en or not pdf_url:
         return jsonify({"error": "title_en and pdf_url are required."}), 400
+    if not _is_safe_public_url(pdf_url):
+        return jsonify({"error": "Only public http/https PDF URLs are allowed."}), 400
     try:
         r = requests.get(pdf_url, timeout=60, stream=True)
         r.raise_for_status()
         os.makedirs(UPLOADS_DIR, exist_ok=True)
         safe_name = f"archive_{uuid.uuid4().hex[:10]}.pdf"
         dest = os.path.join(UPLOADS_DIR, safe_name)
+        max_bytes = 100 * 1024 * 1024  # 100 MB safety limit
+        written = 0
+        first_chunk = b""
         with open(dest, "wb") as out:
             for chunk in r.iter_content(chunk_size=65536):
                 if chunk:
+                    if not first_chunk:
+                        first_chunk = chunk[:8]
+                        if not first_chunk.startswith(b"%PDF-"):
+                            out.close()
+                            os.remove(dest)
+                            return jsonify({"error": "URL did not return a valid PDF file."}), 400
+                    written += len(chunk)
+                    if written > max_bytes:
+                        out.close()
+                        os.remove(dest)
+                        return jsonify({"error": "PDF exceeds 100 MB limit."}), 400
                     out.write(chunk)
         local_url = f"/api/uploads/{safe_name}"
         conn = get_connection()
@@ -4736,8 +5075,13 @@ def shamela4_download_route():
     try:
         enc = "/".join(urllib.parse.quote(p) for p in path.split("/"))
         base = f"https://huggingface.co/datasets/{_SHAMELA4_REPO}/resolve/main/{enc}"
-        meta = requests.get(f"{base}/book_metadata.json", timeout=20).json()
-        book_id = str(meta.get("book_id") or path.split("/")[-1].split("__")[0])
+        meta_res = requests.get(f"{base}/book_metadata.json", timeout=20)
+        meta_res.raise_for_status()
+        meta = meta_res.json()
+        raw_bid = str(meta.get("book_id") or path.split("/")[-1].split("__")[0])
+        book_id = re.sub(r"[^a-zA-Z0-9_-]", "", raw_bid)
+        if not book_id:
+            return jsonify({"error": "Invalid book ID in metadata."}), 400
 
         toc_items = []
         toc_res = requests.get(f"{base}/toc.jsonl", timeout=30)
@@ -4784,8 +5128,10 @@ def shamela4_download_route():
             "pages": pages,
         }
         dest = os.path.join(_SHAMELA4_DIR, f"{book_id}.json")
-        with open(dest, "w", encoding="utf-8") as f:
+        tmp_dest = dest + ".tmp"
+        with open(tmp_dest, "w", encoding="utf-8") as f:
             json.dump(record, f, ensure_ascii=False)
+        os.replace(tmp_dest, dest)
         size_kb = round(os.path.getsize(dest) / 1024, 1)
         return jsonify(
             {
@@ -4923,13 +5269,22 @@ def app_port() -> int:
     if not value and os.path.isfile(path):
         with open(path, encoding="utf-8-sig") as handle:
             value = handle.read()
-    return int(value.strip()) if value.strip().isdigit() else 5001
+    raw = value.strip()
+    if raw.isdigit():
+        p = int(raw)
+        if 1 <= p <= 65535:
+            return p
+    return 5001
 
 
 app.register_blueprint(create_blueprint(get_settings_dict))
 app.register_blueprint(backup_bp)
 app.register_blueprint(matn_sync_bp)
+app.register_blueprint(fatwa_bp)
+app.register_blueprint(primary_sources_bp)
+app.register_blueprint(course_exam_bp)
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=app_port(), debug=True)
+    _debug = os.environ.get("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes")
+    app.run(host="127.0.0.1", port=app_port(), debug=_debug)

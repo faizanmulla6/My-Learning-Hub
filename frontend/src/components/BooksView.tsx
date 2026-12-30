@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, HardDrive, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { PdfInkReader } from './PdfInkReader';
+import { OfflineBookReader } from './OfflineBookReader';
+
+interface OfflineBook {
+  book_id: string;
+  title_ar: string;
+  author_ar: string;
+  category_ar: string;
+  page_count: number;
+  size_kb: number;
+}
 
 interface Book {
   id: number;
@@ -22,6 +32,8 @@ export function BooksView() {
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Book | null>(null);
+  const [offlineBooks, setOfflineBooks] = useState<OfflineBook[]>([]);
+  const [activeOfflineId, setActiveOfflineId] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
   const [titleEn, setTitleEn] = useState('');
@@ -42,6 +54,27 @@ export function BooksView() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadOfflineBooks = async () => {
+    try {
+      const res = await fetch('/api/sources/shamela4/offline');
+      const data = await res.json();
+      setOfflineBooks(Array.isArray(data.books) ? data.books : []);
+    } catch {
+      setOfflineBooks([]);
+    }
+  };
+
+  useEffect(() => {
+    void loadOfflineBooks();
+  }, []);
+
+  const handleDeleteOffline = async (bookId: string) => {
+    if (!window.confirm('Remove this offline Shamela4 book from your Books Library?')) return;
+    await fetch(`/api/sources/shamela4/offline/${encodeURIComponent(bookId)}`, { method: 'DELETE' });
+    if (activeOfflineId === bookId) setActiveOfflineId(null);
+    await loadOfflineBooks();
   };
 
   useEffect(() => {
@@ -86,10 +119,22 @@ export function BooksView() {
   };
 
   const handleDeleteBook = async (bookId: number) => {
-    await fetch(`/api/books/${bookId}`, { method: 'DELETE' });
-    setSelected(null);
-    await loadBooks();
+    if (!window.confirm('Delete this book and its PDF files?')) return;
+    const res = await fetch(`/api/books/${bookId}`, { method: 'DELETE' });
+    if (res.ok) {
+      setSelected(null);
+      await loadBooks();
+    }
   };
+
+  if (activeOfflineId) {
+    return (
+      <OfflineBookReader
+        bookId={activeOfflineId}
+        onBack={() => setActiveOfflineId(null)}
+      />
+    );
+  }
 
   if (selected) {
     return (
@@ -263,6 +308,75 @@ export function BooksView() {
               </div>
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Offline Shamela4 Books Shelf (moved from Islamic Sources Hub) */}
+      {offlineBooks.length > 0 && (
+        <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/35 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-emerald-950">
+              <HardDrive className="h-4 w-4 text-emerald-600" />
+              Offline Shamela4 Books ({offlineBooks.length})
+            </div>
+            <span className="text-[11px] font-medium text-emerald-800/80">
+              Turath-style reader · customizable colors in Settings
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {offlineBooks
+              .filter((ob) => {
+                if (!q.trim()) return true;
+                const needle = q.trim().toLowerCase();
+                return (
+                  ob.title_ar.toLowerCase().includes(needle) ||
+                  ob.author_ar.toLowerCase().includes(needle) ||
+                  ob.category_ar.toLowerCase().includes(needle)
+                );
+              })
+              .map((ob) => (
+                <div
+                  key={ob.book_id}
+                  className="flex flex-col justify-between rounded-xl border border-emerald-200 bg-white p-4 transition hover:border-emerald-400 hover:shadow-sm"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span dir="rtl" className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        {ob.category_ar || 'كتاب'}
+                      </span>
+                      <span dir="ltr" className="rounded bg-slate-100 px-1.5 py-0.5 font-mono-ts text-[10px] font-semibold text-slate-600">
+                        {ob.page_count} pages · {ob.size_kb >= 1024 ? `${(ob.size_kb / 1024).toFixed(2)} MB` : `${ob.size_kb} KB`}
+                      </span>
+                    </div>
+                    <h3 dir="rtl" lang="ar" className="app-hadith-arabic text-right !text-lg font-bold text-slate-900 !leading-relaxed">
+                      {ob.title_ar}
+                    </h3>
+                    {ob.author_ar && (
+                      <p dir="rtl" lang="ar" className="app-arabic-body text-right !text-sm text-slate-600">
+                        {ob.author_ar}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveOfflineId(ob.book_id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" /> Read Book
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteOffline(ob.book_id)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      title="Remove offline book"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
         </div>
       )}
 

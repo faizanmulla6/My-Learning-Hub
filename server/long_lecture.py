@@ -105,6 +105,26 @@ def merge_structured(parts: List[Dict[str, Any]]) -> Dict[str, Any]:
         else:
             sections.append(dict(sec))
 
+    # Merge revision_pack across all parts (keywords, mnemonics, quick points, etc.)
+    merged_rev: Dict[str, Any] = {}
+    rev_parts = [p.get("revision_pack") for p in parts if isinstance(p.get("revision_pack"), dict)]
+    if rev_parts:
+        for rk in ("keywords", "mnemonics", "quick_points", "active_recall"):
+            vals = [x for rp in rev_parts for x in (rp.get(rk) or []) if x]
+            if vals:
+                merged_rev[rk] = _unique(vals, lambda x: x if isinstance(x, str) else json.dumps(x, sort_keys=True))
+        for rk in ("flashcards", "fill_in_blanks"):
+            vals = [x for rp in rev_parts for x in (rp.get(rk) or []) if isinstance(x, dict)]
+            if vals:
+                merged_rev[rk] = _unique(vals, lambda d: str(d.get("front") or d.get("prompt") or d.get("sentence") or ""))
+        summaries = [str(rp.get("one_page_summary") or "").strip() for rp in rev_parts if rp.get("one_page_summary")]
+        if summaries:
+            merged_rev["one_page_summary"] = "\n\n".join(summaries)
+        for rp in rev_parts:
+            for k, v in rp.items():
+                if k not in merged_rev and v:
+                    merged_rev[k] = v
+
     merged = dict(parts[0])
     merged.update(
         overview=" ".join(p["overview"] for p in parts if p.get("overview")),
@@ -116,4 +136,6 @@ def merge_structured(parts: List[Dict[str, Any]]) -> Dict[str, Any]:
         qa_list=_unique(every("qa_list"), lambda q: q.get("question", "")),
         unclear_points=_unique(every("unclear_points"), str),
     )
+    if merged_rev:
+        merged["revision_pack"] = merged_rev
     return merged

@@ -35,22 +35,42 @@ def _secrets(path: str, saved: dict = None) -> dict:
         found = {}
         if saved is None:
             conn.execute("DELETE FROM sessions")
-        for name in ("providers", "mcp_servers", "mcp_api_key"):
-            if name not in rows:
-                continue
+        for name in ("providers", "mcp_servers", "mcp_api_key", "fatwa_api_keys"):
             if saved is not None:
                 if name in saved:
-                    conn.execute("UPDATE settings SET value = ? WHERE key = ?", (saved[name], name))
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                        (name, saved[name]),
+                    )
+                continue
+            if name not in rows:
                 continue
             found[name] = rows[name]
             if name == "mcp_api_key":
                 clean = ""
+            elif name == "fatwa_api_keys":
+                clean = json.dumps({})
             else:
-                data = json.loads(rows[name] or "null")
-                for item in (data.values() if isinstance(data, dict) else data or []):
-                    item["api_key"] = ""
-                clean = json.dumps(data)
-            conn.execute("UPDATE settings SET value = ? WHERE key = ?", (clean, name))
+                try:
+                    data = json.loads(rows[name] or "null")
+                except Exception:
+                    data = None
+                if isinstance(data, dict):
+                    for item in data.values():
+                        if isinstance(item, dict):
+                            item["api_key"] = ""
+                    clean = json.dumps(data)
+                elif isinstance(data, list):
+                    for item in data:
+                        if isinstance(item, dict):
+                            item["api_key"] = ""
+                    clean = json.dumps(data)
+                else:
+                    clean = json.dumps({})
+            conn.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                (name, clean),
+            )
         conn.commit()
         if saved is None:
             conn.execute("VACUUM")  # erase the removed keys from the file
@@ -100,13 +120,27 @@ def create_backup(include_keys: bool, include_media: bool, prefix: str = "backup
     return target
 
 
+_MAX_ZIP_EXTRACT_BYTES = 500 * 1024 * 1024  # 500 MB per entry zip-bomb guard
+
+
 def _extract(z: zipfile.ZipFile, name: str, folder: str, relative: str) -> str:
     dest = os.path.abspath(os.path.join(folder, relative))
     if not dest.startswith(os.path.abspath(folder) + os.sep):
         raise ValueError("The backup contains an unsafe file path.")
+    info = z.getinfo(name)
+    if info.file_size > _MAX_ZIP_EXTRACT_BYTES:
+        raise ValueError(f"Backup entry too large: {relative}")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
+    written = 0
     with z.open(name) as src, open(dest, "wb") as out:
-        shutil.copyfileobj(src, out)
+        while True:
+            chunk = src.read(65536)
+            if not chunk:
+                break
+            written += len(chunk)
+            if written > _MAX_ZIP_EXTRACT_BYTES:
+                raise ValueError(f"Backup entry exceeded size limit: {relative}")
+            out.write(chunk)
     return dest
 
 
@@ -136,10 +170,21 @@ def restore_backup(archive) -> dict:
             _snapshot(DB_PATH, current)
             _secrets(incoming, _secrets(current))
 
+        # Stage uploads first, swap DB safely, then copy uploads into live dir
+        staged_uploads = os.path.join(tmp, "uploads")
         for name in names:
             if name.startswith("uploads/") and not name.endswith("/"):
-                _extract(z, name, UPLOADS_DIR, name[len("uploads/"):])
+                _extract(z, name, staged_uploads, name[len("uploads/"):])
         _snapshot(incoming, DB_PATH)
+        if os.path.isdir(staged_uploads):
+            for root_dir, _, files in os.walk(staged_uploads):
+                for fname in files:
+                    src_f = os.path.join(root_dir, fname)
+                    rel = os.path.relpath(src_f, staged_uploads)
+                    dst_f = os.path.abspath(os.path.join(UPLOADS_DIR, rel))
+                    if dst_f.startswith(os.path.abspath(UPLOADS_DIR) + os.sep):
+                        os.makedirs(os.path.dirname(dst_f), exist_ok=True)
+                        shutil.copy2(src_f, dst_f)
         init_db()
 
         conn = sqlite3.connect(DB_PATH)
@@ -168,13 +213,14 @@ def download():
         path = create_backup(request.args.get("keys") == "1", request.args.get("media") != "0")
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500
-    # Keep only the three newest downloadable copies on disk.
-    old = sorted(f for f in os.listdir(BACKUP_DIR) if f.startswith("backup_"))[:-3]
-    for name in old:
-        try:
-            os.remove(os.path.join(BACKUP_DIR, name))
-        except OSError:
-            pass
+    # Keep only the three newest downloadable copies and five safety copies.
+    for pfx, keep in (("backup_", 3), ("before_restore_", 5)):
+        old = sorted(f for f in os.listdir(BACKUP_DIR) if f.startswith(pfx))[:-keep]
+        for name in old:
+            try:
+                os.remove(os.path.join(BACKUP_DIR, name))
+            except OSError:
+                pass
     return send_file(path, as_attachment=True, download_name=os.path.basename(path))
 
 

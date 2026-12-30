@@ -49,10 +49,9 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
     setConverting(true);
     try {
       const fd = new FormData();
-      fd.append('category', category);
-      fd.append('title', titleHint);
-      fd.append('start_page', startPage || '1');
-      if (endPage.trim()) fd.append('end_page', endPage.trim());
+      fd.append('start', startPage || '1');
+      fd.append('end', endPage.trim() || '0');
+      fd.append('visual', 'false');
       if (sourceMode === 'upload') {
         if (!pdfFile) throw new Error('Choose a PDF file first.');
         fd.append('file', pdfFile);
@@ -60,11 +59,13 @@ export function PdfToMutoonPanel({ onImported, onClose }: Props) {
         if (!bookId) throw new Error('Select a book with an uploaded PDF.');
         fd.append('book_id', bookId);
       }
-      const res = await fetch('/api/hifz/convert-pdf-to-matn', { method: 'POST', body: fd });
+      const res = await fetch('/api/converter/pdf', { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Conversion failed.');
-      setJsonText(JSON.stringify(data.matn, null, 2));
-      setMetaInfo(`Converted pages ${data.page_range} of ${data.total_pages} (${data.extracted_chars.toLocaleString()} chars) → ${data.matn.sections?.length || 0} sections`);
+      setJsonText(JSON.stringify(data.json, null, 2));
+      const secCount = Array.isArray(data.json?.sections) ? data.json.sections.length : 0;
+      const warns = Array.isArray(data.warnings) && data.warnings.length ? ` · ${data.warnings.join(' ')}` : '';
+      setMetaInfo(`Converted ${data.pages ?? 0} page(s) → ${secCount} section(s)${warns}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {

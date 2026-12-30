@@ -42,6 +42,7 @@ import VerifiedEvidencePanel from './VerifiedEvidencePanel';
 import { StructuredNotesView } from './StructuredNotesView';
 import { StudyResourcePane } from './CourseResources';
 import { usePlayerControl } from './playerControl';
+import { StudyTools } from './StudyTools';
 import type {
   AIFeatures,
   ChatMessage,
@@ -158,14 +159,29 @@ const HIGHLIGHT_COLORS: Record<HighlightItem['color'], string> = {
 mermaid.initialize({
   startOnLoad: false,
   theme: 'neutral',
-  securityLevel: 'loose',
+  securityLevel: 'strict',
   flowchart: { useMaxWidth: true },
   mindmap: { useMaxWidth: true },
 });
 
 function sanitizeMermaidCode(raw: string): string {
-  const normalized = (raw || '').replace(/\r\n/g, '\n').replace(/\t/g, '  ').trim();
+  let normalized = (raw || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\t/g, '  ')
+    // Convert Unicode arrows (from LaTeX cleanup or AI output) back to ASCII Mermaid arrows
+    .replace(/[\u27f6\u2192\u2794\u27a1]/g, '-->')
+    .replace(/[\u21d2\u27f9]/g, '==>')
+    .replace(/[\u27f5\u2190]/g, '<--')
+    .replace(/[\u2194\u27f7]/g, '<-->')
+    .replace(/\u2014|\u2013/g, '-')
+    .trim();
+
   if (!/^mindmap\b/i.test(normalized)) {
+    // Auto-quote unquoted flowchart/graph node labels containing punctuation like : ' / ( ) ,
+    normalized = normalized.replace(
+      /([A-Za-z0-9_]+)\[(?!["'])([^\]\n]*[:'/(),&][^\]\n]*)\]/g,
+      (_m, id: string, label: string) => `${id}["${label.replace(/"/g, "'").trim()}"]`
+    );
     return normalized;
   }
   const lines = normalized.split('\n');
@@ -226,7 +242,7 @@ function MermaidBlock({ code }: { code: string }) {
               const indent = (ln.match(/^(\s*)/)?.[1] || '').length;
               const label = ln
                 .trim()
-                .replace(/^root\(\(\"?|\"?\)\)$/g, '')
+                .replace(/^root\(\("?|"?\)\)$/g, '')
                 .replace(/["'()[\]{}]/g, ' ')
                 .replace(/\s+/g, ' ')
                 .trim();
@@ -624,6 +640,22 @@ export function LectureStudio({
     setPlayerKey((k) => k + 1);
   });
 
+  // Remember the video position so the lesson reopens where it was left.
+  const playerRef = useRef(playerControl);
+  useEffect(() => {
+    playerRef.current = playerControl;
+  });
+  useEffect(() => {
+    let last = -1;
+    const timer = window.setInterval(() => {
+      const t = Math.floor(playerRef.current.getTime() ?? 0);
+      if (t < 5 || t === last) return;
+      last = t;
+      void api.updateLecture(lectureId, { last_watched_seconds: t }).catch(() => {});
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [lectureId]);
+
   const [useLinked, setUseLinked] = useState(() => localStorage.getItem('mlh.useLinked') !== 'no');
 
   // Study layouts
@@ -715,10 +747,31 @@ export function LectureStudio({
   const [verifyingRefs, setVerifyingRefs] = useState(false);
   const [verifyReport, setVerifyReport] = useState<VerifiedEvidence | null>(null);
 
+  const loadReqRef = useRef(0);
+  const whisperAbortRef = useRef(false);
+
   const loadDetail = async () => {
+    const reqId = ++loadReqRef.current;
+    whisperAbortRef.current = true;
     setLoading(true);
+    setNotesError('');
+    setChatMessages([]);
+    setChatInput('');
+    setChatError('');
+    setQuizQuestions([]);
+    setQuizAnswers({});
+    setQuizError('');
+    setVerifyReport(null);
+    setIntelError('');
+    setEvidenceError('');
+    setObsidianMsg('');
+    setTxSearch('');
+    setEditingSegId(null);
+    setEditingAiNotes(false);
+    setMcpOutput('');
     try {
       const data = await api.getLectureDetail(lectureId);
+      if (reqId !== loadReqRef.current) return;
       setDetail(data);
       setOutputLang(data.lecture.output_language || 'English');
       setPlayerStart(Math.floor(data.lecture.last_watched_seconds || 0));
@@ -731,13 +784,18 @@ export function LectureStudio({
       setPersonalCorr(data.notes?.personal_corrections || '');
       setHighlights(data.notes?.highlights || []);
       setLinkedIds(data.notes?.linked_lecture_ids || []);
+    } catch (err) {
+      if (reqId === loadReqRef.current) setNotesError((err as Error).message || 'Failed to load lecture.');
     } finally {
-      setLoading(false);
+      if (reqId === loadReqRef.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadDetail();
+    return () => {
+      whisperAbortRef.current = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lectureId]);
 
@@ -878,22 +936,22 @@ export function LectureStudio({
         setShowShortcuts((v) => !v);
         return;
       }
-      const audioEl = document.querySelector('audio') as HTMLAudioElement | null;
-      if (!audioEl) return;
+      const mediaEl = document.querySelector('audio, video') as HTMLMediaElement | null;
+      if (!mediaEl) return;
       if (e.key === ' ') {
         e.preventDefault();
-        if (audioEl.paused) audioEl.play();
-        else audioEl.pause();
+        if (mediaEl.paused) void mediaEl.play().catch(() => {});
+        else mediaEl.pause();
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        audioEl.currentTime = Math.max(0, audioEl.currentTime - (e.shiftKey ? 30 : 5));
+        mediaEl.currentTime = Math.max(0, mediaEl.currentTime - (e.shiftKey ? 30 : 5));
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        audioEl.currentTime = Math.min(audioEl.duration || 0, audioEl.currentTime + (e.shiftKey ? 30 : 5));
+        mediaEl.currentTime = Math.min(mediaEl.duration || 0, mediaEl.currentTime + (e.shiftKey ? 30 : 5));
       } else if (e.key.toLowerCase() === 'm') {
-        audioEl.muted = !audioEl.muted;
-      } else if (/^[0-9]$/.test(e.key) && audioEl.duration) {
-        audioEl.currentTime = (Number(e.key) / 10) * audioEl.duration;
+        mediaEl.muted = !mediaEl.muted;
+      } else if (/^[0-9]$/.test(e.key) && mediaEl.duration) {
+        mediaEl.currentTime = (Number(e.key) / 10) * mediaEl.duration;
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -917,15 +975,19 @@ export function LectureStudio({
       stage: file ? 'Uploading file...' : 'Loading stored local audio...',
     });
     try {
+      whisperAbortRef.current = false;
+      const startLecId = lectureId;
       const { job_id } = await api.transcribeWithWhisper(
         lectureId,
         file,
         whisperModel
       );
 
-      while (true) {
+      while (!whisperAbortRef.current) {
         await new Promise((r) => setTimeout(r, 1000));
+        if (whisperAbortRef.current) break;
         const job = await api.getWhisperJobStatus(job_id);
+        if (whisperAbortRef.current || startLecId !== lectureId) break;
         setWhisperProgress({
           percent: job.percent,
           eta_seconds: job.eta_seconds,
@@ -1265,12 +1327,20 @@ export function LectureStudio({
       })
       .filter((t) => t.includes('.sn-') || t.includes('.external-source-mark'))
       .join('\n');
+    const escHtml = (s: string) =>
+      String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    const safeCourseCss = String(lecture.course || '').replace(/[\\"\r\n]/g, ' ');
     const isStructuredExport = contentHtml.includes('sn-doc');
     win.document.write(`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>${lecture.title} — ${formatLabel}</title>
+  <title>${escHtml(lecture.title)} — ${escHtml(formatLabel)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Harmattan:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lateef:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Markazi+Text:wght@400;600;700&family=Merriweather:wght@400;700&family=Mirza:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto+Slab:wght@400;600;700&family=Scheherazade+New:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -1292,7 +1362,7 @@ export function LectureStudio({
       size: A4 portrait;
       margin: 16mm 13mm 16mm 13mm;
       @bottom-left {
-        content: "My Learning Hub • ${lecture.course.replace(/"/g, "'")}";
+        content: "My Learning Hub • ${safeCourseCss}";
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 8pt;
         color: #64748b;
@@ -1324,7 +1394,7 @@ export function LectureStudio({
     .external-source-mark { display: inline-block; margin-top: 2px; font-size: 6.5pt; color: #64748b; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: 1px 6px; direction: ltr; text-align: left; }
     .study-prose h1, .study-prose h2, .study-prose h3, .study-prose h4 { unicode-bidi: isolate; }
     .study-prose h1 { font-family: var(--font-main-heading); font-size: 14pt; font-weight: 800; color: #0f172a; background: linear-gradient(135deg, #eff6ff, #f8fafc, #ecfdf5); border: 1px solid #bfdbfe; border-bottom: 2.5px solid #2563eb; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; break-after: avoid; }
-    .study-prose h2 { font-family: var(--font-main-heading); font-size: 11.2pt; font-weight: 700; color: #1d4ed8; background: #f0f7ff; border-inline-start: 4px solid #2563eb; border-top: 1px solid #dbeafe; border-right: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe; border-radius: 6px; padding: 5px 10px; margin: 14px 0 8px; break-after: avoid; }
+    .study-prose h2 { font-family: var(--font-main-heading); font-size: 11.2pt; font-weight: 700; color: #1d4ed8; background: #f0f7ff; border-inline-start: 4px solid #2563eb; border-top: 1px solid #dbeafe; border-inline-end: 1px solid #dbeafe; border-bottom: 1px solid #dbeafe; border-radius: 6px; padding: 5px 10px; margin: 14px 0 8px; break-after: avoid; }
     .study-prose h3 { font-family: var(--font-sub-heading); font-size: 10.2pt; font-weight: 700; color: #0f766e; border-bottom: 1px dashed #99f6e4; padding-bottom: 3px; margin: 11px 0 6px; break-after: avoid; }
     .study-prose p { margin: 5px 0; break-inside: avoid; }
     .study-prose strong { color: #1e3a8a; background: #eef2ff; padding: 0 3px; border-radius: 3px; }
@@ -1356,13 +1426,13 @@ export function LectureStudio({
   <div class="page-border"></div>
   <div class="doc-wrap">
     <div class="meta-box">
-      <div class="meta-title">${lecture.title}</div>
+      <div class="meta-title">${escHtml(lecture.title)}</div>
       <div class="meta-row">
-        <span><strong>Subject:</strong> ${lecture.subject}</span>
-        <span><strong>Course:</strong> ${lecture.course}</span>
-        <span><strong>Format:</strong> ${formatLabel}</span>
-        <span><strong>Language:</strong> ${outputLang}</span>
-        <span><strong>Date:</strong> ${new Date().toLocaleDateString()}</span>
+        <span><strong>Subject:</strong> ${escHtml(lecture.subject)}</span>
+        <span><strong>Course:</strong> ${escHtml(lecture.course)}</span>
+        <span><strong>Format:</strong> ${escHtml(formatLabel)}</span>
+        <span><strong>Language:</strong> ${escHtml(outputLang)}</span>
+        <span><strong>Date:</strong> ${escHtml(new Date().toLocaleDateString())}</span>
       </div>
     </div>
     <article dir="${dirAttr}" class="${isStructuredExport ? 'sn-article' : `study-prose ${rtlClass}`}">${contentHtml}</article>
@@ -1606,7 +1676,13 @@ export function LectureStudio({
         {/* LEFT PANE: Video Player + Transcript Manager (Module 02) */}
         <div className={layout === 'classic' ? 'no-print space-y-4 lg:col-span-5' : 'no-print study-left'}>
           {/* The player keeps the same place in the tree so switching layout does not restart it. */}
-          <div className="study-video" ref={videoBox}>
+          <div
+            className="study-video"
+            ref={videoBox}
+            onLoadedMetadataCapture={(e) => {
+              if (playerStart > 0) (e.target as HTMLMediaElement).currentTime = playerStart;
+            }}
+          >
           {lecture.youtube_video_id.startsWith('local_') ? (() => {
             const isLocalVideo = /\.(mp4|webm|mkv)(\?|$)/i.test(lecture.local_file_path || lecture.url || '');
             const orderedSiblings = allLectures
@@ -1718,6 +1794,7 @@ export function LectureStudio({
                   <span className="font-semibold text-slate-700">Personal Notes</span>
                   <span className="text-slate-500">{noteStatus}</span>
                 </div>
+                <StudyTools text={personalMd} onChange={editStudyNote} player={playerControl} />
                 <textarea
                   dir="auto"
                   value={personalMd}
@@ -2316,6 +2393,7 @@ export function LectureStudio({
               player={playerControl}
               onOpenLecture={onOpenLecture}
               toolbar={layoutSwitcher}
+              fullScreen={fullScreen}
             />
           </>
         )}

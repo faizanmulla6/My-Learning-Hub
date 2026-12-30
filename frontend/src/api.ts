@@ -595,13 +595,27 @@ export const api = {
   // Personalized AI Study Plan (#3)
   listStudyPlans: () => request<StudyPlan[]>('/api/study-plans'),
 
+  addWeakAreas: (id: number) =>
+    request<{ days: StudyPlan['days']; added: number; found: number }>(`/api/study-plans/${id}/weak-areas`, {
+      method: 'POST',
+    }),
+  rescheduleStudyPlan: (id: number, study_days: number[], revision_every: number) =>
+    request<{ id: number; days: StudyPlan['days'] }>(`/api/study-plans/${id}/reschedule`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ study_days, revision_every }),
+    }),
   generateStudyPlan: (payload: {
     title: string;
     course: string;
     daily_minutes: number;
     deadline: string;
+    mode?: 'smart' | 'ai';
+    start_date?: string;
+    study_days?: number[];
+    revision_every?: number;
   }) =>
-    request<StudyPlan>('/api/study-plans/generate', {
+    request<StudyPlan & { warning?: string }>('/api/study-plans/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

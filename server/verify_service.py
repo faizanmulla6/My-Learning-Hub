@@ -77,17 +77,23 @@ def _extract_grading_info(text: str) -> Dict[str, str]:
     if "لم يُربط به حكم" in target_text or "جرِّب search_dorar" in target_text:
         return {"grading": "Unverified", "grading_scholar": ""}
 
+    # Guard against negated gradings & common non-grading usages ("موضوع" = topic, "صحيح البخاري", "الحسن البصري").
     grade = "Unverified"
-    if any(k in low for k in ["mawdu", "fabricated", "موضوع"]):
+    neg_sahih = re.search(r"(?:not\s+sahih|not\s+authentic|unauthentic|ليس\s+(?:ب)?صحيح|غير\s+صحيح|لا\s+يصح)", low)
+    if re.search(r"\b(?:mawdu['’]?|fabricated|forged)\b", low) or re.search(r"(?:حديث\s+موضوع|حكم[ه:\s]+موضوع|إسناده\s+موضوع|\bموضوع\b(?=\s*[،.|)]|\s*$))", target_text):
         grade = "Mawdu'"
-    elif any(k in low for k in ["hasan sahih", "حسن صحيح"]):
+    elif re.search(r"\bhasan\s+sahih\b", low) or "حسن صحيح" in target_text:
         grade = "Hasan Sahih"
-    elif any(k in low for k in ["sahih", "authentic", "صحيح"]):
-        grade = "Sahih"
-    elif any(k in low for k in ["hasan", "حسن"]):
-        grade = "Hasan"
-    elif any(k in low for k in ["da'if", "daif", "weak", "ضعيف"]):
+    elif re.search(r"\bda['’]?if\b|\bweak\b", low) or re.search(r"(?:ضعيف|إسناده\s+ضعيف|سنده\s+ضعيف)", target_text):
         grade = "Da'if"
+    elif not neg_sahih and (
+        re.search(r"\bsahih\b(?!\s+(?:al[- ]?bukhari|muslim|ibn\s+hibban|ibn\s+khuzaymah))", low)
+        or re.search(r"\bauthentic\b", low)
+        or re.search(r"صحيح(?!\s+(?:البخاري|مسلم|ابن\s+حبان|ابن\s+خزيمة))", target_text)
+    ):
+        grade = "Sahih"
+    elif re.search(r"\bhasan\b(?!\s+al[- ]?basri)", low) or re.search(r"(?<!أبو\s)(?<!أبي\s)(?<!ال)حسن(?!\s+البصري)", target_text):
+        grade = "Hasan"
 
     scholar = ""
     scholar_patterns = [
@@ -97,7 +103,7 @@ def _extract_grading_info(text: str) -> Dict[str, str]:
         (r"ibn hajar|ابن حجر", "Ibn Hajar"),
         (r"ibn baz|ابن باز", "Ibn Baz"),
         (r"al[- ]?bukhari|البخاري", "Al-Bukhari"),
-        (r"muslim|مسلم", "Muslim"),
+        (r"(?:imam|sahih|رواه|أخرجه)\s+muslim|(?:رواه|أخرجه|صحيح|الإمام)\s+مسلم", "Muslim"),
         (r"tirmidhi|الترمذي", "Al-Tirmidhi"),
         (r"dhahabi|الذهبي", "Al-Dhahabi"),
         (r"ibn taymiyyah|ابن تيمية", "Ibn Taymiyyah"),

@@ -153,15 +153,27 @@ def create_blueprint(get_settings):
             return jsonify({"error": "A title and at least one Arabic passage are required."}), 400
         conn = get_connection()
         try:
+            title_ar = ""
+            raw_json = data.get("json")
+            if isinstance(raw_json, dict) and isinstance(raw_json.get("title"), dict):
+                title_ar = str(raw_json["title"].get("ar") or "").strip()
             matn_id = conn.execute(
                 "INSERT INTO hifz_matns (title_en, title_ar, category, created_at) VALUES (?, ?, ?, ?)",
-                (title, "", (data.get("subject") or "General").strip(), utc_now()),
+                (title, title_ar, (data.get("subject") or "General").strip(), utc_now()),
             ).lastrowid
             for n, p in enumerate(passages, 1):
                 conn.execute(
-                    "INSERT INTO hifz_passages (matn_id, order_index, title, arabic_text, translation_en, stage) "
-                    "VALUES (?, ?, ?, ?, ?, 0)",
-                    (matn_id, n, p["title"] or f"Passage {n}", p["arabic_text"], p["translation_en"]),
+                    "INSERT INTO hifz_passages (matn_id, order_index, title, arabic_text, translation_en, translation_ur, dalil_json, stage) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+                    (
+                        matn_id,
+                        n,
+                        p["title"] or f"Passage {n}",
+                        p["arabic_text"],
+                        p["translation_en"],
+                        p.get("translation_ur", ""),
+                        p.get("dalil_json", "[]"),
+                    ),
                 )
             course = (data.get("course") or "").strip()
             if course:

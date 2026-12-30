@@ -44,7 +44,9 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
   const [error, setError] = useState('');
   const stopAt = useRef<number | null>(null);
   const playerRef = useRef(player);
-  playerRef.current = player;
+  useEffect(() => {
+    playerRef.current = player;
+  });
 
   const load = () =>
     fetch(`/api/sync-points?matn_id=${matn.id}`)
@@ -168,7 +170,7 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
               onClick={() => mine && !marking && play(mine)}
               title={mine ? 'Play the explanation' : undefined}
               className={mine && !marking ? 'cursor-pointer' : ''}
-              style={{ fontFamily: "'Scheherazade New','Amiri Quran',serif", fontSize: size, lineHeight: 2.2 }}
+              style={{ fontFamily: 'var(--font-hadith-arabic)', fontSize: size, lineHeight: 2.2 }}
             >
               {p.arabic_text}
             </p>

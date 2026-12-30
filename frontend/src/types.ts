@@ -113,9 +113,17 @@ export interface HighlightItem {
 }
 
 export type StructuredNoteBlock =
+  | { type: 'subheading'; text: string }
   | { type: 'paragraph'; text: string }
   | { type: 'bullets'; items: string[] }
   | { type: 'numbered'; items: string[] }
+  | {
+      type: 'mermaid';
+      kind?: string;
+      title?: string;
+      code: string;
+      caption?: string;
+    }
   | {
       type: 'quran';
       arabic: string;
@@ -151,15 +159,23 @@ export interface StructuredNoteSection {
   blocks: StructuredNoteBlock[];
 }
 
+export interface RevisionPack {
+  keywords?: string[];
+  mnemonics?: string[];
+  fill_in_blanks?: { prompt: string; answer: string }[];
+  quick_summary?: string;
+}
+
 export interface StructuredStudyNotes {
   schema_version?: number;
   language?: string;
   title: string;
   overview: string;
   sections: StructuredNoteSection[];
-  definitions?: { term: string; arabic?: string; meaning: string }[];
+  definitions?: { term: string; arabic?: string; meaning: string; context?: string }[];
   comparisons?: { title?: string; headers: string[]; rows: string[][] }[];
   verified_references?: { kind: string; reference: string; detail?: string }[];
+  revision_pack?: RevisionPack;
   key_takeaways?: string[];
   qa_list?: { question: string; answer: string }[];
   unclear_points?: string[];
@@ -304,16 +320,40 @@ export interface McpServerConfig {
 }
 
 export interface FontPreferences {
+  // English (LTR)
   main_heading: string;
   sub_heading: string;
   body_text: string;
+  reference_text: string;
+  exam_en_heading: string;
+  exam_en_prompt: string;
+  exam_en_options: string;
+  exam_en_explanation: string;
+  exam_en_size: string;
+  // Urdu (RTL)
+  urdu_body: string;
+  urdu_translation: string;
+  exam_ur_heading: string;
+  exam_ur_prompt: string;
+  exam_ur_options: string;
+  exam_ur_explanation: string;
+  exam_ur_size: string;
+  // Roman Urdu (LTR)
   roman_urdu_body: string;
+  exam_ru_heading: string;
+  exam_ru_prompt: string;
+  exam_ru_options: string;
+  exam_ru_explanation: string;
+  exam_ru_size: string;
+  // Arabic (RTL)
   quran_arabic: string;
   hadith_arabic: string;
-  urdu_translation: string;
-  urdu_body: string;
   arabic_body: string;
-  reference_text: string;
+  exam_ar_heading: string;
+  exam_ar_prompt: string;
+  exam_ar_options: string;
+  exam_ar_explanation: string;
+  exam_ar_size: string;
 }
 
 export interface McpFeaturesConfig {
@@ -324,7 +364,24 @@ export interface McpFeaturesConfig {
   use_cached_evidence: boolean;
 }
 
+export interface NotePrefs {
+  depth: 'brief' | 'standard' | 'exhaustive';
+  level: 'beginner' | 'intermediate' | 'advanced';
+  style: 'bullets' | 'balanced' | 'paragraphs';
+  takeaways: number;
+  questions: number;
+  definitions: boolean;
+  comparisons: boolean;
+  practical_lessons: boolean;
+  memorise: boolean;
+  mindmap: boolean;
+  timestamps: boolean;
+  completeness_check: boolean;
+  extra: string;
+}
+
 export interface AppSettings {
+  note_prefs?: NotePrefs;
   setup_completed?: boolean;
   active_provider: string;
   providers: Record<string, ProviderConfig>;
@@ -362,6 +419,7 @@ export interface StudyPlanTask {
 
 export interface StudyPlanDay {
   day: number;
+  date?: string;
   label: string;
   focus: string;
   tasks: StudyPlanTask[];

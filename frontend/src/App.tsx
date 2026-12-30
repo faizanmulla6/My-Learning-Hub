@@ -11,9 +11,11 @@ import {
   ListVideo,
   LogIn,
   LogOut,
+  Menu,
   PlusCircle,
   Settings,
   User,
+  X,
 } from 'lucide-react';
 import { api, setAuthToken } from './api';
 import { applyFontPreferences } from './fontPrefs';
@@ -65,6 +67,7 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [user, setUser] = useState<UserAccount | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showMobileNav, setShowMobileNav] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
   const [subjectNav, setSubjectNav] = useState('All');
   const { subjects, reload: reloadSubjects } = useSubjects();
@@ -76,19 +79,15 @@ export function App() {
   };
 
   useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const oauthToken = sp.get('auth_token');
-    if (oauthToken) {
-      setAuthToken(oauthToken);
-      window.history.replaceState({}, '', window.location.pathname);
-    }
     api.authMe().then((res) => setUser(res.user)).catch(() => {});
-    refreshLectures();
-    api.getSettings().then((s) => {
-      setSettings(s);
-      applyFontPreferences(s.font_preferences);
-      setShowSetup(!s.setup_completed);
-    });
+    refreshLectures().catch(() => {});
+    api.getSettings()
+      .then((s) => {
+        setSettings(s);
+        applyFontPreferences(s.font_preferences);
+        setShowSetup(!s.setup_completed);
+      })
+      .catch(() => {});
   }, []);
 
   const openLecture = (id: number) => {
@@ -238,13 +237,51 @@ export function App() {
               + Import
             </button>
             <button
-              onClick={() => setView('settings')}
+              onClick={() => setShowMobileNav(true)}
+              aria-label="Open menu"
               className="rounded-md border border-slate-200 p-1.5"
             >
-              <Settings className="h-4 w-4" />
+              <Menu className="h-4 w-4" />
             </button>
           </div>
         </header>
+
+        {/* Mobile Full Navigation Drawer */}
+        {showMobileNav && (
+          <div className="no-print fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+            <div className="fixed inset-0 bg-slate-900/40" onClick={() => setShowMobileNav(false)} />
+            <aside className="relative z-10 flex h-full w-64 flex-col bg-white p-4 shadow-xl">
+              <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+                <span className="text-sm font-bold text-slate-900">My Learning Hub</span>
+                <button onClick={() => setShowMobileNav(false)} aria-label="Close menu" className="rounded-md p-1 text-slate-500 hover:bg-slate-100">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <nav className="flex-1 space-y-1 overflow-y-auto">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = view === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        if (item.id === 'courses') setSubjectNav('All');
+                        setView(item.id);
+                        setShowMobileNav(false);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition ${
+                        active ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+          </div>
+        )}
 
         <main className="flex-1 p-5 md:p-6 overflow-y-auto">
           {view === 'dashboard' && (

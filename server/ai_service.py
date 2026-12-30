@@ -161,6 +161,9 @@ LEGACY_DEFAULT_LANG_RULES: Dict[str, str] = {
 }
 
 
+from note_prefs import REVIEW_REQUEST, apply_to_structured, clean, guidance
+
+
 def get_lang_rules(lang: str, custom: Dict[str, str] = None) -> str:
     return ((custom or {}).get(lang) or "").strip() or DEFAULT_LANG_RULES.get(
         lang, DEFAULT_LANG_RULES["English"]
@@ -341,6 +344,7 @@ def generate_study_notes(
     verified_islamic_context: str = "",
     custom_lang_rules: Dict[str, str] = None,
     linked_context: str = "",
+    note_prefs: Dict[str, Any] = None,
 ) -> Tuple[str, str]:
     extra_sections = []
     if personal_context.strip():
@@ -392,6 +396,7 @@ def generate_study_notes(
         custom_lang_rules=custom_lang_rules,
     )
 
+    system_prompt += guidance(note_prefs)
     chunks = split_segments(segments, 30000)
 
     def run(chunk, final):
@@ -404,20 +409,33 @@ def generate_study_notes(
             + ("\n\nThis transcript is one part of a longer lecture. Cover this part in full."
                if len(chunk) < len(segments) else "")
         )
-        return with_retry(lambda: call_ai_provider(
-            provider_key=provider_key,
-            provider_cfg=provider_cfg,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.2,
-            max_tokens=8192,
-            check_truncation=not final,
-        ))
+        def ask(prompt, check):
+            return with_retry(lambda: call_ai_provider(
+                provider_key=provider_key,
+                provider_cfg=provider_cfg,
+                system_prompt=system_prompt,
+                user_prompt=prompt,
+                temperature=0.2,
+                max_tokens=8192,
+                check_truncation=check,
+            ))
+
+        draft = ask(user_prompt, not final)
+        if clean(note_prefs)["completeness_check"]:
+            try:
+                revised = ask(user_prompt + REVIEW_REQUEST + draft, True)
+                # A much shorter "revision" has lost content, so keep the draft.
+                if len(revised) >= 0.85 * len(draft):
+                    return revised
+            except Exception:
+                pass
+        return draft
 
     parts = map_chunks(chunks, run)
     notes_md = parts[0] if len(parts) == 1 else "\n\n---\n\n".join(
         f"# Part {n} of {len(parts)}\n\n{p}" for n, p in enumerate(parts, 1)
     )
+    notes_md = clean_latex_symbols(notes_md)
 
     # Extract or generate a concise short summary from Section 1 (Overview) or via quick call
     short_summary = extract_overview_summary(notes_md)
@@ -530,6 +548,7 @@ def generate_concise_notes(
     custom_system_prompt: str = "",
     custom_lang_rules: Dict[str, str] = None,
     linked_context: str = "",
+    note_prefs: Dict[str, Any] = None,
 ) -> str:
     transcript_block = format_transcript_for_ai(segments, max_chars=10**9)
     source_label = "Transcript"
@@ -562,16 +581,48 @@ def generate_concise_notes(
         f"{source_label}:\n{transcript_block}{ref_notes}{linked_block(linked_context)}\n\n"
         f"Generate concise revision notes in {output_language} for quick recall."
     )
-    return with_retry(lambda: call_ai_provider(
+    return clean_latex_symbols(with_retry(lambda: call_ai_provider(
         provider_key=provider_key,
         provider_cfg=provider_cfg,
         system_prompt=(custom_system_prompt.strip() or CONCISE_NOTES_SYSTEM_PROMPT)
         + "\n\n"
-        + get_lang_rules(output_language, custom_lang_rules),
+        + get_lang_rules(output_language, custom_lang_rules)
+        + guidance(note_prefs, concise=True),
         user_prompt=user_prompt,
         temperature=0.2,
         max_tokens=4096,
-    ))
+    )))
+
+
+_LATEX_SYMBOL_MAP = [
+    (r"\$\s*\\(?:longrightarrow|rightarrow|to)\s*\$", "→"),
+    (r"\$\s*\\(?:longleftarrow|leftarrow)\s*\$", "←"),
+    (r"\$\s*\\(?:longleftrightarrow|leftrightarrow)\s*\$", "↔"),
+    (r"\$\s*\\(?:Longrightarrow|Rightarrow)\s*\$", "⇒"),
+    (r"\$\s*\\(?:Longleftarrow|Leftarrow)\s*\$", "⇐"),
+    (r"\$\s*\\(?:Longleftrightarrow|Leftrightarrow)\s*\$", "⇔"),
+    (r"\$\s*\\neq\s*\$", "≠"),
+    (r"\$\s*\\leq\s*\$", "≤"),
+    (r"\$\s*\\geq\s*\$", "≥"),
+    (r"\$\s*\\times\s*\$", "×"),
+    (r"\\(?:longrightarrow|rightarrow)\b", "→"),
+    (r"\\(?:longleftarrow|leftarrow)\b", "←"),
+    (r"\\(?:longleftrightarrow|leftrightarrow)\b", "↔"),
+    (r"\\(?:Longrightarrow|Rightarrow)\b", "⇒"),
+]
+
+
+def clean_latex_symbols(text: str) -> str:
+    """Replace inline LaTeX arrow/math tokens with clean Unicode, skipping mermaid code blocks."""
+    if not text or ("\\" not in text and "$" not in text):
+        return text
+    parts = re.split(r"(```mermaid.*?```)", text, flags=re.S | re.I)
+    for idx in range(0, len(parts), 2):
+        chunk = parts[idx]
+        for pattern, repl in _LATEX_SYMBOL_MAP:
+            chunk = re.sub(pattern, repl, chunk)
+        parts[idx] = chunk
+    return "".join(parts)
 
 
 def extract_overview_summary(notes_md: str) -> str:
@@ -920,49 +971,54 @@ def transcribe_with_whisper(
             "Install ffmpeg (e.g. 'winget install Gyan.FFmpeg') and restart the server."
         )
 
+    safe_model = (model_name or "base").strip().lower()
+    if safe_model not in _ALLOWED_WHISPER_MODELS:
+        raise ValueError(f"Unsupported Whisper model '{model_name}'. Choose one of: {', '.join(sorted(_ALLOWED_WHISPER_MODELS))}.")
+
     if progress_cb:
-        progress_cb(2, None, f"Loading Whisper '{model_name}' model...")
+        progress_cb(2, None, f"Loading Whisper '{safe_model}' model...")
 
-    model = whisper.load_model(model_name)
+    with _WHISPER_LOCK:
+        model = whisper.load_model(safe_model)
 
-    if progress_cb:
-        progress_cb(5, None, "Transcribing audio...")
+        if progress_cb:
+            progress_cb(5, None, "Transcribing audio...")
 
-    t_globals = whisper.transcribe.__globals__
-    orig_tqdm_mod = t_globals.get("tqdm")
-    start_ts = _time.time()
+        t_globals = whisper.transcribe.__globals__
+        orig_tqdm_mod = t_globals.get("tqdm")
+        start_ts = _time.time()
 
-    if progress_cb and orig_tqdm_mod is not None:
-        orig_tqdm_cls = orig_tqdm_mod.tqdm
+        if progress_cb and orig_tqdm_mod is not None:
+            orig_tqdm_cls = orig_tqdm_mod.tqdm
 
-        class _ProgressTqdm(orig_tqdm_cls):
-            def update(self, n=1):
-                res = super().update(n)
-                if self.total and self.total > 0:
-                    frac = min(1.0, max(0.0, self.n / self.total))
-                    pct = min(99, max(5, int(round(5 + frac * 94))))
-                    elapsed = _time.time() - start_ts
-                    eta = (
-                        int(round((elapsed / self.n) * (self.total - self.n)))
-                        if self.n > 0
-                        else None
-                    )
-                    progress_cb(pct, eta, "Transcribing audio...")
-                return res
+            class _ProgressTqdm(orig_tqdm_cls):
+                def update(self, n=1):
+                    res = super().update(n)
+                    if self.total and self.total > 0:
+                        frac = min(1.0, max(0.0, self.n / self.total))
+                        pct = min(99, max(5, int(round(5 + frac * 94))))
+                        elapsed = _time.time() - start_ts
+                        eta = (
+                            int(round((elapsed / self.n) * (self.total - self.n)))
+                            if self.n > 0
+                            else None
+                        )
+                        progress_cb(pct, eta, "Transcribing audio...")
+                    return res
 
-        class _TqdmProxy:
-            def __getattr__(self, item):
-                if item == "tqdm":
-                    return _ProgressTqdm
-                return getattr(orig_tqdm_mod, item)
+            class _TqdmProxy:
+                def __getattr__(self, item):
+                    if item == "tqdm":
+                        return _ProgressTqdm
+                    return getattr(orig_tqdm_mod, item)
 
-        t_globals["tqdm"] = _TqdmProxy()
+            t_globals["tqdm"] = _TqdmProxy()
 
-    try:
-        result = model.transcribe(file_path, verbose=False)
-    finally:
-        if orig_tqdm_mod is not None:
-            t_globals["tqdm"] = orig_tqdm_mod
+        try:
+            result = model.transcribe(file_path, verbose=False)
+        finally:
+            if orig_tqdm_mod is not None:
+                t_globals["tqdm"] = orig_tqdm_mod
 
     if progress_cb:
         progress_cb(99, 0, "Saving transcript...")
@@ -1407,11 +1463,11 @@ def generate_study_plan(
 
 
 STRUCTURED_NOTES_SYSTEM_PROMPT = """You are an expert Islamic & academic lecture note extractor.
-Your job is ONLY to return clean, plain structured JSON data. The application handles ALL fonts, colors, borders, cards, RTL/LTR layout, and PDF formatting automatically.
+Your job is ONLY to return clean, plain structured JSON data. The application handles ALL fonts, colors, borders, cards, RTL/LTR layout, Mermaid diagram rendering, and PDF formatting automatically.
 
 STRICT RULES:
 1. Return ONLY a single valid JSON object (no markdown fences, no commentary before or after).
-2. Inside text strings, write PLAIN TEXT ONLY — do NOT use Markdown syntax like **bold**, ### headings, > blockquotes, --- dividers, or | tables |.
+2. Inside text strings, write PLAIN TEXT ONLY — do NOT use Markdown syntax like **bold**, ### headings, > blockquotes, --- dividers, or | tables |. (Exception: the "code" field inside "mermaid" blocks contains valid Mermaid diagram syntax.)
 3. Preserve ALL educational details, explanations, arguments, examples, and chronological order from the transcript.
 4. For ANY Quranic Ayah, Hadith, Dua, or full Arabic quotation:
    - Use a dedicated quote block with type "quran", "hadith", or "scholar".
@@ -1422,8 +1478,13 @@ STRICT RULES:
    - If a detail comes from external verified MCP research rather than the speaker transcript, set "external": true.
 5. Never mix Arabic script and English/Urdu explanations inside the same quote field. Keep Arabic strictly inside "arabic" fields.
 6. Never fabricate references, Hadith numbers, book titles, or gradings.
-7. Respect the requested output language for titles, overview, headings, paragraphs, bullets, translations, definitions, comparisons, key_takeaways, qa_list, and unclear_points. Native Arabic quotes ALWAYS stay in Arabic script.
-8. You cannot look up sources yourself. Unless a reference appears in the supplied verified references, set Hadith grading to \"Unverified\" and do not list it under verified_references. Never guess a reference number.
+7. Respect the requested output language for titles, overview, headings, paragraphs, bullets, translations, definitions, comparisons, key_takeaways, qa_list, revision_pack, and unclear_points. Native Arabic quotes ALWAYS stay in Arabic script.
+8. You cannot look up sources yourself. Unless a reference appears in the supplied verified references, set Hadith grading to "Unverified" and do not list it under verified_references. Never guess a reference number.
+9. ADAPTIVE CONTENT-DRIVEN SECTIONS: Do NOT force all optional sections into every lecture! Skip any section (definitions, comparisons, verified_references, revision_pack, key_takeaways, qa_list, unclear_points) that has no relevant content in the lecture.
+10. VISUAL DIAGRAMS (use ONLY when they genuinely aid understanding — do NOT force every diagram into every lecture):
+    - Add a "mermaid" block inside relevant sections for Mind Maps (`mindmap`), Flowcharts (`flowchart TD`/`LR`), Trees/Classifications (`flowchart TD`), Timelines (`timeline`), Cause-and-Effect (`flowchart LR`), or Concept Maps (`graph TD`). Keep labels short, avoid quotes/brackets inside mindmap node labels, and include a brief plain-text "caption" explaining the diagram.
+11. Inside "sections", you may use `{ "type": "subheading", "text": "..." }` blocks (e.g. Main Point, Explanation, Evidence, Examples, Conclusion) whenever it helps organize complex topics clearly.
+12. In "unclear_points", also flag any statement in the lecture that appears unclear, unverified, or requires scholarly review against Quran & Hadith.
 
 EXACT JSON SCHEMA:
 {
@@ -1434,9 +1495,17 @@ EXACT JSON SCHEMA:
       "heading": "Main topic heading (plain text, NO numbering prefix)",
       "heading_en": "Optional short English label (if output language is Urdu/Arabic)",
       "blocks": [
+        { "type": "subheading", "text": "Optional subheading e.g. Main Point / Explanation / Evidence / Examples / Conclusion" },
         { "type": "paragraph", "text": "Plain paragraph text" },
         { "type": "bullets", "items": ["Point 1", "Point 2"] },
         { "type": "numbered", "items": ["Step 1", "Step 2"] },
+        {
+          "type": "mermaid",
+          "kind": "mindmap | flowchart | tree | timeline | concept | cause-effect",
+          "title": "Short diagram title",
+          "code": "Valid Mermaid syntax (e.g. flowchart LR\\n  A[Start] --> B[End])",
+          "caption": "Brief plain-text explanation of what the diagram shows"
+        },
         {
           "type": "quran",
           "arabic": "Full Quranic Ayah in Arabic script with Harakat",
@@ -1477,7 +1546,7 @@ EXACT JSON SCHEMA:
     }
   ],
   "definitions": [
-    { "term": "Term in output language", "arabic": "Arabic spelling", "meaning": "Clear plain definition" }
+    { "term": "Term in output language", "arabic": "Arabic spelling", "meaning": "Clear plain definition", "context": "Optional context in this lecture" }
   ],
   "comparisons": [
     { "title": "Comparison title", "headers": ["Aspect", "Item A", "Item B"], "rows": [["...", "...", "..."]] }
@@ -1485,24 +1554,40 @@ EXACT JSON SCHEMA:
   "verified_references": [
     { "kind": "quran | hadith | scholar", "reference": "Exact citation", "detail": "Grading or brief note" }
   ],
+  "revision_pack": {
+    "keywords": ["Keyword 1", "Keyword 2"],
+    "mnemonics": ["Memory aid if genuinely useful"],
+    "fill_in_blanks": [{ "prompt": "The first pillar is ____.", "answer": "Shahadah" }],
+    "quick_summary": "Optional compact revision summary"
+  },
   "key_takeaways": ["Takeaway 1", "Takeaway 2"],
   "qa_list": [
     { "question": "Clear revision question", "answer": "Accurate concise answer" }
   ],
-  "unclear_points": ["Any unverified or unclear point from the lecture"]
+  "unclear_points": ["Any unverified, unclear, or review-needed point from the lecture"]
 }"""
 
 
 def _strip_json_fences(raw: str) -> str:
     txt = (raw or "").strip()
     txt = re.sub(r"^```(?:json)?\s*", "", txt, flags=re.IGNORECASE)
-    txt = re.sub(r"\s*```$", "", txt)
-    m = re.search(r"\{.*\}", txt, re.DOTALL)
-    return m.group(0) if m else txt
+    txt = re.sub(r"\s*```$", "", txt).strip()
+    # Preserve top-level JSON array when the response starts with '[' before '{'
+    first_obj = txt.find("{")
+    first_arr = txt.find("[")
+    if first_arr != -1 and (first_obj == -1 or first_arr < first_obj):
+        last_arr = txt.rfind("]")
+        if last_arr > first_arr:
+            return txt[first_arr : last_arr + 1]
+    if first_obj != -1:
+        last_obj = txt.rfind("}")
+        if last_obj > first_obj:
+            return txt[first_obj : last_obj + 1]
+    return txt
 
 
 def _clean_plain(val: Any) -> str:
-    return str(val or "").strip()
+    return clean_latex_symbols(str(val or "").strip())
 
 
 def _normalize_structured_notes(data: Any, fallback_title: str, output_language: str) -> Dict[str, Any]:
@@ -1518,7 +1603,21 @@ def _normalize_structured_notes(data: Any, fallback_title: str, output_language:
             if not isinstance(b, dict):
                 continue
             btype = str(b.get("type") or "").strip().lower()
-            if btype == "paragraph" and _clean_plain(b.get("text")):
+            if btype == "subheading" and _clean_plain(b.get("text")):
+                blocks.append({"type": "subheading", "text": _clean_plain(b.get("text"))})
+            elif btype == "mermaid" and _clean_plain(b.get("code")):
+                code_txt = str(b.get("code") or "").strip()
+                code_txt = re.sub(r"^```(?:mermaid)?\s*", "", code_txt, flags=re.IGNORECASE)
+                code_txt = re.sub(r"\s*```$", "", code_txt).strip()
+                if code_txt:
+                    blocks.append({
+                        "type": "mermaid",
+                        "kind": _clean_plain(b.get("kind")),
+                        "title": _clean_plain(b.get("title")),
+                        "code": code_txt,
+                        "caption": _clean_plain(b.get("caption")),
+                    })
+            elif btype == "paragraph" and _clean_plain(b.get("text")):
                 blocks.append({"type": "paragraph", "text": _clean_plain(b.get("text"))})
             elif btype in ("bullets", "numbered"):
                 items = [_clean_plain(x) for x in (b.get("items") or []) if _clean_plain(x)]
@@ -1583,6 +1682,7 @@ def _normalize_structured_notes(data: Any, fallback_title: str, output_language:
             "term": _clean_plain(d.get("term")),
             "arabic": _clean_plain(d.get("arabic")),
             "meaning": _clean_plain(d.get("meaning")),
+            "context": _clean_plain(d.get("context")),
         }
         for d in (data.get("definitions") or [])
         if isinstance(d, dict) and (_clean_plain(d.get("term")) or _clean_plain(d.get("meaning")))
@@ -1623,8 +1723,27 @@ def _normalize_structured_notes(data: Any, fallback_title: str, output_language:
     ]
     unclear_points = [_clean_plain(x) for x in (data.get("unclear_points") or []) if _clean_plain(x)]
 
+    raw_rev = data.get("revision_pack")
+    revision_pack: Dict[str, Any] = {}
+    if isinstance(raw_rev, dict):
+        kws = [_clean_plain(x) for x in (raw_rev.get("keywords") or []) if _clean_plain(x)]
+        mns = [_clean_plain(x) for x in (raw_rev.get("mnemonics") or []) if _clean_plain(x)]
+        fbs = [
+            {"prompt": _clean_plain(fb.get("prompt")), "answer": _clean_plain(fb.get("answer"))}
+            for fb in (raw_rev.get("fill_in_blanks") or [])
+            if isinstance(fb, dict) and _clean_plain(fb.get("prompt"))
+        ]
+        qs = _clean_plain(raw_rev.get("quick_summary"))
+        if kws or mns or fbs or qs:
+            revision_pack = {
+                "keywords": kws,
+                "mnemonics": mns,
+                "fill_in_blanks": fbs,
+                "quick_summary": qs,
+            }
+
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "language": output_language,
         "title": _clean_plain(data.get("title")) or fallback_title,
         "overview": _clean_plain(data.get("overview")),
@@ -1632,6 +1751,7 @@ def _normalize_structured_notes(data: Any, fallback_title: str, output_language:
         "definitions": definitions,
         "comparisons": comparisons,
         "verified_references": verified_refs,
+        "revision_pack": revision_pack,
         "key_takeaways": key_takeaways,
         "qa_list": qa_list,
         "unclear_points": unclear_points,
@@ -1653,7 +1773,15 @@ def compile_structured_notes_to_markdown(notes: Dict[str, Any]) -> str:
             parts.append(f"\n---\n\n## {heading}\n")
         for b in sec.get("blocks") or []:
             t = b.get("type")
-            if t == "paragraph":
+            if t == "subheading":
+                parts.append(f"\n### {b.get('text', '')}\n")
+            elif t == "mermaid":
+                if b.get("title"):
+                    parts.append(f"**{b['title']}**\n")
+                parts.append(f"```mermaid\n{b.get('code', '')}\n```\n")
+                if b.get("caption"):
+                    parts.append(f"*{b['caption']}*\n")
+            elif t == "paragraph":
                 parts.append(f"{b.get('text', '')}\n")
             elif t == "bullets":
                 parts.extend(f"- {it}" for it in b.get("items") or [])
@@ -1694,14 +1822,29 @@ def compile_structured_notes_to_markdown(notes: Dict[str, Any]) -> str:
                 label = b.get("label") or "Note"
                 parts.append(f"> **{label}:** {b.get('text', '')}\n")
     if notes.get("definitions"):
+        has_ctx = any(d.get("context") for d in notes["definitions"])
         parts.append("\n---\n\n## Definitions & Terminology\n")
-        parts.append("| Term | Arabic | Meaning |")
-        parts.append("| --- | --- | --- |")
-        for d in notes["definitions"]:
-            parts.append(f"| {d.get('term','')} | {d.get('arabic','')} | {d.get('meaning','')} |")
+        if has_ctx:
+            parts.append("| Term | Arabic | Meaning | Context in the Lecture |")
+            parts.append("| --- | --- | --- | --- |")
+            for d in notes["definitions"]:
+                parts.append(
+                    f"| {d.get('term','')} | {d.get('arabic','')} | {d.get('meaning','')} | {d.get('context','')} |"
+                )
+        else:
+            parts.append("| Term | Arabic | Meaning |")
+            parts.append("| --- | --- | --- |")
+            for d in notes["definitions"]:
+                parts.append(f"| {d.get('term','')} | {d.get('arabic','')} | {d.get('meaning','')} |")
+        parts.append("")
+    if notes.get("verified_references"):
+        parts.append("\n---\n\n## References Cited\n")
+        for v in notes["verified_references"]:
+            detail = f" — {v['detail']}" if v.get("detail") else ""
+            parts.append(f"- **[{v.get('kind','ref').upper()}]** {v.get('reference','')}{detail}")
         parts.append("")
     if notes.get("comparisons"):
-        parts.append("\n---\n\n## Comparisons\n")
+        parts.append("\n---\n\n## Comparisons & Differences of Opinion\n")
         for cmp_item in notes["comparisons"]:
             if cmp_item.get("title"):
                 parts.append(f"### {cmp_item['title']}\n")
@@ -1712,12 +1855,22 @@ def compile_structured_notes_to_markdown(notes: Dict[str, Any]) -> str:
                 for r in cmp_item.get("rows") or []:
                     parts.append("| " + " | ".join(str(c) for c in r) + " |")
                 parts.append("")
-    if notes.get("verified_references"):
-        parts.append("\n---\n\n## Verified References\n")
-        for v in notes["verified_references"]:
-            detail = f" — {v['detail']}" if v.get("detail") else ""
-            parts.append(f"- **[{v.get('kind','ref').upper()}]** {v.get('reference','')}{detail}")
-        parts.append("")
+    rev = notes.get("revision_pack") or {}
+    if rev:
+        parts.append("\n---\n\n## Memory & Revision Material\n")
+        if rev.get("keywords"):
+            parts.append("**Keywords:** " + ", ".join(rev["keywords"]) + "\n")
+        if rev.get("mnemonics"):
+            parts.append("**Mnemonics:**")
+            parts.extend(f"- {m}" for m in rev["mnemonics"])
+            parts.append("")
+        if rev.get("fill_in_blanks"):
+            parts.append("**Fill in the Blanks:**")
+            for i, fb in enumerate(rev["fill_in_blanks"], 1):
+                parts.append(f"{i}. {fb.get('prompt','')} **[{fb.get('answer','')}]**")
+            parts.append("")
+        if rev.get("quick_summary"):
+            parts.append(f"**Quick Summary:** {rev['quick_summary']}\n")
     if notes.get("key_takeaways"):
         parts.append("\n---\n\n## Key Takeaways\n")
         parts.extend(f"- {k}" for k in notes["key_takeaways"])
@@ -1735,6 +1888,12 @@ def compile_structured_notes_to_markdown(notes: Dict[str, Any]) -> str:
 
 
 _CANONICAL_QURAN_CACHE: Dict[str, str] = {}
+_ALLOWED_WHISPER_MODELS = {
+    "tiny", "tiny.en", "base", "base.en", "small", "small.en",
+    "medium", "medium.en", "large", "large-v1", "large-v2", "large-v3",
+    "large-v3-turbo", "turbo",
+}
+_WHISPER_LOCK = __import__("threading").Lock()
 
 
 def _fetch_canonical_quran_ayah(surah: int, ayah: int) -> str:
@@ -1807,6 +1966,7 @@ def generate_structured_study_notes(
     custom_system_prompt: str = "",
     custom_lang_rules: Dict[str, str] = None,
     linked_context: str = "",
+    note_prefs: Dict[str, Any] = None,
 ) -> Tuple[Dict[str, Any], str, str]:
     """Generate pure structured JSON notes + compiled Markdown + short summary."""
     extra_parts = []
@@ -1830,10 +1990,19 @@ def generate_structured_study_notes(
     )
     if custom_system_prompt.strip():
         system_prompt += (
-            "\n\nUSER CONTENT GUIDANCE (content only. The JSON schema and plain-text "
-            "rules above override any Markdown or layout instructions):\n"
+            "\n\nUSER CUSTOM NOTE-MAKING RULES (follow these content, depth, visual diagram, "
+            "terminology, revision material, and review rules faithfully — represent visual "
+            "diagrams with `mermaid` blocks, sub-sections with `subheading` blocks, revision "
+            "aids with `revision_pack`, and skip any optional section that has no relevant content):\n"
             + custom_system_prompt.strip()
         )
+    # When user supplies a custom prompt, keep non-conflicting note_prefs (skip level override)
+    effective_prefs = dict(note_prefs or {})
+    if custom_system_prompt.strip():
+        effective_prefs["level"] = "intermediate"
+    system_prompt += guidance(effective_prefs)
+    if clean(note_prefs)["practical_lessons"] or clean(note_prefs)["memorise"]:
+        system_prompt += "\nPut any added part inside \"sections\" as an ordinary section."
     chunks = split_segments(segments, 24000)
 
     def run(chunk, final):
@@ -1845,20 +2014,32 @@ def generate_structured_study_notes(
             + ("\n\nThis transcript is one part of a longer lecture. Cover only this part, in full."
                if len(chunk) < len(segments) else "")
         )
-        raw = with_retry(lambda: call_ai_provider(
-            provider_key=provider_key,
-            provider_cfg=provider_cfg,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            temperature=0.15,
-            max_tokens=8192,
-            check_truncation=not final,
-        ))
-        parsed = json.loads(_strip_json_fences(raw))
-        return _normalize_structured_notes(parsed, lecture_title, output_language)
+        def ask(prompt, check):
+            raw = with_retry(lambda: call_ai_provider(
+                provider_key=provider_key,
+                provider_cfg=provider_cfg,
+                system_prompt=system_prompt,
+                user_prompt=prompt,
+                temperature=0.15,
+                max_tokens=8192,
+                check_truncation=check,
+            ))
+            parsed = json.loads(_strip_json_fences(raw))
+            return _normalize_structured_notes(parsed, lecture_title, output_language)
+
+        draft = ask(user_prompt, not final)
+        if clean(note_prefs)["completeness_check"]:
+            try:
+                text = json.dumps(draft, ensure_ascii=False)
+                revised = ask(user_prompt + REVIEW_REQUEST + text, True)
+                if len(json.dumps(revised, ensure_ascii=False)) >= 0.85 * len(text):
+                    return revised
+            except Exception:
+                pass
+        return draft
 
     structured = merge_structured(map_chunks(chunks, run))
-    structured = lock_canonical_quran_ayat(structured)
+    structured = lock_canonical_quran_ayat(apply_to_structured(structured, note_prefs))
     compiled_md = compile_structured_notes_to_markdown(structured)
     short_summary = (structured.get("overview") or "")[:360]
     return structured, compiled_md, short_summary

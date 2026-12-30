@@ -9,9 +9,10 @@ UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
 
 
 def get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA busy_timeout = 30000;")
     return conn
 
 
@@ -22,6 +23,18 @@ def utc_now() -> str:
 def init_db() -> None:
     os.makedirs(UPLOADS_DIR, exist_ok=True)
     conn = get_connection()
+    try:
+        conn.execute("PRAGMA journal_mode = WAL;")
+        conn.execute("PRAGMA synchronous = NORMAL;")
+    except Exception:
+        pass
+    try:
+        _init_db_schema(conn)
+    finally:
+        conn.close()
+
+
+def _init_db_schema(conn: sqlite3.Connection) -> None:
     cur = conn.cursor()
 
     cur.executescript(
@@ -424,6 +437,43 @@ def init_db() -> None:
             next_review_at TEXT DEFAULT '',
             last_reviewed_at TEXT DEFAULT ''
         );
+
+        CREATE TABLE IF NOT EXISTS course_exams (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            course TEXT NOT NULL,
+            title TEXT NOT NULL,
+            subtitle TEXT DEFAULT '',
+            language TEXT DEFAULT 'English',
+            difficulty TEXT DEFAULT 'all',
+            modules_json TEXT NOT NULL DEFAULT '[]',
+            questions_json TEXT NOT NULL DEFAULT '[]',
+            last_score REAL DEFAULT NULL,
+            last_max INTEGER DEFAULT NULL,
+            last_pct INTEGER DEFAULT NULL,
+            last_standing TEXT DEFAULT '',
+            attempts INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS course_exam_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            exam_id INTEGER NOT NULL REFERENCES course_exams(id) ON DELETE CASCADE,
+            course TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'auto',
+            provider TEXT DEFAULT '',
+            score REAL NOT NULL DEFAULT 0,
+            max_score INTEGER NOT NULL DEFAULT 0,
+            pct INTEGER NOT NULL DEFAULT 0,
+            standing TEXT DEFAULT '',
+            answers_json TEXT NOT NULL DEFAULT '{}',
+            results_json TEXT NOT NULL DEFAULT '{}',
+            summary_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_exam_attempts_exam ON course_exam_attempts(exam_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_exam_attempts_course ON course_exam_attempts(course, created_at DESC);
         """
     )
 
@@ -472,5 +522,25 @@ def init_db() -> None:
             ],
         )
 
+    # Helpful indexes for fast filtering & dashboards
+    cur.executescript(
+        """
+        CREATE INDEX IF NOT EXISTS idx_lectures_course ON lectures(course);
+        CREATE INDEX IF NOT EXISTS idx_lectures_subject ON lectures(subject);
+        CREATE INDEX IF NOT EXISTS idx_lectures_playlist ON lectures(playlist_id);
+        CREATE INDEX IF NOT EXISTS idx_lectures_updated ON lectures(updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_flashcards_lecture ON flashcards(lecture_id);
+        CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(next_review_date);
+        CREATE INDEX IF NOT EXISTS idx_attachments_lecture ON attachments(lecture_id);
+        CREATE INDEX IF NOT EXISTS idx_rev_hist_created ON revision_history(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_rev_hist_type ON revision_history(activity_type);
+        CREATE INDEX IF NOT EXISTS idx_hifz_passages_matn ON hifz_passages(matn_id, order_index);
+        CREATE INDEX IF NOT EXISTS idx_study_plans_user ON study_plans(user_id);
+        CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+        CREATE INDEX IF NOT EXISTS idx_lecture_res_lec ON lecture_resources(lecture_id);
+        CREATE INDEX IF NOT EXISTS idx_course_res_course ON course_resources(course);
+        CREATE INDEX IF NOT EXISTS idx_sync_points_passage ON sync_points(passage_id);
+        """
+    )
+
     conn.commit()
-    conn.close()

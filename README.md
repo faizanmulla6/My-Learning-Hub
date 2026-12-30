@@ -98,11 +98,12 @@ python server/app.py
   - **Custom instructions box** (up to 2,000 chars) applied to every set of notes.
 - **Canonical Quran Text Lock**: matches Ayat by surah & ayah with exact **Uthmani Quran text** (`api.alquran.cloud`).
 - **Languages**: English, **Urdu** (`اردو`), **Roman Urdu**, and **Arabic** (`العربية`).
-- **10 Customizable Font Slots** (`Settings → Fonts & Languages`) with offline fonts bundled in `frontend/public/fonts/`:
+- **Language-Wise Fonts & Exam Typography** (`Settings → Fonts & Languages`): separate tabs for **English (LTR)**, **Urdu — اردو (RTL)**, **Roman Urdu (LTR)**, and **Arabic — العربية (RTL)**, covering Notes, Quran/Hadith Quotes, Books, AND Comprehensive Exam Headings/Prompts/Options/Explanations + Exam Font Sizes, with live Notes & Exam previews and offline fonts bundled in `frontend/public/fonts/`:
   - **Quran Arabic**: `Amiri Quran` (default), `Digital Khatt V1`, `KFGQPC Uthmanic HAFS`, `Scheherazade New`
   - **Hadith Arabic**: `Scheherazade New` (default), `Amiri`
   - **Urdu Body / Translation**: `Noto Naskh Arabic` (body), `Noto Nastaliq Urdu` (translations), `Jameel Noori Nastaleeq`, `Gulzar`
   - **English / Roman Urdu / Headings / References**: `Plus Jakarta Sans`, `Inter`, `Poppins`, `Source Serif 4`, `Lora`, `Merriweather`, etc.
+- **Optional Fahm Sanctuary UI Themes**: switch anytime between **Classic Cobalt**, **Fahm Emerald Sanctuary**, **Fahm Deep Forest**, and **Fahm Warm Parchment**.
 - **Detailed & Short Revision Notes** (with Mermaid mind maps).
 - **Clean A4 PDF Export** matching the live layout with embedded offline fonts, page borders, and page numbers.
 - **Multi-Format Export**: **Markdown (`.md`, including the Full Transcript)**, Plain Text (`.txt`), Subtitles (`.srt`, `.vtt`), `.csv`, `.json`, `.zip` bundle, and **Obsidian Vault sync**.
@@ -124,14 +125,16 @@ Built-in support for **9 pre-configured MCP servers**:
 | **Context7 Tech Docs MCP** | `https://mcp.context7.com/mcp` | Technical documentation lookup |
 | **DeepWiki Repo Docs MCP** | `https://mcp.deepwiki.com/mcp` | Repository documentation Q&A |
 
-### 5. 📖 Islamic Sources Hub
+### 5. 📖 Islamic Sources Hub & Fatwa Search
+- **Fatwa & Scholar Search**: curated Arabic & English scholar websites (60+ defaults) and 21 scholar YouTube channels with full Add/Edit/Disable/Delete CRUD, Google CSE pagination, zero-key DuckDuckGo fallback, and embedded video player with 1-click import to Studio.
+- **Primary Sources APIs**: QuranEnc + Al-Sa'di Tafsir, HadeethEnc (`ar`/`en`/`ur`), UmmahAPI Kutub shelf, and optional IslamHouse PDF catalog.
 - **Al-Maktaba al-Shamela Search**: search by Arabic phrase, book title, author, and category; open full pages inside the app; 1-click **Send to Hifz**.
-- **On-Demand Offline Shamela4 Browser**: browse categories and download individual books locally from the Shamela4 dataset.
+- **On-Demand Offline Shamela4 Browser**: browse categories and download individual books directly into your **Books Library**.
 - **Archive.org PDF Search & Import**: search Islamic PDFs, inspect file lists/sizes, and download directly into your **Books Library**.
-- **One-Click Full Backup & Restore** (`BackupPanel` — optional media & API keys).
+- **One-Click Full Backup & Restore** (`BackupPanel` — optional media & API keys, securely strips `fatwa_api_keys` too).
 
-### 6. 📚 Books Library & Interactive PDF Ink Reader
-- Searchable shelf filtered by category (*Aqeedah, Hadith, Fiqh, Usul al-Fiqh, Tafsir, Adab, Seerah, General*).
+### 6. 📚 Books Library, Turath-Style Reader & Interactive PDF Ink Reader
+- Searchable shelf filtered by category (*Aqeedah, Hadith, Fiqh, Usul al-Fiqh, Tafsir, Adab, Seerah, General*), plus your **Downloaded Offline Shamela4** shelf with **6 Turath-inspired reading color themes** (White, Sepia, Parchment, Sage, Night, Emerald), TOC drawer, font zoom, and in-book Arabic search.
 - Pre-seeded with foundational Islamic texts (*The Three Fundamentals*, *Al-Nawawi's Forty Hadith*, *Conditions, Pillars & Obligations of Prayer*, *Al-Waraqat*, *Etiquette of the Seeker of Knowledge*).
 - Upload **English (`EN`)** and **Arabic (`AR`)** PDF editions.
 - Built-in **`pdfjs-dist` PDF Ink Reader**: zoom, page navigation, EN/AR edition switcher, and **live pen/highlighter drawing** saved per book/edition/page in SQLite.
@@ -142,7 +145,11 @@ Built-in support for **9 pre-configured MCP servers**:
 - **AI PDF → Mutoon JSON Converter**: convert educational PDF books into structured trilingual Mutoon JSON using your preferred schema.
 - **Bulk Matn Importer**: paste Arabic texts + optional translations or upload `.txt` / `.json`.
 
-### 8. 🔁 Revision, Quizzes, Study Plans & Dashboard
+### 8. 📝 Comprehensive Course Exams, Revision, Study Plans & Dashboard
+- **Comprehensive Mastery Exams** (on every course card & course header):
+  - AI generates a full-course **7-format interactive exam** (*MCQ, True/False, Fill Blank, Match Pairs, Translate/Explain, Sentence Builder, Error Spot*) from notes, transcripts, personal notes & linked books/mutoon (**video links strictly excluded**).
+  - **Verify Answers with AI** with personalized **Strengths**, **Topics to Revise**, and **AI Study Advice** — full per-attempt **Exam History** saved locally with instant review.
+  - Proper **RTL / LTR direction** and bidi isolation for English, Roman Urdu, Urdu (`اردو`), and Arabic (`العربية`).
 - **Notes Library & Deep Search**: full-text search across generated notes with highlighted snippets.
 - **Flashcards** (course-wise grid), **AI MCQ Quiz**, **Ask AI Lecture Chat**, and **Personal Notebook** (with image/PDF OCR upload).
 - **AI Study Plan Generator** & **24-week Daily Study Streak Heatmap**.
@@ -193,19 +200,27 @@ My-Learning-Hub/
 │   ├── app.py              # Flask REST API, exports (MD w/ transcript, PDF, ZIP, Obsidian) & SPA server
 │   ├── db.py               # SQLite schema, migrations & default seeds
 │   ├── ai_service.py       # AI providers, structured JSON notes, Canonical Quran lock, Whisper/Gemini/AssemblyAI
+│   ├── course_exam.py      # 7-format Comprehensive Mastery Exams, AI verification & Exam History
+│   ├── fatwa_search.py     # Curated Fatwa & scholar search + YouTube channels CRUD
+│   ├── primary_sources.py  # QuranEnc, Al-Sa'di Tafsir, HadeethEnc, Kutub & IslamHouse APIs
 │   ├── note_prefs.py       # Notes Settings defaults, prompt guidance & optional completeness check
 │   ├── verify_service.py   # MCP Quran/Hadith/Tafsir verification & grading parser
 │   ├── academic.py         # Academic 3-tier subject/course/lesson helpers
 │   ├── matn_converter.py   # AI PDF → trilingual Mutoon JSON converter
 │   ├── matn_sync.py        # Lecture ↔ Matn sync points
 │   ├── linked_context.py   # Linked books & mutoon context builder for AI notes
-│   ├── backup.py           # Local backup & restore endpoints
+│   ├── backup.py           # Local backup & restore endpoints (strips API keys cleanly)
 │   └── youtube_service.py  # Playlist & transcript extraction
+├── tests/
+│   └── test_core_fixes.py  # Automated unit tests for security & core helpers
 ├── frontend/
 │   ├── public/fonts/       # Offline Arabic, Urdu & Quran fonts
 │   └── src/
-│       ├── components/     # LectureStudio, StructuredNotesView, NotesSettings, BooksView, PdfInkReader, HifzView, SourcesView, SettingsView, etc.
-│       ├── fontPrefs.ts    # 10 font slots & PDF font CSS builder
+│       ├── components/     # LectureStudio, StructuredNotesView, CourseExamView, FatwaSearchTab, PrimarySourcesTab, OfflineBookReader, BooksView, PdfInkReader, HifzView, SourcesView, SettingsView, ErrorBoundary, etc.
+│       ├── themes/         # Optional Fahm Sanctuary themes
+│       ├── fontPrefs.ts    # Language-wise Notes & Exam font preferences & PDF CSS builder
+│       ├── readerTheme.ts  # 6 Turath-inspired offline book reader palettes
+│       ├── uiTheme.ts      # Optional UI theme switcher
 │       ├── api.ts          # Frontend API client
 │       └── types.ts        # Shared TypeScript types
 ├── desktop/                # Desktop launcher & app icon

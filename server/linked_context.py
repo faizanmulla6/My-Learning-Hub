@@ -9,7 +9,9 @@ from matn_converter import MARKS, extract_pages
 
 
 def _words(text: str) -> set:
-    return {w for w in re.findall(r"\w+", MARKS.sub("", text.lower())) if len(w) >= 4}
+    # Keep Arabic words >= 2 chars (e.g. حج, حق, ربا, فقه, علم) and Latin words >= 4 chars
+    tokens = re.findall(r"\w+", MARKS.sub("", (text or "").lower()))
+    return {w for w in tokens if len(w) >= 4 or (len(w) >= 2 and re.search(r"[\u0600-\u06FF]", w))}
 
 
 def _select(items: List[str], query: set, budget: int) -> List[str]:
@@ -28,8 +30,11 @@ def _select(items: List[str], query: set, budget: int) -> List[str]:
 
 
 def _page_range(pages: str) -> Tuple[int, int]:
-    numbers = [int(n) for n in re.findall(r"\d+", pages or "")]
-    return (numbers[0], numbers[-1]) if numbers else (1, 0)
+    numbers = [max(1, int(n)) for n in re.findall(r"\d+", pages or "")]
+    if not numbers:
+        return (1, 0)
+    a, b = numbers[0], numbers[-1]
+    return (min(a, b), max(a, b))
 
 
 def build_linked_context(conn, lecture_id: int, course: str, transcript: str, budget: int = 14000) -> str:

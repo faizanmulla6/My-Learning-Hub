@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Type,
@@ -18,11 +19,15 @@ import {
 import { api } from '../api';
 import {
   DEFAULT_FONT_PREFERENCES,
+  EXAM_SIZE_OPTIONS,
   LATIN_FONT_OPTIONS,
   QURAN_ARABIC_FONT_OPTIONS,
   URDU_FONT_OPTIONS,
   applyFontPreferences,
 } from '../fontPrefs';
+import { NotesSettings } from './NotesSettings';
+import { UI_THEME_OPTIONS, applyUiTheme, getStoredUiTheme, type UiThemeId } from '../uiTheme';
+import { READER_THEMES, getStoredReaderTheme, setStoredReaderTheme, type ReaderThemeId } from '../readerTheme';
 import type { AppSettings, FontPreferences, McpServerConfig, OutputLanguage } from '../types';
 
 interface Props {
@@ -48,7 +53,7 @@ const MODEL_SUGGESTIONS: Record<string, string[]> = {
   assemblyai: ['universal-2', 'best', 'nano'],
 };
 
-type SettingsSection = 'providers' | 'prompts' | 'fonts' | 'study' | 'mcp';
+type SettingsSection = 'providers' | 'notes' | 'prompts' | 'fonts' | 'study' | 'mcp';
 
 export function SettingsView({ onSaved, onDataReset }: Props) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -71,6 +76,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
   const [syncingObsidian, setSyncingObsidian] = useState(false);
   const [obsidianSyncMsg, setObsidianSyncMsg] = useState('');
   const [selectedLangRule, setSelectedLangRule] = useState<OutputLanguage>('English');
+  const [selectedFontLang, setSelectedFontLang] = useState<'all' | 'en' | 'ur' | 'ru' | 'ar'>('en');
 
   useEffect(() => {
     api.getSettings().then((s) => {
@@ -181,6 +187,7 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
       <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5">
         {[
           { id: 'providers', label: 'AI Providers & Models', icon: Sparkles },
+          { id: 'notes', label: 'Notes Settings', icon: SlidersHorizontal },
           { id: 'prompts', label: 'Note Prompt Templates', icon: FileCode2 },
           { id: 'fonts', label: 'Fonts & Languages', icon: Type },
           { id: 'study', label: 'Study Targets & Obsidian', icon: BookOpen },
@@ -387,6 +394,13 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
             </div>
           </div>
         </div>
+      )}
+
+      {section === 'notes' && (
+        <NotesSettings
+          value={settings.note_prefs}
+          onChange={(note_prefs) => setSettings((prev) => (prev ? { ...prev, note_prefs } : prev))}
+        />
       )}
 
       {/* SECTION 2: EDITABLE NOTE PROMPT TEMPLATES */}
@@ -720,82 +734,458 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
           setSettings((prev) => (prev ? { ...prev, font_preferences: next } : prev));
           applyFontPreferences(next);
         };
-        const fontFields: {
+
+        type FontFieldDef = {
           key: keyof FontPreferences;
           label: string;
           desc: string;
-          options: string[];
+          kind: 'font' | 'size';
+          options: { value: string; label: string }[];
+          sample?: { text: string; dir?: 'rtl' | 'ltr'; lang?: string };
+        };
+
+        const toFontOpts = (list: string[]) => list.map((x) => ({ value: x, label: x }));
+
+        const langGroups: {
+          id: 'en' | 'ur' | 'ru' | 'ar';
+          label: string;
+          nativeLabel: string;
+          direction: 'LTR' | 'RTL';
+          badgeClass: string;
+          notesFields: FontFieldDef[];
+          examFields: FontFieldDef[];
         }[] = [
           {
-            key: 'main_heading',
-            label: 'Main Heading (H1 / H2)',
-            desc: 'Used for lecture title & major topic headings',
-            options: LATIN_FONT_OPTIONS,
+            id: 'en',
+            label: 'English',
+            nativeLabel: 'English',
+            direction: 'LTR',
+            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+            notesFields: [
+              {
+                key: 'main_heading',
+                label: 'Main Heading (H1 / H2)',
+                desc: 'Lecture titles & major section headings in notes & PDF',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: '1. Overview & Objectives', dir: 'ltr' },
+              },
+              {
+                key: 'sub_heading',
+                label: 'Sub Heading (H3)',
+                desc: 'Subtopics, card titles & sub-sections',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: '1.1 Core Principles of Tawheed', dir: 'ltr' },
+              },
+              {
+                key: 'body_text',
+                label: 'Notes Body Text',
+                desc: 'Explanations, bullet lists, tables & study cards',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Knowledge must precede speech and righteous action.', dir: 'ltr' },
+              },
+              {
+                key: 'reference_text',
+                label: 'References, Citations & UI Badges',
+                desc: 'Source citations, labels, tags & exam UI badges',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: '[Surah Al-Asr 103:1–3 · Verified]', dir: 'ltr' },
+              },
+            ],
+            examFields: [
+              {
+                key: 'exam_en_heading',
+                label: 'Exam Heading & Topics',
+                desc: 'Exam title, score banner & module headings',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Comprehensive Mastery Exam', dir: 'ltr' },
+              },
+              {
+                key: 'exam_en_prompt',
+                label: 'Exam Question Prompt',
+                desc: 'Question stem shown on every English exam card',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Which four matters are obligatory to learn?', dir: 'ltr' },
+              },
+              {
+                key: 'exam_en_options',
+                label: 'Exam Options, Tiles & Inputs',
+                desc: 'MCQ buttons, word bank chips, match pairs & text box',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Knowledge, Action, Da’wah, Patience', dir: 'ltr' },
+              },
+              {
+                key: 'exam_en_explanation',
+                label: 'Explanation, Answer Key & AI Feedback',
+                desc: 'Revealed answers, explanations & AI Study Diagnosis',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Strong grasp of foundational proofs.', dir: 'ltr' },
+              },
+              {
+                key: 'exam_en_size',
+                label: 'English Exam Text Size',
+                desc: 'Base font size for English exam questions & explanations',
+                kind: 'size',
+                options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) <= 1.25),
+              },
+            ],
           },
           {
-            key: 'sub_heading',
-            label: 'Sub Heading (H3)',
-            desc: 'Used for subtopics and section titles',
-            options: LATIN_FONT_OPTIONS,
+            id: 'ur',
+            label: 'Urdu',
+            nativeLabel: 'اردو',
+            direction: 'RTL',
+            badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            notesFields: [
+              {
+                key: 'urdu_body',
+                label: 'Urdu Notes Body',
+                desc: 'Main paragraphs, headings, tables & HadeethEnc Urdu',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'علم، عمل، دعوت اور صبر دین کی بنیادی باتیں ہیں۔', dir: 'rtl', lang: 'ur' },
+              },
+              {
+                key: 'urdu_translation',
+                label: 'Urdu Translations (Ayah / Hadith)',
+                desc: 'Translation lines underneath Quran & Hadith Arabic quotes',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'اور تمہارے رب نے فرمایا: مجھے پکارو، میں تمہاری دعا قبول کروں گا۔', dir: 'rtl', lang: 'ur' },
+              },
+            ],
+            examFields: [
+              {
+                key: 'exam_ur_heading',
+                label: 'Exam Heading & Topics (Urdu)',
+                desc: 'Urdu topic labels & module headings in exams',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'توحید اور عبادت کی اقسام', dir: 'rtl', lang: 'ur' },
+              },
+              {
+                key: 'exam_ur_prompt',
+                label: 'Exam Question Prompt (Urdu)',
+                desc: 'Urdu question text on every exam card',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'اس جملے میں ایک غلط لفظ کی نشاندہی کریں:', dir: 'rtl', lang: 'ur' },
+              },
+              {
+                key: 'exam_ur_options',
+                label: 'Exam Options, Word Bank & Tiles (Urdu)',
+                desc: 'MCQ buttons, fill-in-blank chips, match dropdowns & tiles',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'ارکانِ اسلام · ارکانِ ایمان · احسان', dir: 'rtl', lang: 'ur' },
+              },
+              {
+                key: 'exam_ur_explanation',
+                label: 'Explanation, AI Feedback & Study Advice (Urdu)',
+                desc: 'AI Study Diagnosis, strengths, topics to revise & explanations',
+                kind: 'font',
+                options: toFontOpts(URDU_FONT_OPTIONS),
+                sample: { text: 'علم کی اہمیت کے بارے میں درست فہم حاصل ہوا۔', dir: 'rtl', lang: 'ur' },
+              },
+              {
+                key: 'exam_ur_size',
+                label: 'Urdu Exam Text Size',
+                desc: 'Base font size for Urdu exam prompts, options & AI feedback',
+                kind: 'size',
+                options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) >= 0.95 && Number(o.value) <= 1.45),
+              },
+            ],
           },
           {
-            key: 'body_text',
-            label: 'English Notes Body',
-            desc: 'Main explanation paragraphs, bullets & tables in English',
-            options: LATIN_FONT_OPTIONS,
+            id: 'ru',
+            label: 'Roman Urdu',
+            nativeLabel: 'Roman Urdu',
+            direction: 'LTR',
+            badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+            notesFields: [
+              {
+                key: 'roman_urdu_body',
+                label: 'Roman Urdu Notes Body',
+                desc: 'Dedicated font when notes are generated in Roman Urdu',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Ilm ke baghair amal durust nahi hota.', dir: 'ltr' },
+              },
+            ],
+            examFields: [
+              {
+                key: 'exam_ru_heading',
+                label: 'Exam Heading & Topics (Roman Urdu)',
+                desc: 'Roman Urdu exam headings & topic chips',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Usool-e-Salasah Imtehan', dir: 'ltr' },
+              },
+              {
+                key: 'exam_ru_prompt',
+                label: 'Exam Question Prompt (Roman Urdu)',
+                desc: 'Question stems written in Roman Urdu',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Ibadat ki sab se ahem shart kya hai?', dir: 'ltr' },
+              },
+              {
+                key: 'exam_ru_options',
+                label: 'Exam Options, Tiles & Inputs (Roman Urdu)',
+                desc: 'MCQ buttons, word bank chips & text answers',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Ikhlas · Ittiba-e-Sunnat', dir: 'ltr' },
+              },
+              {
+                key: 'exam_ru_explanation',
+                label: 'Explanation & AI Feedback (Roman Urdu)',
+                desc: 'Answer key explanations & AI study diagnosis',
+                kind: 'font',
+                options: toFontOpts(LATIN_FONT_OPTIONS),
+                sample: { text: 'Aap ka jawab bilkul durust hai.', dir: 'ltr' },
+              },
+              {
+                key: 'exam_ru_size',
+                label: 'Roman Urdu Exam Text Size',
+                desc: 'Base font size for Roman Urdu exam questions',
+                kind: 'size',
+                options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) <= 1.25),
+              },
+            ],
           },
           {
-            key: 'roman_urdu_body',
-            label: 'Roman Urdu Notes Body',
-            desc: 'Dedicated font when notes are generated in Roman Urdu',
-            options: LATIN_FONT_OPTIONS,
-          },
-          {
-            key: 'quran_arabic',
-            label: 'Quran Ayat (Arabic Script)',
-            desc: 'Native Uthmani Quranic script with Harakat (e.g. Digital Khatt V1, Amiri Quran)',
-            options: QURAN_ARABIC_FONT_OPTIONS,
-          },
-          {
-            key: 'hadith_arabic',
-            label: 'Hadith & Arabic Quotes (Arabic Script)',
-            desc: 'Separate font for Hadith & classical Arabic statements (never uses Urdu Nastaleeq)',
-            options: QURAN_ARABIC_FONT_OPTIONS,
-          },
-          {
-            key: 'urdu_translation',
-            label: 'Urdu Translations (Ayah / Hadith)',
-            desc: 'Translation lines underneath Arabic quotes (Noto Naskh Arabic, Gulzar, Jameel Noori...)',
-            options: URDU_FONT_OPTIONS,
-          },
-          {
-            key: 'urdu_body',
-            label: 'Urdu Notes Body (RTL)',
-            desc: 'Main paragraphs when notes language is set to Urdu',
-            options: URDU_FONT_OPTIONS,
-          },
-          {
-            key: 'arabic_body',
-            label: 'Arabic Notes Body (RTL)',
-            desc: 'Main paragraphs when notes language is set to Arabic',
-            options: QURAN_ARABIC_FONT_OPTIONS,
-          },
-          {
-            key: 'reference_text',
-            label: 'References & Citations',
-            desc: 'Bottom-left citation lines & source badges',
-            options: LATIN_FONT_OPTIONS,
+            id: 'ar',
+            label: 'Arabic',
+            nativeLabel: 'العربية',
+            direction: 'RTL',
+            badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+            notesFields: [
+              {
+                key: 'quran_arabic',
+                label: 'Quran Ayat (Mushaf / Uthmani Script)',
+                desc: 'Used for Quranic verses across Notes, Sources Hub & PDF',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'وَمَا خَلَقْتُ الْجِنَّ وَالْإِنسَ إِلَّا لِيَعْبُدُونِ', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'hadith_arabic',
+                label: 'Hadith & Classical Arabic Quotes',
+                desc: 'Dedicated font for Hadith & classical Arabic statements',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'arabic_body',
+                label: 'Arabic Notes, Books & Tafsir Body',
+                desc: 'Used for Arabic notes, Shamela books & Tafsir reading',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'اعْلَمْ رَحِمَكَ اللَّهُ أَنَّهُ يَجِبُ عَلَيْنَا تَعَلُّمُ أَرْبَعِ مَسَائِلَ', dir: 'rtl', lang: 'ar' },
+              },
+            ],
+            examFields: [
+              {
+                key: 'exam_ar_heading',
+                label: 'Exam Heading & Topics (Arabic)',
+                desc: 'Arabic module titles & topic labels in exams',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'الأُصُولُ الثَّلَاثَةُ وَأَدِلَّتُهَا', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'exam_ar_prompt',
+                label: 'Exam Question Prompt & Arabic Quotes',
+                desc: 'Arabic exam stems & embedded Arabic quotes in any exam',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'مَا مَعْنَى الْحَنِيفِيَّةِ مِلَّةِ إِبْرَاهِيمَ؟', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'exam_ar_options',
+                label: 'Exam Options, Word Bank & Tiles (Arabic)',
+                desc: 'Arabic MCQ options, tiles, word bank & error-spot tokens',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'إِفْرَادُ اللَّهِ بِالْعِبَادَةِ', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'exam_ar_explanation',
+                label: 'Explanation, AI Feedback & Study Advice (Arabic)',
+                desc: 'Arabic explanations, answer keys & AI diagnosis',
+                kind: 'font',
+                options: toFontOpts(QURAN_ARABIC_FONT_OPTIONS),
+                sample: { text: 'التَّوْحِيدُ أَعْظَمُ مَا أَمَرَ اللَّهُ بِهِ.', dir: 'rtl', lang: 'ar' },
+              },
+              {
+                key: 'exam_ar_size',
+                label: 'Arabic Exam Text Size',
+                desc: 'Base font size for Arabic exam prompts & options',
+                kind: 'size',
+                options: EXAM_SIZE_OPTIONS.filter((o) => Number(o.value) >= 1.12),
+              },
+            ],
           },
         ];
+
+        const visibleGroups =
+          selectedFontLang === 'all'
+            ? langGroups
+            : langGroups.filter((g) => g.id === selectedFontLang);
+
+        const renderFieldCard = (f: FontFieldDef) => (
+          <div
+            key={f.key}
+            className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2"
+          >
+            <div>
+              <label className="block text-xs font-bold text-slate-800">{f.label}</label>
+              <p className="text-[11px] text-slate-500">{f.desc}</p>
+            </div>
+            <select
+              value={fp[f.key]}
+              onChange={(e) => setFont(f.key, e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
+            >
+              {f.options.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            {f.sample && (
+              <div
+                dir={f.sample.dir}
+                lang={f.sample.lang}
+                style={{
+                  fontFamily: `'${fp[f.key]}', sans-serif`,
+                  lineHeight: f.sample.dir === 'rtl' ? 1.95 : 1.5,
+                  fontSize: f.sample.lang === 'ar' ? '1.15rem' : f.sample.lang === 'ur' ? '0.98rem' : '0.82rem',
+                }}
+                className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-1.5 text-slate-700"
+              >
+                {f.sample.text}
+              </div>
+            )}
+          </div>
+        );
 
         return (
           <div className="space-y-5">
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">UI Theme (Optional)</h3>
+                <p className="text-xs text-slate-500">
+                  Switch between the default Classic Cobalt UI and the optional <strong>Fahm Sanctuary</strong> themes. Changes apply instantly and save on this browser.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {UI_THEME_OPTIONS.map((t) => {
+                  const active = getStoredUiTheme() === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        applyUiTheme(t.id as UiThemeId);
+                        setSettings((prev) => (prev ? { ...prev } : prev));
+                      }}
+                      className={`rounded-xl border p-3.5 text-left transition ${
+                        active
+                          ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'
+                          : 'border-slate-200 bg-slate-50/50 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="mb-2 flex items-center gap-1.5">
+                        {t.swatches.map((hex, i) => (
+                          <span
+                            key={i}
+                            className="h-4 w-4 rounded-full border border-slate-300/70"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                        {active && (
+                          <span className="ml-auto rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-bold text-slate-900">{t.name}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-500">{t.subtitle}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Book Reading Color Theme (Turath Style)</h3>
+                <p className="text-xs text-slate-500">
+                  Choose the default paper &amp; ink palette for reading offline Shamela4 books in <strong>Books Library</strong>. You can also switch colors live inside the reader.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {READER_THEMES.map((rt) => {
+                  const active = getStoredReaderTheme() === rt.id;
+                  return (
+                    <button
+                      key={rt.id}
+                      type="button"
+                      onClick={() => {
+                        setStoredReaderTheme(rt.id as ReaderThemeId);
+                        setSettings((prev) => (prev ? { ...prev } : prev));
+                      }}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        active
+                          ? 'border-blue-600 ring-2 ring-blue-600'
+                          : 'border-slate-200 hover:border-slate-300'
+                      }`}
+                      style={{ backgroundColor: rt.surface, color: rt.text }}
+                    >
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span
+                          className="h-3.5 w-3.5 rounded-full border border-slate-400/50"
+                          style={{ backgroundColor: rt.accent }}
+                        />
+                        {active && (
+                          <span className="text-[10px] font-bold" style={{ color: rt.accent }}>
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-bold">{rt.name}</div>
+                      <div
+                        dir="rtl"
+                        className="mt-1 text-right text-sm"
+                        style={{ fontFamily: 'var(--font-hadith-arabic)', color: rt.text }}
+                      >
+                        بِسْمِ اللَّهِ
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Language-Wise Font Preferences (Notes + Exams + Sizes) */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Font Preferences</h3>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Language-Wise Fonts (Notes, Quotes, Books &amp; Exams)
+                  </h3>
                   <p className="text-xs text-slate-500">
-                    Choose local &amp; web fonts independently for every part of your notes and PDF exports. Changes preview live — click <strong>Save Settings</strong> to persist.
+                    Every language has its own place with separate settings for <strong>Notes</strong>, <strong>Quotes / Books</strong>, and <strong>Comprehensive Exams</strong> (including font sizes). Click <strong>Save Settings</strong> to persist.
                   </p>
                 </div>
                 <button
@@ -813,32 +1203,79 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                {fontFields.map((f) => (
-                  <div key={f.key} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-800">{f.label}</label>
-                    <p className="text-[11px] text-slate-500">{f.desc}</p>
-                    <select
-                      value={fp[f.key]}
-                      onChange={(e) => setFont(f.key, e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
-                    >
-                      {f.options.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
+              {/* Language Tabs */}
+              <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
+                {[
+                  { id: 'en', label: 'English (LTR)' },
+                  { id: 'ur', label: 'Urdu — اردو (RTL)' },
+                  { id: 'ru', label: 'Roman Urdu (LTR)' },
+                  { id: 'ar', label: 'Arabic — العربية (RTL)' },
+                  { id: 'all', label: 'View All Languages' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSelectedFontLang(tab.id as 'all' | 'en' | 'ur' | 'ru' | 'ar')}
+                    className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition ${
+                      selectedFontLang === tab.id
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Language Groups */}
+              <div className="space-y-6">
+                {visibleGroups.map((group) => (
+                  <div key={group.id} className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/30 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm font-bold text-slate-900">
+                          {group.label}
+                          {group.nativeLabel !== group.label ? ` (${group.nativeLabel})` : ''}
+                        </h4>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${group.badgeClass}`}>
+                          {group.direction}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-medium text-slate-500">
+                        {group.notesFields.length} Notes/Script · {group.examFields.length} Exam Controls
+                      </span>
+                    </div>
+
+                    {/* Notes & Reading */}
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                        Notes, Readings &amp; Citations
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {group.notesFields.map(renderFieldCard)}
+                      </div>
+                    </div>
+
+                    {/* Exams */}
+                    <div className="space-y-2 border-t border-slate-200/70 pt-3">
+                      <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                        Comprehensive Exam Fonts &amp; Size
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {group.examFields.map(renderFieldCard)}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Live Preview Card */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
+            {/* Live Preview Card (Notes + Exam) */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
               <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Live Preview (Applies to Notes &amp; A4 PDF Export)
+                Live Preview — Study Notes &amp; Exam Card
               </h4>
+
               <div className="study-prose rounded-xl border border-slate-200 bg-white p-5">
                 <h2>2. Tawheed &amp; Supplication (Dua)</h2>
                 <h3>2.1 Importance of Calling Upon Allah Alone</h3>
@@ -852,11 +1289,47 @@ export function SettingsView({ onSaved, onDataReset }: Props) {
                   <p className="urdu-translation-block" dir="rtl">
                     اور تمہارے رب نے فرمایا ہے: مجھے پکارو، میں تمہاری دعا قبول کروں گا۔
                   </p>
-                  <p className="quote-ref-line">[Surah Ghafir 40:60 — Dalail.ai Tafsir]</p>
+                  <p className="quote-ref-line">[Surah Ghafir 40:60 — Verified]</p>
                 </blockquote>
                 <span className="external-source-mark">
                   External source · not in speaker transcript
                 </span>
+              </div>
+
+              <div className="ce-doc rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3" dir="ltr">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="ce-badge rounded-md bg-slate-900 px-2 py-0.5 font-mono-ts font-bold text-white">Q01</span>
+                  <span className="ce-badge rounded-full bg-blue-50 px-2.5 py-0.5 font-bold text-blue-700">MCQ</span>
+                  <span className="ce-badge rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">Exam Preview</span>
+                </div>
+                {(selectedFontLang === 'en' || selectedFontLang === 'all') && (
+                  <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3.5">
+                    <p className="ce-prompt font-semibold text-slate-900">What are the four matters every Muslim must learn?</p>
+                    <p className="ce-en-option text-slate-700">A) Knowledge, Action, Calling to it, Patience</p>
+                    <p className="ce-explanation text-slate-600">AI Advice: Excellent recall of Surah Al-Asr and its proofs.</p>
+                  </div>
+                )}
+                {(selectedFontLang === 'ur' || selectedFontLang === 'all') && (
+                  <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3.5">
+                    <p dir="rtl" lang="ur" className="ce-urdu-prompt font-semibold text-slate-900">اس جملے میں ایک غلط لفظ کی نشاندہی کریں:</p>
+                    <p dir="rtl" lang="ur" className="ce-urdu text-slate-700">ارکانِ اسلام · ارکانِ ایمان · احسان</p>
+                    <p dir="rtl" lang="ur" className="ce-explanation-ur text-slate-600">آپ نے زیادہ تر سوالات کے درست جواب دیے۔ کتاب کا ایک بار پھر مطالعہ کریں۔</p>
+                  </div>
+                )}
+                {(selectedFontLang === 'ru' || selectedFontLang === 'all') && (
+                  <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3.5 ce-roman">
+                    <p className="ce-prompt font-semibold text-slate-900">Tawheed ki sab se ahem qism kaun si hai?</p>
+                    <p className="ce-ru-option text-slate-700">A) Tawheed al-Uluhiyyah · B) Tawheed al-Rububiyyah</p>
+                    <p className="ce-explanation text-slate-600">AI Advice: Aap ke buniyadi concepts bilkul clear hain.</p>
+                  </div>
+                )}
+                {(selectedFontLang === 'ar' || selectedFontLang === 'all') && (
+                  <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3.5">
+                    <p dir="rtl" lang="ar" className="ce-arabic-prompt text-slate-900">مَا أَعْظَمُ مَا أَمَرَ اللَّهُ بِهِ؟</p>
+                    <p dir="rtl" lang="ar" className="ce-arabic-option text-slate-700">التَّوْحِيدُ: إِفْرَادُ اللَّهِ بِالْعِبَادَةِ</p>
+                    <p dir="rtl" lang="ar" className="ce-explanation-ar text-slate-600">أَحْسَنْتَ! هَذَا هُوَ أَصْلُ الدِّينِ الَّذِي خَلَقَ اللَّهُ الْخَلْقَ لِأَجْلِهِ.</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

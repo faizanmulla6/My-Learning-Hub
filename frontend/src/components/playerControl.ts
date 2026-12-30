@@ -4,6 +4,7 @@ export interface PlayerControl {
   getTime: () => number | null;
   seek: (seconds: number) => void;
   pause: () => void;
+  setRate: (rate: number) => void;
 }
 
 interface YTPlayer {
@@ -11,6 +12,7 @@ interface YTPlayer {
   seekTo?: (seconds: number, allowSeekAhead: boolean) => void;
   playVideo?: () => void;
   pauseVideo?: () => void;
+  setPlaybackRate?: (rate: number) => void;
 }
 
 declare global {
@@ -59,6 +61,11 @@ export function usePlayerControl(box: RefObject<HTMLDivElement | null>, reload: 
         player.seekTo(seconds, true);
         player.playVideo?.();
       } else reload(seconds);
+    },
+    setRate: (rate) => {
+      const el = media();
+      if (el) el.playbackRate = rate;
+      else attach()?.setPlaybackRate?.(rate);
     },
     pause: () => {
       const el = media();

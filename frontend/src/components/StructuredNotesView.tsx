@@ -1,4 +1,5 @@
 import type { StructuredNoteBlock, StructuredStudyNotes } from '../types';
+import { MermaidDiagram } from './MermaidDiagram';
 
 interface Props {
   data: StructuredStudyNotes;
@@ -47,6 +48,33 @@ function SectionHeader({
 
 function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, lang: string) {
   switch (block.type) {
+    case 'subheading':
+      return (
+        <h3 key={idx} className="sn-sub-heading" dir={isRtl ? 'rtl' : 'ltr'}>
+          {block.text}
+        </h3>
+      );
+
+    case 'mermaid':
+      return (
+        <div key={idx} className="sn-diagram-card" dir="ltr">
+          {(block.title || block.kind) ? (
+            <div className="sn-diagram-head">
+              {block.kind ? (
+                <span className="sn-quote-kind sn-kind-diagram">{block.kind}</span>
+              ) : null}
+              {block.title ? <span className="sn-diagram-title">{block.title}</span> : null}
+            </div>
+          ) : null}
+          <MermaidDiagram code={block.code} />
+          {block.caption ? (
+            <p className="sn-diagram-caption" dir={isRtl ? 'rtl' : 'ltr'}>
+              {block.caption}
+            </p>
+          ) : null}
+        </div>
+      );
+
     case 'paragraph':
       return (
         <p key={idx} className="sn-body-p">
@@ -57,7 +85,7 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
     case 'bullets':
       return (
         <ul key={idx} className="sn-list sn-bullets">
-          {block.items.map((item, i) => (
+          {(Array.isArray(block.items) ? block.items : []).map((item, i) => (
             <li key={i}>{item}</li>
           ))}
         </ul>
@@ -66,7 +94,7 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
     case 'numbered':
       return (
         <ol key={idx} className="sn-list sn-numbered">
-          {block.items.map((item, i) => (
+          {(Array.isArray(block.items) ? block.items : []).map((item, i) => (
             <li key={i}>{item}</li>
           ))}
         </ol>
@@ -176,15 +204,15 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
           <table className="sn-table">
             <thead>
               <tr>
-                {block.headers.map((h, i) => (
+                {(Array.isArray(block.headers) ? block.headers : []).map((h, i) => (
                   <th key={i}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {block.rows.map((row, ri) => (
+              {(Array.isArray(block.rows) ? block.rows : []).map((row, ri) => (
                 <tr key={ri}>
-                  {row.map((cell, ci) => (
+                  {(Array.isArray(row) ? row : []).map((cell, ci) => (
                     <td key={ci}>{cell}</td>
                   ))}
                 </tr>
@@ -218,15 +246,17 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
     overviewEn: isRtl ? 'Overview' : undefined,
     defs: isRtl ? 'اہم تعریفات اور اصطلاحات' : 'Definitions & Terminology',
     defsEn: isRtl ? 'Definitions' : undefined,
-    comps: isRtl ? 'روابط اور موازنہ' : 'Comparisons & Relationships',
+    comps: isRtl ? 'روابط اور موازنہ' : 'Comparisons & Differences of Opinion',
     compsEn: isRtl ? 'Comparisons' : undefined,
-    refs: isRtl ? 'اہم حقائق، حوالہ جات اور تصدیق شدہ حوالے' : 'Verified References',
-    refsEn: isRtl ? 'Verified References' : undefined,
+    refs: isRtl ? 'اہم حقائق، حوالہ جات اور تصدیق شدہ حوالے' : 'References Cited',
+    refsEn: isRtl ? 'References' : undefined,
+    revision: isRtl ? 'یاد دہانی اور دہرائی کا مواد' : 'Memory & Revision Material',
+    revisionEn: isRtl ? 'Revision Pack' : undefined,
     takeaways: isRtl ? 'اہم نکات' : 'Key Takeaways',
     takeawaysEn: isRtl ? 'Key Takeaways' : undefined,
     qa: isRtl ? 'اصلاحی و تشریحی سوالات اور جوابات' : 'Revision Questions & Answers',
     qaEn: isRtl ? 'Revision Q&A' : undefined,
-    unclear: isRtl ? 'غیر واضح یا غیر تصدیق شدہ نکات' : 'Unclear or Unverified Points',
+    unclear: isRtl ? 'غیر واضح یا غیر تصدیق شدہ نکات' : 'Unclear, Unverified or Review Points',
     unclearEn: isRtl ? 'Unclear Points' : undefined,
   };
 
@@ -268,77 +298,45 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
       ))}
 
       {/* Definitions Table */}
-      {data.definitions && data.definitions.length > 0 ? (
-        <section className="sn-section">
-          <SectionHeader
-            num={sectionNum++}
-            title={labels.defs}
-            enLabel={labels.defsEn}
-            isRtl={isRtl}
-          />
-          <div className="sn-table-wrap">
-            <table className="sn-table">
-              <thead>
-                <tr>
-                  <th>{isRtl ? 'اصطلاح' : 'Term'}</th>
-                  <th>{isRtl ? 'عربی' : 'Arabic'}</th>
-                  <th>{isRtl ? 'مفہوم / وضاحت' : 'Meaning'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.definitions.map((d, i) => (
-                  <tr key={i}>
-                    <td className="sn-td-strong">{d.term}</td>
-                    <td className="sn-td-arabic" dir="rtl">
-                      {d.arabic || '—'}
-                    </td>
-                    <td>{d.meaning}</td>
+      {data.definitions && data.definitions.length > 0 ? (() => {
+        const hasContext = data.definitions.some((d) => Boolean(d.context?.trim()));
+        return (
+          <section className="sn-section">
+            <SectionHeader
+              num={sectionNum++}
+              title={labels.defs}
+              enLabel={labels.defsEn}
+              isRtl={isRtl}
+            />
+            <div className="sn-table-wrap">
+              <table className="sn-table">
+                <thead>
+                  <tr>
+                    <th>{isRtl ? 'اصطلاح' : 'Term'}</th>
+                    <th>{isRtl ? 'عربی' : 'Arabic'}</th>
+                    <th>{isRtl ? 'مفہوم / وضاحت' : 'Meaning'}</th>
+                    {hasContext ? <th>{isRtl ? 'لیکچر میں سیاق' : 'Context in the Lecture'}</th> : null}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
-
-      {/* Comparisons */}
-      {data.comparisons && data.comparisons.length > 0 ? (
-        <section className="sn-section">
-          <SectionHeader
-            num={sectionNum++}
-            title={labels.comps}
-            enLabel={labels.compsEn}
-            isRtl={isRtl}
-          />
-          {data.comparisons.map((cmp, ci) => (
-            <div key={ci} className="sn-comp-block">
-              {cmp.title ? <div className="sn-sub-heading">{cmp.title}</div> : null}
-              <div className="sn-table-wrap">
-                <table className="sn-table">
-                  <thead>
-                    <tr>
-                      {cmp.headers.map((h, hi) => (
-                        <th key={hi}>{h}</th>
-                      ))}
+                </thead>
+                <tbody>
+                  {data.definitions.map((d, i) => (
+                    <tr key={i}>
+                      <td className="sn-td-strong">{d.term}</td>
+                      <td className="sn-td-arabic" dir="rtl">
+                        {d.arabic || '—'}
+                      </td>
+                      <td>{d.meaning}</td>
+                      {hasContext ? <td>{d.context || '—'}</td> : null}
                     </tr>
-                  </thead>
-                  <tbody>
-                    {cmp.rows.map((r, ri) => (
-                      <tr key={ri}>
-                        {r.map((c, ci2) => (
-                          <td key={ci2}>{c}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
-        </section>
-      ) : null}
+          </section>
+        );
+      })() : null}
 
-      {/* Verified References */}
+      {/* References Cited */}
       {data.verified_references && data.verified_references.length > 0 ? (
         <section className="sn-section">
           <SectionHeader
@@ -378,6 +376,100 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
               );
             })}
           </ul>
+        </section>
+      ) : null}
+
+      {/* Comparisons & Differences of Opinion */}
+      {data.comparisons && data.comparisons.length > 0 ? (
+        <section className="sn-section">
+          <SectionHeader
+            num={sectionNum++}
+            title={labels.comps}
+            enLabel={labels.compsEn}
+            isRtl={isRtl}
+          />
+          {data.comparisons.map((cmp, ci) => (
+            <div key={ci} className="sn-comp-block">
+              {cmp.title ? <div className="sn-sub-heading">{cmp.title}</div> : null}
+              <div className="sn-table-wrap">
+                <table className="sn-table">
+                  <thead>
+                    <tr>
+                      {cmp.headers.map((h, hi) => (
+                        <th key={hi}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cmp.rows.map((r, ri) => (
+                      <tr key={ri}>
+                        {r.map((c, ci2) => (
+                          <td key={ci2}>{c}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {/* Memory & Revision Material (only shown when present) */}
+      {data.revision_pack &&
+      ((data.revision_pack.keywords && data.revision_pack.keywords.length > 0) ||
+        (data.revision_pack.mnemonics && data.revision_pack.mnemonics.length > 0) ||
+        (data.revision_pack.fill_in_blanks && data.revision_pack.fill_in_blanks.length > 0) ||
+        data.revision_pack.quick_summary) ? (
+        <section className="sn-section">
+          <SectionHeader
+            num={sectionNum++}
+            title={labels.revision}
+            enLabel={labels.revisionEn}
+            isRtl={isRtl}
+          />
+          <div className="sn-revision-pack">
+            {data.revision_pack.keywords && data.revision_pack.keywords.length > 0 ? (
+              <div className="sn-rev-block">
+                <div className="sn-rev-label">{isRtl ? 'اہم الفاظ' : 'Keywords'}</div>
+                <div className="sn-keywords">
+                  {data.revision_pack.keywords.map((kw, i) => (
+                    <span key={i} className="sn-keyword-pill">{kw}</span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {data.revision_pack.mnemonics && data.revision_pack.mnemonics.length > 0 ? (
+              <div className="sn-rev-block">
+                <div className="sn-rev-label">{isRtl ? 'یاد رکھنے کے اشارے' : 'Mnemonics & Memory Aids'}</div>
+                <ul className="sn-list sn-bullets">
+                  {data.revision_pack.mnemonics.map((m, i) => (
+                    <li key={i}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {data.revision_pack.fill_in_blanks && data.revision_pack.fill_in_blanks.length > 0 ? (
+              <div className="sn-rev-block">
+                <div className="sn-rev-label">{isRtl ? 'خالی جگہ پُر کریں' : 'Fill in the Blanks'}</div>
+                <ol className="sn-list sn-numbered">
+                  {data.revision_pack.fill_in_blanks.map((fb, i) => (
+                    <li key={i}>
+                      <span>{fb.prompt}</span>{' '}
+                      {fb.answer ? <span className="sn-blank-ans">[{fb.answer}]</span> : null}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+            {data.revision_pack.quick_summary ? (
+              <div className="sn-rev-block">
+                <div className="sn-rev-label">{isRtl ? 'مختصر خلاصہ' : 'One-Minute Revision Summary'}</div>
+                <p className="sn-body-p">{data.revision_pack.quick_summary}</p>
+              </div>
+            ) : null}
+          </div>
         </section>
       ) : null}
 

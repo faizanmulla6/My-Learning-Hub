@@ -176,9 +176,10 @@ interface PaneProps {
   toolbar: ReactNode;
   player: SyncProps['player'];
   onOpenLecture: (id: number) => void;
+  fullScreen?: boolean;
 }
 
-export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNotes, attachments, toolbar, player, onOpenLecture }: PaneProps) {
+export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNotes, attachments, toolbar, player, onOpenLecture, fullScreen }: PaneProps) {
   const res = useCourseResources(course, lectureId);
   const storageKey = `mlh.resource.${course}`;
   const [source, setSource] = useState(() => localStorage.getItem(storageKey) || '');
@@ -215,42 +216,46 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
-        <button
-          onClick={() => setShowLinker((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
-        >
-          <Plus className="h-3.5 w-3.5" /> Link
-        </button>
+        {!fullScreen && (
+          <button
+            onClick={() => setShowLinker((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+          >
+            <Plus className="h-3.5 w-3.5" /> Link
+          </button>
+        )}
         {toolbar}
       </div>
-      {showLinker && (
+      {!fullScreen && showLinker && (
         <div className="border-b border-slate-200 p-3">
           <Linker res={res} />
         </div>
       )}
-      <div className="study-pane-body">
+      <div className={`study-pane-body${fullScreen && (kind === 'book' || kind === 'file') ? ' !p-1.5' : ''}`}>
         {kind === 'detailed' && detailedNotes}
         {kind === 'concise' && conciseNotes}
         {matn && <SyncedMatn key={matn.id} matn={matn} sync={{ lectureId, player, onOpenLecture }} />}
         {book && (
           <div className="space-y-2">
-            <div className="flex flex-wrap gap-2 text-xs">
-              {(['en', 'ar'] as const).map((edition) => (
-                <label key={edition} className="inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-1">
-                  <Upload className="h-3 w-3" />
-                  {(edition === 'en' ? book.pdf_url : book.pdf_url_ar) ? 'Replace' : 'Upload'} {edition.toUpperCase()} PDF
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void res.uploadPdf(book.id, edition, f);
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
+            {!fullScreen && (
+              <div className="flex flex-wrap gap-2 text-xs">
+                {(['en', 'ar'] as const).map((edition) => (
+                  <label key={edition} className="inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-1">
+                    <Upload className="h-3 w-3" />
+                    {(edition === 'en' ? book.pdf_url : book.pdf_url_ar) ? 'Replace' : 'Upload'} {edition.toUpperCase()} PDF
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void res.uploadPdf(book.id, edition, f);
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
             <PdfInkReader key={`${book.id}|${book.pdf_url}|${book.pdf_url_ar}`} bookId={book.id} pdfUrl={book.pdf_url} pdfUrlAr={book.pdf_url_ar} />
           </div>
         )}

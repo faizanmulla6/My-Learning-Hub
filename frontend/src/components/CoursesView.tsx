@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  ClipboardCheck,
   FileAudio,
   FolderOpen,
   GitBranch,
@@ -18,6 +19,7 @@ import {
 import { api } from '../api';
 import { CourseRoadmapView } from './CourseRoadmapView';
 import { CourseResourcesPanel } from './CourseResources';
+import { CourseExamView } from './CourseExamView';
 import { SubjectSelect } from './SubjectPicker';
 import type { Lecture } from '../types';
 
@@ -40,6 +42,7 @@ interface CourseGroup {
 
 export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, initialSubject = 'All' }: Props) {
   const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+  const [examCourse, setExamCourse] = useState<string | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<string>(initialSubject);
   const [courseSearch, setCourseSearch] = useState<string>('');
   const [lessonLayout, setLessonLayout] = useState<'grid' | 'list' | 'roadmap'>('grid');
@@ -137,6 +140,17 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
     [courses, selectedCourse]
   );
 
+  if (examCourse) {
+    const grp = courses.find((c) => c.course === examCourse);
+    return (
+      <CourseExamView
+        course={examCourse}
+        subject={grp?.subject || 'General'}
+        onBack={() => setExamCourse(null)}
+      />
+    );
+  }
+
   if (activeGroup) {
     const pct = Math.round(
       (activeGroup.completedCount / Math.max(1, activeGroup.lectures.length)) * 100
@@ -176,6 +190,14 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setExamCourse(activeGroup.course)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              title="Open comprehensive mastery exam for this course"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              Exam
+            </button>
             <button
               onClick={() => handleRenameCourse(activeGroup.course)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -446,8 +468,18 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                 <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold">
                     <span className="text-slate-600">Course Progress</span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <span className="font-mono-ts text-emerald-700">{pct}%</span>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExamCourse(c.course);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
+                        title="Comprehensive Exam"
+                      >
+                        <ClipboardCheck className="h-3 w-3" /> Exam
+                      </button>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

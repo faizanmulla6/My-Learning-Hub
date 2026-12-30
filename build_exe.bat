@@ -41,7 +41,7 @@ if errorlevel 1 (
 )
 echo SUCCESS: Built dist\MyLearningHub.exe
 
-echo [4/4] Checking for Inno Setup 6 (Windows Installer)...
+echo [4/4] Checking for Inno Setup 7 / 6 (Windows Installer)...
 set "ISCC="
 if exist "%LOCALAPPDATA%\Programs\Inno Setup 7\ISCC.exe" set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 7\ISCC.exe"
 if not defined ISCC if exist "%ProgramFiles(x86)%\Inno Setup 7\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 7\ISCC.exe"
@@ -59,7 +59,7 @@ if defined ISCC (
     )
     echo SUCCESS: Installer created in installer\output\MyLearningHub-Setup.exe
 ) else (
-    echo NOTE: Inno Setup 6 not found. To build the full Windows Setup Installer
+    echo NOTE: Inno Setup 7 / 6 not found. To build the full Windows Setup Installer
     echo       with Desktop shortcut, Control Panel entry, Uninstaller and Safe Updates:
     echo         winget install JRSoftware.InnoSetup
     echo       Then re-run build_exe.bat

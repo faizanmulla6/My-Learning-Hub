@@ -84,9 +84,10 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
     let cancelled = false;
     setLoading(true);
     setError('');
-    pdfjsLib
-      .getDocument({ url: activeUrl })
-      .promise.then((doc) => {
+    setNumPages(0);
+    const loadingTask = pdfjsLib.getDocument({ url: activeUrl });
+    loadingTask.promise
+      .then((doc) => {
         if (cancelled) return;
         pdfDocRef.current = doc;
         setNumPages(doc.numPages);
@@ -102,12 +103,14 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
       });
     return () => {
       cancelled = true;
+      pdfDocRef.current = null;
+      void loadingTask.destroy();
     };
-  }, [activeUrl]);
+  }, [activeUrl, bookId, edition]);
 
   useEffect(() => {
-    if (numPages) localStorage.setItem(`mlh.page.${bookId}.${edition}`, String(page));
-  }, [page]);
+    if (numPages > 0) localStorage.setItem(`mlh.page.${bookId}.${edition}`, String(page));
+  }, [page, bookId, edition, numPages]);
 
   useEffect(() => {
     if (!activeUrl) return;
@@ -121,9 +124,10 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
     const doc = pdfDocRef.current;
     const canvas = pdfCanvasRef.current;
     const inkCanvas = inkCanvasRef.current;
-    if (!doc || !canvas || !inkCanvas) return;
+    if (!doc || !canvas || !inkCanvas || numPages === 0) return;
     let cancelled = false;
-    doc.getPage(page).then((p) => {
+    let renderTask: { cancel: () => void; promise: Promise<unknown> } | null = null;
+    doc.getPage(Math.min(Math.max(page, 1), numPages)).then((p) => {
       if (cancelled) return;
       const viewport = p.getViewport({ scale });
       canvas.width = viewport.width;
@@ -132,13 +136,26 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
       inkCanvas.height = viewport.height;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      p.render({ canvas, canvasContext: ctx, viewport }).promise.then(() => {
-        if (!cancelled) redrawStrokes(strokes);
-      });
+      renderTask = p.render({ canvas, canvasContext: ctx, viewport });
+      renderTask.promise
+        .then(() => {
+          if (!cancelled) redrawStrokes(strokes);
+        })
+        .catch(() => {
+          // ignore cancelled render task errors
+        });
     });
     return () => {
       cancelled = true;
+      if (renderTask) {
+        try {
+          renderTask.cancel();
+        } catch {
+          // ignore
+        }
+      }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, scale, numPages]);
 
   useEffect(() => {
@@ -188,8 +205,13 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
   };
 
   const handleClearPage = async () => {
-    setStrokes([]);
-    await fetch(`/api/books/${bookId}/ink?edition=${edition}&page=${page}`, { method: 'DELETE' });
+    if (!window.confirm('Clear all ink annotations on this page?')) return;
+    try {
+      const r = await fetch(`/api/books/${bookId}/ink?edition=${edition}&page=${page}`, { method: 'DELETE' });
+      if (r.ok) setStrokes([]);
+    } catch {
+      // keep existing strokes if delete fails
+    }
   };
 
   if (!activeUrl) {

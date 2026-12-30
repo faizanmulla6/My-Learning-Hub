@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./themes/fahm.css";
 
 :root {
   --bg-canvas: #f7f8fa;
@@ -20,7 +21,7 @@ body {
   margin: 0;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-body, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -131,6 +132,31 @@ body {
   --font-urdu-body: 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Amiri', sans-serif;
   --font-arabic-body: 'Amiri', 'Noto Naskh Arabic', 'Noto Sans Arabic', serif;
   --font-reference: 'Plus Jakarta Sans', sans-serif;
+
+  /* Exam Font Variables (Language-wise) */
+  --font-exam-en-heading: 'Plus Jakarta Sans', sans-serif;
+  --font-exam-en-prompt: 'Plus Jakarta Sans', sans-serif;
+  --font-exam-en-options: 'Plus Jakarta Sans', sans-serif;
+  --font-exam-en-explanation: 'Plus Jakarta Sans', sans-serif;
+  --size-exam-en: 1rem;
+
+  --font-exam-ur-heading: 'Noto Naskh Arabic', 'Noto Sans Arabic', serif;
+  --font-exam-ur-prompt: 'Noto Naskh Arabic', 'Noto Sans Arabic', serif;
+  --font-exam-ur-options: 'Noto Naskh Arabic', 'Noto Sans Arabic', serif;
+  --font-exam-ur-explanation: 'Noto Naskh Arabic', 'Noto Sans Arabic', serif;
+  --size-exam-ur: 1.12rem;
+
+  --font-exam-ru-heading: 'Plus Jakarta Sans', sans-serif;
+  --font-exam-ru-prompt: 'Plus Jakarta Sans', sans-serif;
+  --font-exam-ru-options: 'Plus Jakarta Sans', sans-serif;
+  --font-exam-ru-explanation: 'Plus Jakarta Sans', sans-serif;
+  --size-exam-ru: 1rem;
+
+  --font-exam-ar-heading: 'Amiri', 'Scheherazade New', serif;
+  --font-exam-ar-prompt: 'Scheherazade New', 'Amiri', serif;
+  --font-exam-ar-options: 'Scheherazade New', 'Amiri', serif;
+  --font-exam-ar-explanation: 'Amiri', 'Noto Naskh Arabic', serif;
+  --size-exam-ar: 1.45rem;
 }
 
 .hadith-quote-block {
@@ -244,7 +270,7 @@ body {
   background-color: #f0f7ff;
   border-inline-start: 4px solid #2563eb;
   border-top: 1px solid #dbeafe;
-  border-right: 1px solid #dbeafe;
+  border-inline-end: 1px solid #dbeafe;
   border-bottom: 1px solid #dbeafe;
   padding: 0.5rem 0.9rem;
   border-radius: 0.5rem;
@@ -1087,6 +1113,356 @@ body {
 .sn-qa-a {
   color: #334155;
   padding-inline-start: 2.2rem;
+}
+
+/* Visual Diagrams (Mermaid inside Structured Notes) */
+.sn-diagram-card {
+  margin: 0.75rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-inline-start: 4px solid #0d9488;
+  border-radius: 0.65rem;
+  background: #ffffff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.sn-diagram-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.sn-kind-diagram {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.sn-diagram-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sn-diagram-svg {
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.sn-diagram-svg svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.sn-diagram-caption {
+  margin: 0.5rem 0 0;
+  padding-top: 0.4rem;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.sn-diagram-fallback {
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 0.65rem;
+}
+
+/* Memory & Revision Pack */
+.sn-revision-pack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: 0.65rem;
+  border: 1px solid #bae6fd;
+  border-inline-start: 4px solid #0284c7;
+  background: #f0f9ff;
+  break-inside: avoid;
+}
+
+.sn-rev-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.sn-rev-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0369a1;
+}
+
+.sn-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sn-keyword-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0c4a6e;
+  border: 1px solid #7dd3fc;
+}
+
+.sn-blank-ans {
+  font-weight: 700;
+  color: #0369a1;
+}
+
+/* =====================================================================
+   Comprehensive Course Exam (.ce-*) — Language-Wise App-Controlled Fonts
+   Uses Settings -> Fonts & Languages CSS variables (per-language Exam fonts)
+   ===================================================================== */
+.ce-doc {
+  font-family: var(--font-exam-en-options);
+  color: #1e293b;
+}
+
+.ce-doc.ce-roman {
+  font-family: var(--font-exam-ru-options);
+}
+
+.ce-doc.ce-rtl {
+  font-family: var(--font-exam-ur-options);
+}
+
+.ce-heading {
+  font-family: var(--font-exam-en-heading);
+}
+
+.ce-roman .ce-heading {
+  font-family: var(--font-exam-ru-heading);
+}
+
+.ce-rtl .ce-heading {
+  font-family: var(--font-exam-ur-heading);
+  line-height: 1.75;
+}
+
+.ce-heading-ur {
+  font-family: var(--font-exam-ur-heading) !important;
+  line-height: 1.85 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.ce-heading-ar {
+  font-family: var(--font-exam-ar-heading) !important;
+  line-height: 1.95 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.ce-badge {
+  font-family: var(--font-reference);
+}
+
+.ce-prompt {
+  font-family: var(--font-exam-en-prompt);
+  font-size: var(--size-exam-en);
+  line-height: 1.68;
+}
+
+.ce-roman .ce-prompt {
+  font-family: var(--font-exam-ru-prompt);
+  font-size: var(--size-exam-ru);
+  line-height: 1.72;
+}
+
+.ce-rtl .ce-prompt {
+  font-family: var(--font-exam-ur-prompt);
+  font-size: var(--size-exam-ur);
+  line-height: 2.08;
+  text-align: right;
+}
+
+.ce-urdu-prompt {
+  font-family: var(--font-exam-ur-prompt) !important;
+  font-size: var(--size-exam-ur) !important;
+  line-height: 2.18 !important;
+  text-align: right;
+  direction: rtl;
+  unicode-bidi: isolate;
+  padding-block: 0.15rem;
+}
+
+.ce-topic-rtl {
+  font-family: var(--font-exam-ur-heading) !important;
+  font-size: 0.9rem !important;
+  line-height: 1.8 !important;
+  unicode-bidi: isolate;
+}
+
+.ce-topic-ar {
+  font-family: var(--font-exam-ar-heading) !important;
+  font-size: 0.98rem !important;
+  line-height: 1.85 !important;
+  unicode-bidi: isolate;
+}
+
+.ce-arabic-prompt {
+  font-family: var(--font-exam-ar-prompt) !important;
+  font-size: var(--size-exam-ar) !important;
+  line-height: 2.2 !important;
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+  font-feature-settings: "ccmp" 1, "rlig" 1, "calt" 1, "rclt" 1, "liga" 1, "mark" 1, "mkmk" 1;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+}
+
+.ce-arabic-option {
+  font-family: var(--font-exam-ar-options) !important;
+  font-size: calc(var(--size-exam-ar) * 0.84) !important;
+  line-height: 1.98 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-feature-settings: "ccmp" 1, "rlig" 1, "calt" 1, "rclt" 1, "liga" 1, "mark" 1, "mkmk" 1;
+  text-rendering: optimizeLegibility;
+}
+
+.ce-en-option {
+  font-family: var(--font-exam-en-options) !important;
+  font-size: calc(var(--size-exam-en) * 0.88) !important;
+  line-height: 1.55 !important;
+}
+
+.ce-ru-option {
+  font-family: var(--font-exam-ru-options) !important;
+  font-size: calc(var(--size-exam-ru) * 0.9) !important;
+  line-height: 1.6 !important;
+}
+
+.ce-urdu {
+  font-family: var(--font-exam-ur-options) !important;
+  font-size: calc(var(--size-exam-ur) * 0.94) !important;
+  line-height: 1.98 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.ce-explanation {
+  font-family: var(--font-exam-en-explanation);
+  font-size: calc(var(--size-exam-en) * 0.9) !important;
+  line-height: 1.68;
+}
+
+.ce-roman .ce-explanation {
+  font-family: var(--font-exam-ru-explanation);
+  font-size: calc(var(--size-exam-ru) * 0.92) !important;
+  line-height: 1.72;
+}
+
+.ce-rtl .ce-explanation {
+  font-family: var(--font-exam-ur-explanation);
+  font-size: calc(var(--size-exam-ur) * 0.92) !important;
+  line-height: 2.02;
+}
+
+.ce-explanation-ur {
+  font-family: var(--font-exam-ur-explanation) !important;
+  font-size: calc(var(--size-exam-ur) * 0.94) !important;
+  line-height: 2.05 !important;
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+.ce-explanation-ar {
+  font-family: var(--font-exam-ar-explanation) !important;
+  font-size: calc(var(--size-exam-ar) * 0.82) !important;
+  line-height: 2.08 !important;
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+.ce-inline-ar {
+  font-family: var(--font-exam-ar-options);
+  font-size: 1.15em;
+  unicode-bidi: isolate;
+  font-feature-settings: "ccmp" 1, "rlig" 1, "calt" 1, "rclt" 1, "liga" 1, "mark" 1, "mkmk" 1;
+}
+
+/* =====================================================================
+   Global App-Controlled Font Utilities (Sources Hub, Cards, Modals)
+   Reads directly from Settings -> Fonts & Languages CSS variables.
+   ===================================================================== */
+.app-quran-arabic {
+  font-family: var(--font-quran-arabic) !important;
+  font-size: 1.65rem !important;
+  line-height: 2.35 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-feature-settings: "ccmp" 1, "rlig" 1, "calt" 1, "rclt" 1, "liga" 1, "mark" 1, "mkmk" 1;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+}
+
+.app-hadith-arabic {
+  font-family: var(--font-hadith-arabic) !important;
+  font-size: 1.32rem !important;
+  line-height: 2.15 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-feature-settings: "ccmp" 1, "rlig" 1, "calt" 1, "rclt" 1, "liga" 1, "mark" 1, "mkmk" 1;
+  font-variant-ligatures: normal;
+  text-rendering: optimizeLegibility;
+}
+
+.app-arabic-body {
+  font-family: var(--font-arabic-body) !important;
+  font-size: 1.18rem !important;
+  line-height: 2.1 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-feature-settings: "ccmp" 1, "rlig" 1, "calt" 1, "rclt" 1, "liga" 1, "mark" 1, "mkmk" 1;
+  text-rendering: optimizeLegibility;
+}
+
+.app-urdu-body {
+  font-family: var(--font-urdu-body) !important;
+  font-size: 1.04rem !important;
+  line-height: 2.08 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.app-urdu-translation {
+  font-family: var(--font-urdu-translation) !important;
+  font-size: 1.1rem !important;
+  line-height: 2.15 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.app-urdu-ui {
+  font-family: var(--font-urdu-body) !important;
+  font-size: 0.94rem !important;
+  line-height: 1.85 !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+.app-body-text {
+  font-family: var(--font-body);
+  line-height: 1.72;
+}
+
+.app-ref-text {
+  font-family: var(--font-reference);
 }
 
 /* Study layouts: side by side and study desk */

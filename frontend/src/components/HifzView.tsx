@@ -146,10 +146,13 @@ export function HifzView() {
   };
 
   const deleteMatn = async (id: number) => {
-    await fetch(`/api/hifz/matns/${id}`, { method: 'DELETE' });
-    setActiveMatnId(null);
-    setActiveIdx(0);
-    await load();
+    if (!window.confirm('Delete this Matn and all its memorization passages?')) return;
+    const res = await fetch(`/api/hifz/matns/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      setActiveMatnId(null);
+      setActiveIdx(0);
+      await load();
+    }
   };
 
   const splitText = (text: string): string[] => {

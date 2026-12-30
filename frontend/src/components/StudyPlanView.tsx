@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
+import { PlanActions, TodayPanel, WeakAreas } from './PlanTools';
 import type { Lecture, StudyPlan } from '../types';
 
 interface Props {
@@ -25,6 +26,11 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
   const [title, setTitle] = useState('');
   const [dailyMinutes, setDailyMinutes] = useState(45);
   const [deadline, setDeadline] = useState('');
+
+  const [mode, setMode] = useState<'smart' | 'ai'>('smart');
+  const [startDate, setStartDate] = useState('');
+  const [studyDays, setStudyDays] = useState([0, 1, 2, 3, 4, 5, 6]);
+  const [revisionEvery, setRevisionEvery] = useState(4);
 
   const courseOptions = useMemo(
     () => Array.from(new Set(lectures.map((l) => l.course || 'Uncategorized'))).sort(),
@@ -56,7 +62,12 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
         course,
         daily_minutes: dailyMinutes,
         deadline,
+        mode,
+        start_date: startDate,
+        study_days: studyDays,
+        revision_every: revisionEvery,
       });
+      if (created.warning) window.alert(created.warning);
       setPlans((prev) => [created, ...prev]);
       setTitle('');
     } catch (err) {
@@ -70,6 +81,31 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
     try {
       const res = await api.toggleStudyPlanTask(planId, dayIdx, taskIdx);
       setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, days: res.days } : p)));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleReschedule = async (planId: number) => {
+    try {
+      const res = await api.rescheduleStudyPlan(planId, studyDays, revisionEvery);
+      setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, days: res.days } : p)));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleWeak = async (planId: number) => {
+    try {
+      const res = await api.addWeakAreas(planId);
+      setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, days: res.days } : p)));
+      window.alert(
+        res.added
+          ? `Added ${res.added} revision task(s).`
+          : res.found
+            ? 'These weak areas are already in the plan.'
+            : 'No weak areas found for this plan.'
+      );
     } catch (err) {
       setError((err as Error).message);
     }
@@ -147,6 +183,61 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700">
+          <label>
+            Planner{' '}
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value as 'smart' | 'ai')}
+              className="rounded border border-slate-300 px-2 py-1"
+            >
+              <option value="smart">Smart schedule (offline)</option>
+              <option value="ai">AI plan</option>
+            </select>
+          </label>
+          {mode === 'smart' && (
+            <label>
+              Start{' '}
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="rounded border border-slate-300 px-2 py-1"
+              />
+            </label>
+          )}
+          <label>
+            Revision after every{' '}
+            <input
+              type="number"
+              min={0}
+              max={14}
+              value={revisionEvery}
+              onChange={(e) => setRevisionEvery(Number(e.target.value))}
+              className="w-14 rounded border border-slate-300 px-2 py-1"
+            />{' '}
+            study days
+          </label>
+          <span className="inline-flex gap-1">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name, i) => (
+              <button
+                type="button"
+                key={name}
+                onClick={() =>
+                  setStudyDays((d) =>
+                    d.includes(i) ? (d.length > 1 ? d.filter((x) => x !== i) : d) : [...d, i]
+                  )
+                }
+                className={`rounded border px-2 py-1 ${
+                  studyDays.includes(i) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300'
+                }`}
+              >
+                {name}
+              </button>
+            ))}
+          </span>
+        </div>
+
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] text-slate-500">
             Uses your active AI provider (configured in Settings → AI Providers).
@@ -165,6 +256,10 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
           </button>
         </div>
       </form>
+
+      <WeakAreas onOpenLecture={onOpenLecture} />
+
+      <TodayPanel plans={plans} onToggle={handleToggle} onOpenLecture={onOpenLecture} />
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
@@ -207,6 +302,11 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                       {plan.deadline ? ` • Target: ${plan.deadline}` : ''} • {doneTasks}/{totalTasks} tasks ({pct}%)
                     </p>
                   </div>
+                  <PlanActions
+                    plan={plan}
+                    onReschedule={() => void handleReschedule(plan.id)}
+                    onAddWeak={() => void handleWeak(plan.id)}
+                  />
                   <button
                     onClick={() => handleDelete(plan.id)}
                     className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"

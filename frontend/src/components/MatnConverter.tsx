@@ -63,7 +63,7 @@ export function MatnConverter() {
       const data = await send('/api/converter/pdf', { method: 'POST', body: fd });
       setOutput(JSON.stringify(data.json, null, 2));
       setTitle((t) => t || data.json?.title_en || file?.name.replace(/\.pdf$/i, '') || '');
-      setStatus([`Converted ${data.pages} page(s). Review before saving.`, ...data.warnings].join(' '));
+      setStatus([`Converted ${data.pages} page(s). Review before saving.`, ...(Array.isArray(data.warnings) ? data.warnings : [])].join(' '));
     } catch (err) {
       setStatus((err as Error).message);
     } finally {
