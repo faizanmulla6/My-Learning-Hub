@@ -1,0 +1,360 @@
+/* Themes. Each block sets a few colours by hand; everything else is mixed from
+   them in the shared block below. tests/theme-contrast.test.ts checks every pair.
+   To add a theme: add a block here and an entry in theme/themes.ts. */
+
+/* Status colours and shape shared by every theme. */
+:root,
+[data-ui-theme] {
+  --ok: #1f7a4d;
+  --ok-ink: #17603c;
+  --warn: #8f5a00;
+  --warn-ink: #754900;
+  --bad: #b3261e;
+  --bad-ink: #9a1f18;
+  --info: #3c5a99;
+  --info-ink: #33508b;
+  --on-fill: #ffffff;
+  --shadow-pop: 0 1px 2px rgb(20 24 40 / 0.08), 0 12px 32px rgb(20 24 40 / 0.16);
+  --scrim: rgb(16 18 26 / 0.5);
+  --r-xs: 3px;
+  --r-sm: 5px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --rule: 1px;
+  --font-display: 'Markazi Text', 'IBM Plex Sans', serif;
+  --display-weight: 600;
+  --display-scale: 1;
+  --ornament-ink: transparent;
+  --ornament-opacity: 0;
+}
+
+[data-ui-theme="emerald"],
+[data-ui-theme="dark"],
+[data-ui-theme="isha"],
+[data-ui-theme="astrolabe"] {
+  --ok: #6fc598;
+  --ok-ink: #86d3aa;
+  --warn: #e0b04f;
+  --warn-ink: #ebc06a;
+  --bad: #f0908a;
+  --bad-ink: #f5a39d;
+  --info: #92b4ea;
+  --info-ink: #a5c1ef;
+  --on-fill: #101412;
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 16px 40px rgb(0 0 0 / 0.55);
+  --scrim: rgb(0 0 0 / 0.62);
+}
+
+/* Lapis: cool paper, lapis blue ink, madder red for the second ink. */
+:root,
+[data-ui-theme="classic"] {
+  color-scheme: light;
+  --canvas: #f2f4f8;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #f6f8fb;
+  --subtle: #e8ecf3;
+  --ink: #17203a;
+  --ink-2: #3f4a66;
+  --ink-3: #59637d;
+  --line: #d9dfea;
+  --line-strong: #7f8ba3;
+  --accent: #1f4fa8;
+  --on-accent: #ffffff;
+  --accent-ink: #1d4896;
+  --rubric: #a02f2a;
+}
+
+/* Parchment: ivory page, deep green ink, old gold. */
+[data-ui-theme="light"] {
+  color-scheme: light;
+  --canvas: #f1e9d7;
+  --surface: #fbf7ec;
+  --raised: #fffcf5;
+  --sunken: #f5eede;
+  --subtle: #e9dfc8;
+  --ink: #23291f;
+  --ink-2: #474c3c;
+  --ink-3: #5d604e;
+  --line: #dacfb4;
+  --line-strong: #8a8062;
+  --accent: #0c4d41;
+  --on-accent: #ffffff;
+  --accent-ink: #0c4d41;
+  --rubric: #84520c;
+}
+
+/* Sanctuary: deep emerald, antique gold, star lattice. */
+[data-ui-theme="emerald"] {
+  color-scheme: dark;
+  --canvas: #06140f;
+  --surface: #0b2219;
+  --raised: #103024;
+  --sunken: #081b14;
+  --subtle: #15382b;
+  --ink: #f3ead6;
+  --ink-2: #cfc5ac;
+  --ink-3: #aca38c;
+  --line: #21473a;
+  --line-strong: #6f8f7f;
+  --accent: #e8c36a;
+  --on-accent: #1b1406;
+  --accent-ink: #ecca7b;
+  --rubric: #eda488;
+  --ornament-ink: #e8c36a;
+  --nav: #081a13;
+  --ornament-opacity: 0.16;
+}
+
+/* Grove: quiet grey green for long evenings. */
+[data-ui-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #181d1b;
+  --surface: #202624;
+  --raised: #29302d;
+  --sunken: #1b211f;
+  --subtle: #303835;
+  --ink: #e6ebe7;
+  --ink-2: #c0c9c3;
+  --ink-3: #9ba6a0;
+  --line: #38423d;
+  --line-strong: #7a8780;
+  --accent: #9cc5ae;
+  --on-accent: #10201a;
+  --accent-ink: #a9d0bb;
+  --rubric: #d6bd7b;
+}
+
+/* Fajr: first light, soft violet air and a rose horizon. */
+[data-ui-theme="fajr"] {
+  color-scheme: light;
+  --canvas: #efecf3;
+  --surface: #fbfafd;
+  --raised: #ffffff;
+  --sunken: #f4f1f7;
+  --subtle: #e4dfeb;
+  --ink: #2b2438;
+  --ink-2: #4f4660;
+  --ink-3: #655c74;
+  --line: #dbd3e4;
+  --line-strong: #897f99;
+  --accent: #8a3a5c;
+  --on-accent: #ffffff;
+  --accent-ink: #853758;
+  --rubric: #9a4a0c;
+}
+
+/* Isha: warm near black and one low lamp. */
+[data-ui-theme="isha"] {
+  color-scheme: dark;
+  --canvas: #12100d;
+  --surface: #1a1713;
+  --raised: #231f19;
+  --sunken: #15120f;
+  --subtle: #2b261f;
+  --ink: #e9dfcd;
+  --ink-2: #c5b9a2;
+  --ink-3: #a2967f;
+  --line: #332d24;
+  --line-strong: #7d725f;
+  --accent: #d9a05b;
+  --on-accent: #1c1206;
+  --accent-ink: #dfab6c;
+  --rubric: #dd937d;
+}
+
+/* Proof: a printer's proof. Black on white, square corners, strong rules. */
+[data-ui-theme="proof"] {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #f4f4f4;
+  --subtle: #e8e8e8;
+  --ink: #000000;
+  --ink-2: #1f1f1f;
+  --ink-3: #3d3d3d;
+  --line: #767676;
+  --line-strong: #000000;
+  --accent: #0a36a0;
+  --on-accent: #ffffff;
+  --accent-ink: #0a36a0;
+  --rubric: #9c0b0b;
+  --r-xs: 0;
+  --r-sm: 0;
+  --r-md: 0;
+  --r-lg: 0;
+  --font-display: var(--font-ui);
+  --display-weight: 700;
+  --display-scale: 0.86;
+  --rule: 2px;
+  --shadow-pop: 0 0 0 2px #000000;
+}
+
+/* Astrolabe: midnight navy, engraved brass, exact lines. */
+[data-ui-theme="astrolabe"] {
+  color-scheme: dark;
+  --canvas: #0b1222;
+  --surface: #121b30;
+  --raised: #1a2540;
+  --sunken: #0e1628;
+  --subtle: #1f2b48;
+  --ink: #e5e9f2;
+  --ink-2: #b9c3d8;
+  --ink-3: #929eb8;
+  --line: #29365a;
+  --line-strong: #7483a6;
+  --accent: #d3ad62;
+  --on-accent: #1a1303;
+  --accent-ink: #dbb970;
+  --rubric: #ec9f80;
+  --r-xs: 1px;
+  --r-sm: 2px;
+  --r-md: 3px;
+  --r-lg: 4px;
+  --font-display: var(--font-ui);
+  --display-weight: 600;
+  --display-scale: 0.86;
+  --nav: #0d1527;
+}
+
+/* Zellij: glazed teal and saffron tile work. */
+[data-ui-theme="zellij"] {
+  color-scheme: light;
+  --canvas: #e6f0ed;
+  --surface: #fcfefd;
+  --raised: #ffffff;
+  --sunken: #f0f7f5;
+  --subtle: #d5e7e2;
+  --ink: #10302f;
+  --ink-2: #2f4f4d;
+  --ink-3: #46615f;
+  --line: #bfd6d0;
+  --line-strong: #688a84;
+  --accent: #006a6a;
+  --on-accent: #ffffff;
+  --accent-ink: #00605f;
+  --rubric: #ab3710;
+  --nav: #0b4648;
+  --nav-ink: #cfe3df;
+  --nav-strong: #ffffff;
+  --nav-active: #f0b429;
+  --nav-active-ink: #1f1500;
+  --nav-line: #2b6365;
+  --nav-hover: #17585a;
+  --nav-mark: #f0b429;
+  --ornament-ink: #f0b429;
+  --ornament-opacity: 0.3;
+}
+
+/* Majlis: clay walls, pomegranate cloth, soft corners. */
+[data-ui-theme="majlis"] {
+  color-scheme: light;
+  --canvas: #f1e3d9;
+  --surface: #fdf7f2;
+  --raised: #fffcf9;
+  --sunken: #f8eee6;
+  --subtle: #ead7c9;
+  --ink: #35191a;
+  --ink-2: #5c3a36;
+  --ink-3: #70504a;
+  --line: #dfc7b8;
+  --line-strong: #96756a;
+  --accent: #8c1f36;
+  --on-accent: #ffffff;
+  --accent-ink: #861d33;
+  --rubric: #725400;
+  --r-xs: 5px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --nav: #561424;
+  --nav-ink: #f0d5d0;
+  --nav-strong: #ffffff;
+  --nav-active: #fdf7f2;
+  --nav-active-ink: #701829;
+  --nav-line: #7b3444;
+  --nav-hover: #6b2132;
+  --nav-mark: #e9b65c;
+  --ornament-ink: #e9b65c;
+  --ornament-opacity: 0.22;
+}
+
+/* Mixed from the colours above. Declared on every themed element so that a
+   preview nested inside another theme shows its own colours. */
+:root,
+[data-ui-theme] {
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --accent-line: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  --accent-strong: color-mix(in srgb, var(--accent) 84%, var(--ink));
+  --rubric-soft: color-mix(in srgb, var(--rubric) 10%, var(--surface));
+  --rubric-line: color-mix(in srgb, var(--rubric) 38%, var(--surface));
+  --rubric-strong: color-mix(in srgb, var(--rubric) 84%, var(--ink));
+  --ok-soft: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  --ok-line: color-mix(in srgb, var(--ok) 38%, var(--surface));
+  --ok-strong: color-mix(in srgb, var(--ok) 84%, var(--ink));
+  --warn-soft: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  --warn-line: color-mix(in srgb, var(--warn) 38%, var(--surface));
+  --warn-strong: color-mix(in srgb, var(--warn) 84%, var(--ink));
+  --bad-soft: color-mix(in srgb, var(--bad) 10%, var(--surface));
+  --bad-line: color-mix(in srgb, var(--bad) 38%, var(--surface));
+  --bad-strong: color-mix(in srgb, var(--bad) 84%, var(--ink));
+  --info-soft: color-mix(in srgb, var(--info) 10%, var(--surface));
+  --info-line: color-mix(in srgb, var(--info) 38%, var(--surface));
+  --info-strong: color-mix(in srgb, var(--info) 84%, var(--ink));
+  --inverse: var(--ink);
+  --on-inverse: var(--surface);
+  --focus: var(--accent-ink);
+  --selection: color-mix(in srgb, var(--accent) 26%, var(--surface));
+  color: var(--ink);
+}
+
+/* The navigation follows the page unless a theme gives it its own cloth. */
+[data-ui-theme]:not([data-ui-theme="zellij"], [data-ui-theme="majlis"]) {
+  --nav-ink: var(--ink-2);
+  --nav-strong: var(--ink);
+  --nav-active: var(--accent-soft);
+  --nav-active-ink: var(--accent-ink);
+  --nav-line: var(--line);
+  --nav-hover: var(--subtle);
+  --nav-mark: var(--rubric);
+}
+
+[data-ui-theme="classic"],
+[data-ui-theme="light"],
+[data-ui-theme="dark"],
+[data-ui-theme="fajr"],
+[data-ui-theme="isha"],
+[data-ui-theme="proof"] {
+  --nav: var(--surface);
+}
+
+/* Paper is always white. */
+@media print {
+  :root,
+  [data-ui-theme] {
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --raised: #ffffff;
+    --sunken: #f7f8fa;
+    --subtle: #eef0f4;
+    --ink: #14181f;
+    --ink-2: #394050;
+    --ink-3: #555d6d;
+    --line: #d5dae3;
+    --line-strong: #8a93a5;
+    --accent: #1f4fa8;
+    --accent-ink: #1d4896;
+    --on-accent: #ffffff;
+    --rubric: #a02f2a;
+    --ok: #1f7a4d;
+    --ok-ink: #17603c;
+    --warn: #8f5a00;
+    --warn-ink: #754900;
+    --bad: #b3261e;
+    --bad-ink: #9a1f18;
+    --info: #3c5a99;
+    --info-ink: #33508b;
+    --on-fill: #ffffff;
+  }
+}

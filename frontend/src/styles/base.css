@@ -1,0 +1,117 @@
+:root {
+  --font-ui: 'IBM Plex Sans', 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Space taken by a bar above or below the page. Set in navigation.css. */
+  --nav-block: 0px;
+}
+
+html {
+  background: var(--canvas);
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Old fields hide the browser outline on click. Keyboard users always get it back. */
+:is(input, select, textarea, button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 1px;
+}
+
+@layer base {
+  h1 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: calc(2.1rem * var(--display-scale));
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  label:has(input[type='checkbox'], input[type='radio'], input[type='file']) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input,
+  select,
+  textarea {
+    background-color: var(--surface);
+    color: var(--ink);
+    accent-color: var(--accent);
+  }
+
+  ::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+/* Screens written before the type scale asked for a sans h1 at a fixed size. */
+main h1.text-2xl {
+  font-size: calc(2.1rem * var(--display-scale));
+  line-height: 1.12;
+  letter-spacing: 0;
+  font-weight: var(--display-weight);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.font-mono-ts {
+  font-family: var(--font-mono);
+}
+
+.font-serif-study {
+  font-family: var(--font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* A frozen spinner reads as stuck, so it fades instead of turning. */
+  .animate-spin {
+    animation: breathe 1.6s ease-in-out infinite !important;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}

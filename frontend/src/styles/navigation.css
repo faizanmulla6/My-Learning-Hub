@@ -1,0 +1,418 @@
+/* The page is one grid. data-dock decides which edge the navigation takes. */
+.shell {
+  display: grid;
+  height: 100dvh;
+  background: var(--canvas);
+}
+.shell[data-dock='left'] {
+  grid-template: 'nav page' minmax(0, 1fr) / auto minmax(0, 1fr);
+}
+.shell[data-dock='right'] {
+  grid-template: 'page nav' minmax(0, 1fr) / minmax(0, 1fr) auto;
+}
+.shell[data-dock='top'],
+.shell[data-dock='phone'] {
+  --nav-block: 3.5rem;
+  grid-template: 'nav' var(--nav-block) 'page' minmax(0, 1fr) / minmax(0, 1fr);
+}
+.shell[data-dock='bottom'] {
+  --nav-block: 3.25rem;
+  grid-template: 'page' minmax(0, 1fr) 'nav' var(--nav-block) / minmax(0, 1fr);
+}
+
+.page {
+  grid-area: page;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  outline: none;
+}
+.page:focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.page-content {
+  padding: 1.5rem clamp(1rem, 3vw, 2.25rem) 3rem;
+}
+
+.nav {
+  grid-area: nav;
+  z-index: 40;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  background: var(--nav);
+  color: var(--nav-ink);
+  view-transition-name: navigation;
+}
+.nav :focus-visible {
+  outline-color: var(--nav-strong) !important;
+}
+.shell:is([data-dock='left'], [data-dock='right']) > .nav {
+  flex-direction: column;
+  width: 15.5rem;
+}
+.shell[data-dock='left'] > .nav {
+  border-right: var(--rule) solid var(--nav-line);
+}
+.shell[data-dock='right'] > .nav {
+  border-left: var(--rule) solid var(--nav-line);
+}
+.shell:is([data-dock='left'], [data-dock='right'])[data-size='compact'] > .nav {
+  width: 4rem;
+}
+.shell:is([data-dock='top'], [data-dock='phone']) > .nav {
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  border-bottom: var(--rule) solid var(--nav-line);
+}
+.shell[data-dock='bottom'] > .nav {
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.4rem;
+  border-top: var(--rule) solid var(--nav-line);
+}
+
+.nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 0.6rem 0.6rem 1rem;
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--nav-strong);
+  font-family: var(--font-display);
+  font-size: calc(1.4rem * var(--display-scale));
+  font-weight: var(--display-weight);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem 0.6rem 0.75rem;
+}
+.nav-group + .nav-group {
+  margin-top: 0.9rem;
+}
+.nav-heading {
+  padding: 0 0.65rem 0.25rem;
+  color: var(--nav-ink);
+  font-size: 0.8rem;
+}
+.nav-sub {
+  margin: 0.15rem 0 0.4rem 1.2rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--nav-line);
+}
+.nav-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+:is(.shell[data-dock='left'], .shell[data-dock='right']) > .nav > .nav-foot,
+.nav-in-sheet .nav-foot {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.5rem 0.6rem 0.75rem;
+  border-top: 1px solid var(--nav-line);
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--r-sm);
+  color: var(--nav-ink);
+  font-size: 0.9063rem;
+  text-align: start;
+  white-space: nowrap;
+}
+.nav-item-small {
+  min-height: 2.05rem;
+  font-size: 0.8438rem;
+}
+a.nav-item:hover,
+button.nav-item:hover,
+.nav-tool:hover {
+  background: var(--nav-hover);
+  color: var(--nav-strong);
+}
+.nav-item[aria-current] {
+  background: var(--nav-active);
+  color: var(--nav-active-ink);
+  font-weight: 600;
+}
+.nav-item > .nuqta {
+  margin-left: auto;
+  background: var(--nav-mark);
+}
+/* Saffron on saffron would vanish. */
+[data-ui-theme='zellij'] .nav-item[aria-current] > .nuqta {
+  background: var(--nav-active-ink);
+}
+.nav-tool {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  color: var(--nav-ink);
+}
+.nav-handle {
+  cursor: grab !important;
+  touch-action: none;
+}
+.nav-handle:active {
+  cursor: grabbing !important;
+}
+.nav-alert {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 2px var(--nav);
+}
+
+/* Icons only: the dot moves to the edge, like a mark in the margin. */
+.shell[data-size='compact'] .nav-head {
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-inline: 0;
+}
+.shell[data-size='compact'] > .nav .nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+.shell[data-size='compact'] > .nav .nav-item > :is(.nuqta, .nav-alert) {
+  position: absolute;
+  right: 0.35rem;
+  top: 0.35rem;
+  font-size: 0.75rem;
+}
+
+/* Along the top or bottom. */
+.nav-row {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+}
+:is(.nav-row, .shell:is([data-dock='top'], [data-dock='bottom'], [data-dock='phone']) > .nav > .nav-foot) .nav-item {
+  width: auto;
+  gap: 0.5rem;
+}
+.shell[data-dock='top'] .nav-row {
+  overflow: hidden;
+  padding: 3px;
+}
+.nav-ruler {
+  position: absolute;
+  display: flex;
+  visibility: hidden;
+}
+.nav-ruler .nav-item {
+  padding-right: 1.5rem;
+  font-weight: 600;
+}
+.shell[data-dock='bottom'] .nav-item {
+  min-height: 2.5rem;
+}
+.shell[data-dock='bottom'] .nav-row > .nav-item[aria-label] {
+  width: 2.75rem;
+  justify-content: center;
+}
+/* A taskbar marks what is open underneath it. */
+.shell[data-dock='bottom'] .nav-row > .nav-item > .nuqta {
+  position: absolute;
+  bottom: 0.08rem;
+  left: 50%;
+  margin: 0;
+  translate: -50% 0;
+  font-size: 0.7rem;
+}
+.nav-launch {
+  color: var(--nav-strong);
+  font-weight: 600;
+}
+.nav-lecture {
+  flex: 0 1 12rem !important;
+  font-size: 0.8438rem;
+}
+.nav-divider {
+  width: 1px;
+  height: 1.6rem;
+  margin-inline: 0.35rem;
+  background: var(--nav-line);
+}
+.nav-meter {
+  display: flex;
+  align-items: flex-end;
+  width: 0.4rem;
+  height: 1.2rem;
+  border: 1px solid var(--nav-ink);
+}
+.nav-meter > span {
+  width: 100%;
+  background: var(--nav-mark);
+}
+.nav-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-inline: 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.launcher {
+  width: 19rem;
+}
+@media (max-width: 1023px) {
+  .taskbar-text,
+  .nav-lecture:nth-of-type(n + 3) {
+    display: none;
+  }
+}
+
+/* Dragging */
+.dock-zones {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  cursor: grabbing;
+  background: color-mix(in srgb, var(--canvas) 45%, transparent);
+}
+.dock-zone {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent-line);
+  border-radius: var(--r-md);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-align: center;
+  transition: background-color 120ms;
+}
+.dock-zone[data-over='true'] {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
+.dock-zone[data-zone='left'],
+.dock-zone[data-zone='right'] {
+  inset-block: 4.5rem;
+  width: 14rem;
+}
+.dock-zone[data-zone='left'] {
+  left: 0.5rem;
+}
+.dock-zone[data-zone='right'] {
+  right: 0.5rem;
+}
+.dock-zone[data-zone='top'],
+.dock-zone[data-zone='bottom'] {
+  inset-inline: 0.5rem;
+  height: 3.5rem;
+}
+.dock-zone[data-zone='top'] {
+  top: 0.5rem;
+}
+.dock-zone[data-zone='bottom'] {
+  bottom: 0.5rem;
+}
+.dock-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 120;
+  padding: 0.6rem 1rem;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  translate: 0 -200%;
+}
+.skip-link:focus {
+  translate: 0 0;
+}
+
+.nav-sheet {
+  width: min(22rem, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-radius: 0;
+}
+.nav-in-sheet {
+  flex-direction: column;
+  margin: 0 -0.5rem;
+  background: none;
+  view-transition-name: none;
+  --nav-ink: var(--ink-2);
+  --nav-strong: var(--ink);
+  --nav-active: var(--accent-soft);
+  --nav-active-ink: var(--accent-ink);
+  --nav-line: var(--line);
+  --nav-hover: var(--subtle);
+  --nav-mark: var(--rubric);
+}
+.quick-find {
+  margin-top: 12dvh;
+}
+
+::view-transition-group(navigation) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+}
+
+@media print {
+  .shell {
+    display: block;
+    height: auto;
+  }
+  .page {
+    overflow: visible;
+  }
+  .page-content {
+    padding: 0;
+  }
+}
+
+.shell[data-dock='phone'] > .nav > .nav-foot {
+  margin-inline-start: auto;
+}
+/* The field is the only place focus can be here, and its caret shows it. */
+.quick-find input:focus-visible {
+  outline: none !important;
+}
