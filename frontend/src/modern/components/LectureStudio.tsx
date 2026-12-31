@@ -3394,7 +3394,7 @@ export function LectureStudio({
                           </span>
                         </div>
                       </div>
-                      <button
+                      <button aria-label={`Delete ${att.title}`}
                         onClick={() => handleDeleteAttachment(att.id)}
                         className="rounded p-1.5 text-ink-3 hover:bg-bad-soft hover:text-bad-ink"
                       >
@@ -3474,7 +3474,7 @@ export function LectureStudio({
                       <span className="text-2xs font-semibold text-ink-3">
                         {fc.topic || 'General'}
                       </span>
-                      <button
+                      <button aria-label="Delete flashcard"
                         onClick={async () => {
                           await api.deleteFlashcard(fc.id);
                           setDetail((prev) =>

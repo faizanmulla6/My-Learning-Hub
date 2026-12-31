@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, HardDrive, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Dialog } from '../ui/Dialog';
 import { PdfInkReader } from './PdfInkReader';
 import { OfflineBookReader } from './OfflineBookReader';
 
@@ -141,7 +142,7 @@ export function BooksView() {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
           <div className="flex items-center gap-3 min-w-0">
-            <button
+            <button aria-label="Back to your books library"
               onClick={() => setSelected(null)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
             >
@@ -381,14 +382,14 @@ export function BooksView() {
       )}
 
       {showAdd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+        <Dialog bare title="Add book to library" className="dialog-md" onClose={() => setShowAdd(false)}>
           <form
             onSubmit={handleAddBook}
-            className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-xl"
+            className="space-y-3 p-6"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-slate-900">Add Book to Library</h2>
-              <button type="button" onClick={() => setShowAdd(false)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" aria-label="Close" onClick={() => setShowAdd(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -444,7 +445,7 @@ export function BooksView() {
               </button>
             </div>
           </form>
-        </div>
+        </Dialog>
       )}
     </div>
   );

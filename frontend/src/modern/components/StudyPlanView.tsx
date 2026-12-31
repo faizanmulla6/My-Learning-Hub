@@ -349,7 +349,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                             key={tIdx}
                             className="flex items-start gap-2 rounded-lg bg-surface px-2.5 py-2 text-xs"
                           >
-                            <button
+                            <button aria-label="Done" aria-pressed={!!task.done}
                               onClick={() => handleToggle(plan.id, dIdx, tIdx)}
                               className="mt-0.5 shrink-0 text-ok-ink"
                             >

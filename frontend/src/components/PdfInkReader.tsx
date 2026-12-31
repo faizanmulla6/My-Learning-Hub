@@ -247,7 +247,7 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
               </button>
             </div>
           )}
-          <button
+          <button aria-label="Previous page"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
@@ -257,7 +257,7 @@ export function PdfInkReader({ bookId, pdfUrl, pdfUrlAr }: Props) {
           <span className="px-2 text-xs font-semibold text-slate-700">
             {page} / {numPages || '—'}
           </span>
-          <button
+          <button aria-label="Next page"
             disabled={page >= numPages}
             onClick={() => setPage((p) => Math.min(numPages, p + 1))}
             className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-40"

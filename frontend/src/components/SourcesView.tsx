@@ -325,7 +325,7 @@ export function SourcesView({ onGoBooks }: Props) {
                 <option key={c.id} value={c.id}>{c.label}</option>
               ))}
             </select>
-            <button
+            <button aria-label="Search Shamela"
               type="submit"
               disabled={sLoading}
               className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 md:col-span-1"

@@ -334,7 +334,7 @@ export default function VerifiedEvidencePanel({
                           Source <ExternalLink className="h-3 w-3" />
                         </a>
                       )}
-                      <button
+                      <button aria-label="Remove hadith"
                         onClick={() =>
                           updateList('hadith', (list) => list.filter((_, i) => i !== idx))
                         }
@@ -446,7 +446,7 @@ export default function VerifiedEvidencePanel({
                           Source <ExternalLink className="h-3 w-3" />
                         </a>
                       )}
-                      <button
+                      <button aria-label="Remove citation"
                         onClick={() =>
                           updateList('salaf_tafsir', (list) => list.filter((_, i) => i !== idx))
                         }

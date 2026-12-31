@@ -160,7 +160,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
       <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3">
-            <button
+            <button aria-label="Back to courses"
               onClick={() => setSelectedCourse(null)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
             >

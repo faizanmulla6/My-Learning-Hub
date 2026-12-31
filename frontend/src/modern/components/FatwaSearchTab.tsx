@@ -27,6 +27,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { Dialog } from '../../ui/Dialog';
 
 interface SiteItem {
   domain: string;
@@ -1717,15 +1718,15 @@ export function FatwaSearchTab({ notify }: Props) {
 
       {/* ---------------- MODAL 1: Site Picker ---------------- */}
       {showPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" onClick={() => setShowPicker(false)}>
-          <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-2xl border border-line bg-surface shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <Dialog bare title="Select sites" className="dialog-md" onClose={() => setShowPicker(false)}>
+          <div className="flex max-h-[min(80vh,41rem)] flex-col">
             <div className="border-b border-line p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-ink">Select Sites ({selectedSites.length} of {enabledSites.length})</h3>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setSelectedSites(pickerSites.map((s) => s.domain))} className="text-xs font-semibold text-accent-ink">All</button>
                   <button type="button" onClick={() => setSelectedSites([])} className="text-xs font-semibold text-ink-3">None</button>
-                  <button type="button" onClick={() => setShowPicker(false)}><X className="h-4 w-4 text-ink-3" /></button>
+                  <button type="button" aria-label="Close" onClick={() => setShowPicker(false)}><X className="h-4 w-4 text-ink-3" /></button>
                 </div>
               </div>
               <input
@@ -1767,13 +1768,13 @@ export function FatwaSearchTab({ notify }: Props) {
               <button type="button" onClick={() => setShowPicker(false)} className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent">Done</button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* ---------------- MODAL 1B: YouTube Channel Picker (Multi-Select) ---------------- */}
       {showChannelPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" onClick={() => setShowChannelPicker(false)}>
-          <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-2xl border border-line bg-surface shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <Dialog bare title="Select channels" className="dialog-md" onClose={() => setShowChannelPicker(false)}>
+          <div className="flex max-h-[min(80vh,41rem)] flex-col">
             <div className="space-y-2 border-b border-line p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-ink">Select Channels ({selectedChannels.length} of {enabledChannels.length})</h3>
@@ -1788,7 +1789,7 @@ export function FatwaSearchTab({ notify }: Props) {
                   </button>
                   <button type="button" onClick={() => setSelectedChannels(pickerChannels.map((c) => c.id))} className="text-xs font-semibold text-ink-2">All</button>
                   <button type="button" onClick={() => setSelectedChannels([])} className="text-xs font-semibold text-ink-3">None</button>
-                  <button type="button" onClick={() => setShowChannelPicker(false)}><X className="h-4 w-4 text-ink-3" /></button>
+                  <button type="button" aria-label="Close" onClick={() => setShowChannelPicker(false)}><X className="h-4 w-4 text-ink-3" /></button>
                 </div>
               </div>
               <input
@@ -1837,13 +1838,13 @@ export function FatwaSearchTab({ notify }: Props) {
               <button type="button" onClick={() => setShowChannelPicker(false)} className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-on-accent">Done</button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* ---------------- MODAL 2: Full Database Manager (Add / Edit / Delete / Restore) ---------------- */}
       {showDbManager && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" onClick={() => setShowDbManager(false)}>
-          <div className="flex max-h-[86vh] w-full max-w-3xl flex-col rounded-2xl border border-line bg-surface shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <Dialog bare title="Manage search engine database" className="dialog-3xl" onClose={() => setShowDbManager(false)}>
+          <div className="flex max-h-[min(86vh,41rem)] flex-col">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4">
               <div>
                 <h3 className="text-sm font-bold text-ink">Manage Search Engine Database</h3>
@@ -1853,7 +1854,7 @@ export function FatwaSearchTab({ notify }: Props) {
                 <button type="button" onClick={() => void handleResetDefaults()} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink-2 hover:bg-sunken">
                   <RotateCcw className="h-3 w-3" /> Restore Defaults
                 </button>
-                <button type="button" onClick={() => setShowDbManager(false)}><X className="h-4 w-4 text-ink-3" /></button>
+                <button type="button" aria-label="Close" onClick={() => setShowDbManager(false)}><X className="h-4 w-4 text-ink-3" /></button>
               </div>
             </div>
 
@@ -1980,16 +1981,16 @@ export function FatwaSearchTab({ notify }: Props) {
               )}
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* ---------------- MODAL 3: API Keys (Tavily + YouTube + Legacy Google CSE) ---------------- */}
       {showApiModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" onClick={() => setShowApiModal(false)}>
-          <form onSubmit={handleSaveApiKeys} className="w-full max-w-md space-y-3 rounded-2xl border border-line bg-surface p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <Dialog bare title="Fatwa search API keys" className="dialog-md" onClose={() => setShowApiModal(false)}>
+          <form onSubmit={handleSaveApiKeys} className="space-y-3 p-5">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-ink">Fatwa Search API Keys</h3>
-              <button type="button" onClick={() => setShowApiModal(false)}><X className="h-4 w-4 text-ink-3" /></button>
+              <button type="button" aria-label="Close" onClick={() => setShowApiModal(false)}><X className="h-4 w-4 text-ink-3" /></button>
             </div>
             <p className="text-[11px] text-ink-3">
               Stored privately in your local SQLite database (never exposed back to the browser). Leave blank to keep existing saved keys. Zero-key <strong>DuckDuckGo</strong> always works as fallback.
@@ -2085,19 +2086,19 @@ export function FatwaSearchTab({ notify }: Props) {
               </button>
             </div>
           </form>
-        </div>
+        </Dialog>
       )}
 
       {/* ---------------- MODAL 4: Embedded YouTube Player + Import to Studio ---------------- */}
       {activeVideo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" onClick={() => setActiveVideo(null)}>
-          <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <Dialog bare title={activeVideo.title} className="dialog-3xl" onClose={() => setActiveVideo(null)}>
+          <div className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <div className="min-w-0">
                 <h3 dir="auto" className="truncate text-sm font-bold text-ink">{activeVideo.title}</h3>
                 <p className="text-[11px] text-ink-3">{activeVideo.channel_title}</p>
               </div>
-              <button type="button" onClick={() => setActiveVideo(null)}><X className="h-4 w-4 text-ink-3" /></button>
+              <button type="button" aria-label="Close" onClick={() => setActiveVideo(null)}><X className="h-4 w-4 text-ink-3" /></button>
             </div>
             <div className="aspect-video w-full bg-black">
               <iframe
@@ -2149,7 +2150,7 @@ export function FatwaSearchTab({ notify }: Props) {
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Loader2, LogIn, UserPlus, X } from 'lucide-react';
+import { Dialog } from '../ui/Dialog';
 import { api, setAuthToken } from '../api';
 import type { UserAccount } from '../types';
 
@@ -36,8 +37,8 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+    <Dialog bare title={mode === 'login' ? 'Sign in to My Learning Hub' : 'Create your account'} className="dialog-md" onClose={onClose}>
+      <div className="p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900">
@@ -48,6 +49,8 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
             </p>
           </div>
           <button
+            type="button"
+            aria-label="Close"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
@@ -58,6 +61,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
         <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
           <button
             type="button"
+            aria-pressed={mode === 'login'}
             onClick={() => {
               setMode('login');
               setError('');
@@ -70,6 +74,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
           </button>
           <button
             type="button"
+            aria-pressed={mode === 'register'}
             onClick={() => {
               setMode('register');
               setError('');
@@ -83,7 +88,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
         </div>
 
         {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
             {error}
           </div>
         )}
@@ -91,8 +96,9 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === 'register' && (
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Name</label>
+              <label htmlFor="auth-name" className="text-xs font-semibold text-slate-700">Name</label>
               <input
+                id="auth-name"
                 type="text"
                 required
                 value={name}
@@ -103,8 +109,9 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
             </div>
           )}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Email</label>
+            <label htmlFor="auth-email" className="text-xs font-semibold text-slate-700">Email</label>
             <input
+              id="auth-email"
               type="email"
               required
               value={email}
@@ -114,8 +121,9 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Password</label>
+            <label htmlFor="auth-password" className="text-xs font-semibold text-slate-700">Password</label>
             <input
+              id="auth-password"
               type="password"
               required
               minLength={6}
@@ -161,6 +169,6 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
           On localhost, your existing library remains accessible without signing in. For multi-user Vercel hosting, pair with hosted Postgres (Supabase/Neon).
         </p>
       </div>
-    </div>
+    </Dialog>
   );
 }

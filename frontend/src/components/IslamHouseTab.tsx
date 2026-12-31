@@ -15,6 +15,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { Dialog } from '../ui/Dialog';
 
 interface IHType {
   block_name: string;
@@ -957,13 +958,9 @@ export function IslamHouseTab({ notify }: Props) {
 
       {/* ITEM DETAIL MODAL */}
       {detail && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-          onClick={() => setDetail(null)}
-        >
+        <Dialog bare title={detail.title} className="dialog-2xl" onClose={() => setDetail(null)}>
           <div
-            className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[min(86vh,41rem)] flex-col overflow-hidden"
           >
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-4">
               <div className="min-w-0 flex-1 space-y-1">
@@ -988,6 +985,7 @@ export function IslamHouseTab({ notify }: Props) {
               </div>
               <button
                 type="button"
+                aria-label="Close"
                 onClick={() => setDetail(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
@@ -1097,7 +1095,7 @@ export function IslamHouseTab({ notify }: Props) {
               )}
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
       {/* Attribution Footer (per IslamHouse-API Hub Republishing Conditions) */}
       <div className="app-ref-text text-center text-[10px] text-slate-400">

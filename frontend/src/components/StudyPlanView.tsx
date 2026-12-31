@@ -307,7 +307,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                     onReschedule={() => void handleReschedule(plan.id)}
                     onAddWeak={() => void handleWeak(plan.id)}
                   />
-                  <button
+                  <button aria-label="Delete study plan"
                     onClick={() => handleDelete(plan.id)}
                     className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                   >
@@ -342,7 +342,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                             key={tIdx}
                             className="flex items-start gap-2 rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-xs"
                           >
-                            <button
+                            <button aria-label="Done" aria-pressed={!!task.done}
                               onClick={() => handleToggle(plan.id, dIdx, tIdx)}
                               className="mt-0.5 shrink-0 text-emerald-600"
                             >

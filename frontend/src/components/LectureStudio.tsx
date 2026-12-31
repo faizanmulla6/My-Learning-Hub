@@ -34,6 +34,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { Dialog } from '../ui/Dialog';
 import { api } from '../api';
 import { buildPdfFontCss } from '../fontPrefs';
 import IntelligencePanel from './IntelligencePanel';
@@ -1592,7 +1593,7 @@ export function LectureStudio({
             );
           })()}
 
-          <button
+          <button aria-pressed={!!lecture.is_bookmarked}
             onClick={handleToggleBookmark}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
               lecture.is_bookmarked
@@ -1658,7 +1659,7 @@ export function LectureStudio({
             Save to Obsidian
           </button>
 
-          <button
+          <button aria-label="Keyboard shortcuts"
             onClick={() => setShowShortcuts(true)}
             title="Keyboard shortcuts (?)"
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
@@ -3388,7 +3389,7 @@ export function LectureStudio({
                           <span className="text-[11px] uppercase text-slate-400">{att.file_type}</span>
                         </div>
                       </div>
-                      <button
+                      <button aria-label={`Delete ${att.title}`}
                         onClick={() => handleDeleteAttachment(att.id)}
                         className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                       >
@@ -3467,7 +3468,7 @@ export function LectureStudio({
                       <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                         {fc.topic || 'General'}
                       </span>
-                      <button
+                      <button aria-label="Delete flashcard"
                         onClick={async () => {
                           await api.deleteFlashcard(fc.id);
                           setDetail((prev) =>
@@ -4060,14 +4061,16 @@ export function LectureStudio({
 
       {/* Keyboard Shortcuts Modal (Transcriptr) */}
       {showShortcuts && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-3">
+        <Dialog bare title="Keyboard shortcuts" className="dialog-md" onClose={() => setShowShortcuts(false)}>
+          <div className="p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <Keyboard className="h-4 w-4 text-indigo-600" />
                 Keyboard Shortcuts
               </h3>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setShowShortcuts(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
@@ -4088,7 +4091,7 @@ export function LectureStudio({
               ))}
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );
