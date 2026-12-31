@@ -29,7 +29,7 @@ import { ErrorNotice } from '../ui/Notice';
 import { TranscriptionPanel } from '../transcription/TranscriptionPanel';
 import { ClassicThemePicker } from './ClassicThemePicker';
 import { BackupPanel } from './BackupPanel';
-import { UiModePicker } from './UiModePicker';
+import { UiModePicker } from '../settings/UiModePicker';
 import {
   DEFAULT_FONT_PREFERENCES,
   EXAM_SIZE_OPTIONS,
@@ -114,6 +114,11 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
     } finally {
       setSaving(false);
     }
+  };
+
+  const saveBeforeSwitch = async () => {
+    if (!dirty) return true;
+    return window.confirm('Some settings are not saved yet. Save them and switch?') && handleSave();
   };
 
   const autoSaveTab = section === 'providers' || section === 'system' || section === 'claude';
@@ -984,12 +989,12 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
           <div className="space-y-5">
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Interface Style (UI Mode)</h3>
+                <h3 className="text-sm font-bold text-slate-900">Interface Style</h3>
                 <p className="text-xs text-slate-500">
-                  Switch anytime between <strong>Classic UI</strong> and <strong>Modern UI (PR #1)</strong>. Both share the exact same database, notes, AI providers, and Fatwa/YouTube search.
+                  Switch between <strong>Classic</strong> and <strong>Modern</strong> at any time. Both use the same library, notes and settings.
                 </p>
               </div>
-              <UiModePicker />
+              <UiModePicker beforeSwitch={saveBeforeSwitch} />
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">

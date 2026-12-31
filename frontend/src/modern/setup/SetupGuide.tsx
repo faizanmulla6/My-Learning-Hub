@@ -8,7 +8,7 @@ import { changeSettings, flushSettings, useSettings } from '../../settings/setti
 import { SheetSection } from '../../settings/SheetSection'
 import { StudyFields } from '../../settings/StudySection'
 import { ThemePicker } from '../../settings/ThemePicker'
-import { UiModePicker } from '../settings/UiModePicker'
+import { UiModePicker } from '../../settings/UiModePicker'
 import { TranscriptionPanel } from '../../transcription/TranscriptionPanel'
 import type { SetupStep } from '../../setup/setup-api'
 

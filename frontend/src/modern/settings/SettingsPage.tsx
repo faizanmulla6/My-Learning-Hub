@@ -21,7 +21,7 @@ import { SourcesSection } from '../../settings/SourcesSection'
 import { StudySection } from '../../settings/StudySection'
 import { SystemSection } from '../../settings/SystemSection'
 import { ThemePicker } from '../../settings/ThemePicker'
-import { UiModePicker } from './UiModePicker'
+import { UiModePicker } from '../../settings/UiModePicker'
 
 /** One line on how each section is set now, so the contents page answers most questions itself. */
 function useSummaries(settings: AppSettings | null): Record<SectionId, string> {
@@ -137,7 +137,7 @@ export function SettingsPage({ detail, onDataReset, onRunSetup }: Props) {
   const body: Record<SectionId, () => ReactNode> = {
     appearance: () => (
       <>
-        <SheetSection title="Interface style" about="Switch between the Modern PR #1 UI and your Classic UI. Both share the exact same library and settings.">
+        <SheetSection title="Interface style" about="Switch between Classic and Modern at any time. Both use the same library, notes and settings.">
           <UiModePicker />
         </SheetSection>
         <SheetSection title="Theme" about="Changes straight away.">

@@ -1,21 +1,19 @@
-export type UiMode = 'classic' | 'modern';
+export type UiMode = 'classic' | 'modern'
 
-export const UI_MODE_STORAGE_KEY = 'mlh_ui_mode';
+/** index.html and modern.html read this key before anything loads, and send people to the other page. */
+const KEY = 'mlh_ui_mode'
 
+/** The page being shown is the answer. Storage can be empty, blocked, or changed by another tab. */
 export function getUiMode(): UiMode {
-  try {
-    return window.localStorage.getItem(UI_MODE_STORAGE_KEY) === 'modern' ? 'modern' : 'classic';
-  } catch {
-    return 'classic';
-  }
+  return window.location.pathname.endsWith('/modern.html') ? 'modern' : 'classic'
 }
 
 export function switchUiMode(mode: UiMode): void {
   try {
-    window.localStorage.setItem(UI_MODE_STORAGE_KEY, mode);
+    localStorage.setItem(KEY, mode)
   } catch {
-    // ignore storage errors
+    // Blocked storage: the switch still works, and lasts until the app is opened again.
   }
-  const hash = window.location.hash || '';
-  window.location.href = mode === 'modern' ? `/modern.html${hash}` : `/${hash}`;
+  // Replace, so Back goes to the page before the switch and not to the same page in the other interface.
+  window.location.replace(`${mode === 'modern' ? '/modern.html' : '/'}${window.location.hash}`)
 }
