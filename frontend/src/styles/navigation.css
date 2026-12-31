@@ -90,6 +90,16 @@
   font-weight: var(--display-weight);
   line-height: 1.05;
   white-space: nowrap;
+  min-width: 0;
+}
+/* A long or wide name is cut short instead of pushing the drag handle off the bar. */
+.nav-brand > span {
+  overflow: hidden;
+  padding-block: 0.2em; /* Room for the tail of the g, which the tight line height would cut. */
+  text-overflow: ellipsis;
+}
+.nav-brand > svg {
+  flex-shrink: 0;
 }
 .nav-scroll {
   flex: 1;
