@@ -1,4 +1,4 @@
-import { request } from './http';
+import { request } from './http.ts';
 import type {
   AIFeatures,
   AppSettings,
@@ -467,8 +467,8 @@ export const api = {
       body: JSON.stringify({ vault_path }),
     }),
 
-  listMcpTools: (payload?: { server_id?: string; url?: string; api_key?: string }) =>
-    request<{
+  listMcpTools: async (payload?: { server_id?: string; url?: string; api_key?: string }) => {
+    const answer = await request<{
       ok: boolean;
       tools: {
         name: string;
@@ -483,7 +483,11 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload || {}),
-    }),
+    });
+    // The server answers 200 even when no library could be reached, and puts the reasons in `errors`.
+    if (!answer.ok) throw new Error(answer.errors?.join('\n') || answer.error || 'The library did not answer.');
+    return answer;
+  },
 
   callMcpTool: (
     name: string,

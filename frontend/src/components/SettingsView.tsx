@@ -1472,10 +1472,13 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
                       onClick={async () => {
                         setMcpTesting(srv.id);
                         try {
-                          const res = await api.listMcpTools({
-                            url: srv.url,
-                            api_key: srv.api_key,
-                          });
+                          // The page never receives a saved key, so an unedited server is tested by id
+                          // and the server adds the key. A key never follows an edited address.
+                          const saved = storeSettings?.mcp_servers?.find((s) => s.id === srv.id);
+                          const edited = Boolean(srv.api_key) || saved?.url !== srv.url;
+                          const res = await api.listMcpTools(
+                            edited ? { url: srv.url, api_key: srv.api_key } : { server_id: srv.id }
+                          );
                           setMcpStatus((prev) => ({
                             ...prev,
                             [srv.id]: {
