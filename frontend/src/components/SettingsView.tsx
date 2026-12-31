@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Activity,
   BookOpen,
@@ -19,7 +20,10 @@ import { AssistantPanel } from '../assistant/AssistantPanel';
 import { DockPicker } from '../settings/DockPicker';
 import { LibraryAccess } from '../settings/LibraryAccess';
 import { SystemSection } from '../settings/SystemSection';
-import { useSettings as useSettingsStore } from '../settings/settings-store';
+import { changedFields, type Draft } from '../settings/draft';
+import { changeSettings, flushSettings, useSettings as useSettingsStore } from '../settings/settings-store';
+import { type ApiError, asApiError } from '../http';
+import { ErrorNotice } from '../ui/Notice';
 import { TranscriptionPanel } from '../transcription/TranscriptionPanel';
 import { ClassicThemePicker } from './ClassicThemePicker';
 import { BackupPanel } from './BackupPanel';
@@ -77,11 +81,21 @@ function mapInitialSection(raw?: string): SettingsSection {
 }
 
 export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup }: Props) {
+  // The store has what is saved. The draft has only what was edited here and still needs Save.
   const { settings: storeSettings } = useSettingsStore();
-  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [draft, setDraft] = useState<Draft>({});
+  const settings: AppSettings | null = storeSettings && { ...storeSettings, ...draft };
+  const dirty = Object.keys(draft).length > 0;
+  const setSettings = (update: (prev: AppSettings | null) => AppSettings | null) =>
+    setDraft((prev) => {
+      if (!storeSettings) return prev;
+      const shown = { ...storeSettings, ...prev };
+      return { ...prev, ...changedFields(shown, update(shown) ?? shown) };
+    });
   const [section, setSection] = useState<SettingsSection>(() => mapInitialSection(initialSection));
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  const [saveError, setSaveError] = useState<ApiError | null>(null);
 
   const [mcpTesting, setMcpTesting] = useState<string | null>(null);
   const [mcpStatus, setMcpStatus] = useState<Record<string, { ok: boolean; msg: string }>>({});
@@ -97,11 +111,13 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
     if (initialSection) setSection(mapInitialSection(initialSection));
   }, [initialSection]);
 
+  // Reloading, closing or switching interface would drop the draft, so let the browser ask first.
   useEffect(() => {
-    api.getSettings().then((s) => {
-      setSettings(s);
-    });
-  }, []);
+    if (!dirty) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [dirty]);
 
   if (!settings) {
     return (
@@ -112,14 +128,23 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
     );
   }
 
-  const handleSave = async () => {
+  /** Returns whether everything reached the server. */
+  const handleSave = async (): Promise<boolean> => {
+    const sent = draft;
     setSaving(true);
+    setSaveError(null);
     try {
-      const updated = await api.updateSettings(settings);
-      setSettings(updated);
-      onSaved?.(updated);
+      if (dirty) changeSettings(sent);
+      await flushSettings();
+      // Synchronous, so the "leave page?" question is gone before a caller goes on to leave.
+      flushSync(() => setDraft((now) => changedFields(sent, now)));
+      onSaved?.(settings);
       setSavedToast(true);
       setTimeout(() => setSavedToast(false), 2500);
+      return true;
+    } catch (error) {
+      setSaveError(asApiError(error));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -140,17 +165,18 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
           </p>
         </div>
 
-        {!autoSaveTab && (
+        {(!autoSaveTab || dirty) && (
           <button
             onClick={handleSave}
             disabled={saving}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {savedToast ? 'All Changes Saved!' : 'Save Settings'}
+            {dirty ? 'Save Settings' : savedToast ? 'All Changes Saved!' : 'Save Settings'}
           </button>
         )}
       </div>
+      {saveError && <ErrorNotice error={saveError} />}
 
       {/* Section Tabs */}
       <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5">
