@@ -116,7 +116,7 @@ export function SetupGuide({ onClose }: { onClose: () => void }) {
       </header>
       <div className="setup-body">
         <div className="mx-auto max-w-3xl">
-          <h1 ref={heading} tabIndex={-1} className="outline-none!">
+          <h1 ref={heading} tabIndex={-1} className="text-3xl leading-tight font-bold outline-none!">
             {step.title}
           </h1>
           <p className="mt-1 mb-8 text-ink-2">{step.about}</p>
