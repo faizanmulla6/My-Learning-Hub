@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import type { VerifiedEvidence } from '../types';
+import type { VerifiedEvidence } from '../../types';
 
 const STATUS_LABELS: Record<string, string> = {
   verified: 'Verified',

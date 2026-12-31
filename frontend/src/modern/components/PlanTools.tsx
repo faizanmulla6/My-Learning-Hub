@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { StudyPlan } from '../types';
+import type { StudyPlan } from '../../types';
 
 const localDate = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
 

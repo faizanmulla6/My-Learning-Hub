@@ -10,7 +10,7 @@ import {
   Tag,
   Users,
 } from 'lucide-react';
-import type { TranscriptionIntelligence } from '../types';
+import type { TranscriptionIntelligence } from '../../types';
 
 interface Props {
   intelligence?: TranscriptionIntelligence;

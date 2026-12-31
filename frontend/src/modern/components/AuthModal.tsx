@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Loader2, LogIn, UserPlus } from 'lucide-react';
-import { api, setAuthToken } from '../api';
-import { Dialog } from '../ui/Dialog';
-import type { UserAccount } from '../types';
+import { api, setAuthToken } from '../../api';
+import { Dialog } from '../../ui/Dialog';
+import type { UserAccount } from '../../types';
 
 interface Props {
   onClose: () => void;

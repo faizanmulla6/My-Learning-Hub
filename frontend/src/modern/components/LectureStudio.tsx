@@ -1,4 +1,4 @@
-import { Dialog } from '../ui/Dialog';
+import { Dialog } from '../../ui/Dialog';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 import ReactMarkdown from 'react-markdown';
@@ -32,14 +32,14 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { api } from '../api';
-import { buildPdfFontCss } from '../fontPrefs';
-import { LectureChat } from './LectureChat';
+import { api } from '../../api';
+import { buildPdfFontCss } from '../../fontPrefs';
+import { LectureChat } from '../../components/LectureChat';
 import IntelligencePanel from './IntelligencePanel';
 import VerifiedEvidencePanel from './VerifiedEvidencePanel';
-import { StructuredNotesView } from './StructuredNotesView';
+import { StructuredNotesView } from '../../components/StructuredNotesView';
 import { StudyResourcePane } from './CourseResources';
-import { usePlayerControl } from './playerControl';
+import { usePlayerControl } from '../../components/playerControl';
 import { StudyTools } from './StudyTools';
 import type {
   AIFeatures,
@@ -52,7 +52,7 @@ import type {
   StructuredStudyNotes,
   TranscriptSegment,
   VerifiedEvidence,
-} from '../types';
+} from '../../types';
 
 interface Props {
   lectureId: number;

@@ -7,8 +7,8 @@ import {
   Play,
   RotateCcw,
 } from 'lucide-react';
-import { api } from '../api';
-import type { Flashcard, ProgressDashboard } from '../types';
+import { api } from '../../api';
+import type { Flashcard, ProgressDashboard } from '../../types';
 
 interface Props {
   initialMode?: 'flashcards' | 'progress';

@@ -9,8 +9,8 @@ import {
   PlaySquare,
   Video,
 } from 'lucide-react';
-import { api } from '../api';
-import type { Lecture, OutputLanguage, PlaylistPreview } from '../types';
+import { api } from '../../api';
+import type { Lecture, OutputLanguage, PlaylistPreview } from '../../types';
 
 interface Props {
   defaultLanguage: OutputLanguage;
@@ -18,7 +18,7 @@ interface Props {
   onImported: () => void;
 }
 
-import { SubjectSelect, useSubjects } from './SubjectPicker';
+import { SubjectSelect, useSubjects } from '../../components/SubjectPicker';
 
 function readableStatus(status: string): string {
   const text = status.replace(/_/g, ' ');

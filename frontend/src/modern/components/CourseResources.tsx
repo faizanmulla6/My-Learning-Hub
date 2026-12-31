@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link2, Plus, Upload, X } from 'lucide-react';
 import { PdfInkReader } from './PdfInkReader';
-import type { Attachment } from '../types';
+import type { Attachment } from '../../types';
 import { SyncedMatn, type Passage, type SyncProps } from './SyncedMatn';
 
 interface Book {

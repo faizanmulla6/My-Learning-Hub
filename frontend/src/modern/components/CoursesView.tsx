@@ -14,13 +14,13 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { api } from '../api';
-import { Cover } from '../ui/Cover';
+import { api } from '../../api';
+import { Cover } from '../../ui/Cover';
 import { CourseRoadmapView } from './CourseRoadmapView';
 import { CourseResourcesPanel } from './CourseResources';
 import { CourseExamView } from './CourseExamView';
-import { SubjectSelect } from './SubjectPicker';
-import type { Lecture } from '../types';
+import { SubjectSelect } from '../../components/SubjectPicker';
+import type { Lecture } from '../../types';
 
 interface Props {
   lectures: Lecture[];

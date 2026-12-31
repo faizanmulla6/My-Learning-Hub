@@ -1,13 +1,13 @@
 @import "tailwindcss";
-@import "./styles/fonts.css";
-@import "./styles/themes.css";
-@import "./styles/base.css";
-@import "./styles/components.css";
-@import "./styles/reading.css";
-@import "./styles/lecture.css";
-@import "./styles/dashboard.css";
-@import "./styles/navigation.css";
-@import "./styles/settings.css";
+@import "../styles/fonts.css";
+@import "../styles/themes.css";
+@import "../styles/base.css";
+@import "../styles/components.css";
+@import "../styles/reading.css";
+@import "../styles/lecture.css";
+@import "../styles/dashboard.css";
+@import "../styles/navigation.css";
+@import "../styles/settings.css";
 
 /* Tailwind only knows the theme's colours, so a stray palette class does nothing. */
 @theme inline {

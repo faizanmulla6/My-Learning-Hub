@@ -1,7 +1,7 @@
 import { Play, Plus } from 'lucide-react'
-import type { AppView } from '../navigation/route'
-import { routeHash } from '../navigation/route'
-import type { Lecture, ProgressDashboard } from '../types'
+import type { AppView } from '../../navigation/route'
+import { routeHash } from '../../navigation/route'
+import type { Lecture, ProgressDashboard } from '../../types'
 
 interface Props {
   lectures: Lecture[]

@@ -1,5 +1,5 @@
 import { Captions, CheckCircle2, Circle, FileText, Play } from 'lucide-react';
-import type { Lecture } from '../types';
+import type { Lecture } from '../../types';
 
 interface Props {
   lectures: Lecture[];

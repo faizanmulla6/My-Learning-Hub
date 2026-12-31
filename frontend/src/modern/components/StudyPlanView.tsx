@@ -7,9 +7,9 @@ import {
   Loader2,
   Trash2,
 } from 'lucide-react';
-import { api } from '../api';
+import { api } from '../../api';
 import { PlanActions, TodayPanel, WeakAreas } from './PlanTools';
-import type { Lecture, StudyPlan, StudyPlanTask } from '../types';
+import type { Lecture, StudyPlan, StudyPlanTask } from '../../types';
 
 const TASK_TYPE_LABELS: Record<NonNullable<StudyPlanTask['type']>, string> = {
   lecture: 'Lecture',

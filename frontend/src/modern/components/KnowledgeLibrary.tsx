@@ -7,7 +7,7 @@ import {
   Search,
   Tag,
 } from 'lucide-react';
-import { api } from '../api';
+import { api } from '../../api';
 
 interface Props {
   onOpenLecture: (id: number) => void;

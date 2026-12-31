@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
-import { Dialog } from '../ui/Dialog';
+import { Dialog } from '../../ui/Dialog';
 import { PdfInkReader } from './PdfInkReader';
 import { OfflineBookReader } from './OfflineBookReader';
 

@@ -1,4 +1,4 @@
-import { Dialog } from '../ui/Dialog';
+import { Dialog } from '../../ui/Dialog';
 import { useEffect, useState } from 'react';
 import {
   BookOpen,

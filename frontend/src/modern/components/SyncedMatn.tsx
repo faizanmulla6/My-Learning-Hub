@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, X } from 'lucide-react';
-import { api } from '../api';
-import type { PlayerControl } from './playerControl';
+import { api } from '../../api';
+import type { PlayerControl } from '../../components/playerControl';
 
 export interface Passage {
   id: number;

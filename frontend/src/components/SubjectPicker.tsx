@@ -44,7 +44,7 @@ export function SubjectSelect({ value, onChange }: { value: string; onChange: (v
         const name = await add();
         if (name) onChange(name);
       }}
-      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+      className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none"
     >
       {options.map((s) => (
         <option key={s} value={s}>{s}</option>

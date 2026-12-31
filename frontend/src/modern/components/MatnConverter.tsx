@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSubjects, SubjectSelect } from './SubjectPicker';
+import { useSubjects, SubjectSelect } from '../../components/SubjectPicker';
 
 const box = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm';
 const button = 'rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold disabled:opacity-50';

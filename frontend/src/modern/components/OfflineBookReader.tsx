@@ -14,7 +14,7 @@ import {
   getStoredReaderTheme,
   setStoredReaderTheme,
   type ReaderThemeId,
-} from '../readerTheme';
+} from '../../readerTheme';
 
 export interface OfflineReaderState {
   book_id: string;

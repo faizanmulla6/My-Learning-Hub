@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, FileUp, Loader2, NotebookPen, X } from 'lucide-react';
-import { ACADEMIC_SUBJECTS } from '../constants';
+import { ACADEMIC_SUBJECTS } from '../../constants';
 
 interface BookOption {
   id: number;
