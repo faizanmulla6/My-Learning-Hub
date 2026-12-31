@@ -82,7 +82,7 @@
   --subtle: #eef1f6;
   --ink: #0f172a;
   --ink-2: #334155;
-  --ink-3: #64748b;
+  --ink-3: #616f86;
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
   --accent: #2563eb;
@@ -195,7 +195,7 @@ html[data-ui-theme="dark"] {
   --subtle: #204a40;
   --ink: #eef2ef;
   --ink-2: #cbd5ce;
-  --ink-3: #95aba0;
+  --ink-3: #9ab0a5;
   --line: #275347;
   --line-strong: #376b5c;
   --accent: #d1b976;
@@ -240,7 +240,7 @@ html[data-ui-theme="light"] {
   --subtle: #e7e3d4;
   --ink: #1a2822;
   --ink-2: #3b4b43;
-  --ink-3: #68756e;
+  --ink-3: #5e6b64;
   --line: #dcd6c4;
   --line-strong: #c4bba2;
   --accent: #0c4d41;
