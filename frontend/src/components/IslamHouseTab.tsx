@@ -1,4 +1,3 @@
-import { Dialog } from '../ui/Dialog';
 import { useEffect, useState } from 'react';
 import {
   BookOpen,
@@ -9,8 +8,8 @@ import {
   ExternalLink,
   FolderTree,
   Headphones,
-  Highlighter,
   Loader2,
+  Sparkles,
   User,
   Users,
   Video,
@@ -92,7 +91,7 @@ interface Props {
 }
 
 const TYPE_LABELS: Record<string, string> = {
-  showall: 'All types',
+  showall: 'All Types',
   books: 'Books',
   videos: 'Videos',
   audios: 'Audios',
@@ -131,15 +130,13 @@ function isVideoUrl(att: IHAttachment): boolean {
   return /^(mp4|webm)$/i.test(att.extension_type || '') || /\.(mp4|webm)(\?|$)/i.test(att.url || '');
 }
 
-function typeLabel(t: string): string {
-  return TYPE_LABELS[t] || t.charAt(0).toUpperCase() + t.slice(1);
-}
-function languageLabel(code: string): string {
-  try {
-    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code;
-  } catch {
-    return code;
-  }
+function typeBadgeClass(t: string): string {
+  if (t === 'books') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  if (t === 'videos') return 'bg-rose-50 text-rose-700 border-rose-200';
+  if (t === 'audios') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+  if (t === 'fatwa') return 'bg-amber-50 text-amber-800 border-amber-200';
+  if (t === 'articles') return 'bg-sky-50 text-sky-700 border-sky-200';
+  return 'bg-slate-100 text-slate-700 border-slate-200';
 }
 
 export function IslamHouseTab({ notify }: Props) {
@@ -402,7 +399,7 @@ export function IslamHouseTab({ notify }: Props) {
     ? languages
         .map((l) => ({
           code: (l.code || '').toLowerCase(),
-          label: l.native ? `${l.native} (${l.code.toUpperCase()})` : languageLabel(l.code),
+          label: l.native ? `${l.native} (${l.code.toUpperCase()})` : l.code.toUpperCase(),
         }))
         .filter((x) => x.code)
     : QUICK_LANGS;
@@ -410,18 +407,18 @@ export function IslamHouseTab({ notify }: Props) {
   return (
     <div className="space-y-4">
       {/* Header Banner + Mode Navigation */}
-      <div className="rounded-xl border border-ok-line bg-ok-soft p-4 space-y-3">
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3
-              className="text-sm font-bold text-ink"
-              title="Free & open API v3, curated for Salafi scholars (Ibn Baz, Ibn Uthaymeen, Al-Albani, Al-Fawzan, Al-Badr, Ibn Taymiyyah, Ibn al-Qayyim, Al-Sa'di) and core Aqeedah, Sunnah, Fiqh and Mutoon topics."
-            >
-              IslamHouse library
+            <h3 className="text-sm font-bold text-slate-900">
+              IslamHouse Library (v3 · Arabic / English / Urdu · Salafi Curated)
             </h3>
+            <p className="text-[11px] text-slate-600">
+              Free &amp; open API v3 — curated for <strong>Salafi scholars</strong> (Ibn Baz, Ibn Uthaymeen, Al-Albani, Al-Fawzan, Al-Badr, Ibn Taymiyyah, Ibn al-Qayyim, Al-Sa&apos;di) and core Aqeedah/Sunnah/Fiqh/Mutoon topics.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ok-line bg-surface px-2.5 py-1.5 text-2xs font-semibold text-ok-ink select-none">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 select-none">
               <input
                 type="checkbox"
                 checked={salafiOnly}
@@ -432,9 +429,9 @@ export function IslamHouseTab({ notify }: Props) {
                   setSelectedAuthor(null);
                   setSelectedCat(null);
                 }}
-                className="h-3.5 w-3.5 rounded border-ok-line text-ok-ink"
+                className="h-3.5 w-3.5 rounded border-emerald-400 text-emerald-600"
               />
-              Salafi curated only
+              Salafi Curated Only
             </label>
             <select
               value={lang}
@@ -446,7 +443,7 @@ export function IslamHouseTab({ notify }: Props) {
                 setSelectedAuthor(null);
               }}
               aria-label="Interface language"
-              className="max-w-[160px] rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium"
+              className="max-w-[160px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
             >
               {langOptions.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -462,9 +459,9 @@ export function IslamHouseTab({ notify }: Props) {
               }}
               aria-label="Source language filter"
               title="Filter original language"
-              className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium"
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
             >
-              <option value="showall">Source: match</option>
+              <option value="showall">Source: Match</option>
               <option value="ar">Original: Arabic</option>
               <option value="en">Original: English</option>
               <option value="ur">Original: Urdu</option>
@@ -473,20 +470,20 @@ export function IslamHouseTab({ notify }: Props) {
         </div>
 
         {lang === 'roman' && (
-          <div className="rounded-lg bg-warn-soft px-3 py-1.5 text-2xs font-medium text-warn-ink">
-            <strong>Roman Urdu notice:</strong> IslamHouse, QuranEnc, and HadeethEnc publish native <strong>Arabic, English, and Urdu</strong> editions only (no native Roman Urdu edition upstream). Showing English results — switch to <strong>اردو</strong> for Urdu originals, or generate Roman Urdu notes from a lecture.
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
+            <strong>Roman Urdu notice:</strong> IslamHouse, QuranEnc, and HadeethEnc publish native <strong>Arabic, English, and Urdu</strong> editions only (no native Roman Urdu edition upstream). Showing English results — switch to <strong>اردو</strong> for Urdu originals, or generate Roman Urdu study notes inside Lecture Studio.
           </div>
         )}
 
         {/* Sub-view tabs */}
         <div className="flex flex-wrap gap-1.5">
           {([
-            ['authors', 'Salafi scholars', Users],
+            ['authors', 'Salafi Scholars', Users],
             ['categories', 'Categories', FolderTree],
-            ['browse', salafiOnly ? 'Browse Aqeedah' : 'Browse all', BookOpen],
+            ['browse', salafiOnly ? 'Aqeedah Browse' : 'Browse All', BookOpen],
             ['latest', 'Latest', Clock],
-            ['highlights', 'Highlights', Highlighter],
-            ['quran', 'Quran audio', Headphones],
+            ['highlights', 'Highlights', Sparkles],
+            ['quran', 'Quran Audio', Headphones],
           ] as const).map(([id, label, Icon]) => (
             <button
               key={id}
@@ -494,8 +491,8 @@ export function IslamHouseTab({ notify }: Props) {
               onClick={() => switchView(id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 view === id
-                  ? 'border border-ok-line bg-ok-soft text-ok-ink'
-                  : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
+                  ? 'bg-emerald-600 text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
               <Icon className="h-3.5 w-3.5" /> {label}
@@ -520,10 +517,10 @@ export function IslamHouseTab({ notify }: Props) {
                     setItemType(key);
                     setPage(1);
                   }}
-                  className={`rounded-sm border px-2.5 py-0.5 text-2xs font-semibold transition ${
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
                     active
-                      ? 'border-accent-line bg-accent-soft text-accent-ink'
-                      : 'border-line bg-surface text-ink-2 hover:bg-sunken'
+                      ? 'border-blue-600 bg-blue-600 text-white'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   {TYPE_LABELS[key] || key}
@@ -538,12 +535,12 @@ export function IslamHouseTab({ notify }: Props) {
                   setPeriod(e.target.value as typeof period);
                   setPage(1);
                 }}
-                className="ml-auto rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-2xs font-semibold"
+                className="ml-auto rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold"
               >
                 <option value="day">Today</option>
-                <option value="week">This week</option>
-                <option value="month">This month</option>
-                <option value="year">This year</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="year">This Year</option>
               </select>
             )}
           </div>
@@ -551,14 +548,14 @@ export function IslamHouseTab({ notify }: Props) {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-bad-line bg-bad-soft px-3.5 py-2 text-xs text-bad-ink">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
           {error}
         </div>
       )}
 
       {/* Selected Category / Author Breadcrumb */}
       {view === 'categories' && selectedCat && (
-        <div className="flex items-center justify-between rounded-lg border border-line bg-surface px-3.5 py-2 text-xs">
+        <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs">
           <span className={textCls} dir={isRtl ? 'rtl' : 'ltr'}>
             <strong dir="ltr" className="app-ref-text mr-1">Category:</strong>
             {selectedCat.title}
@@ -566,15 +563,15 @@ export function IslamHouseTab({ notify }: Props) {
           <button
             type="button"
             onClick={() => { setSelectedCat(null); setPage(1); }}
-            className="text-accent-ink font-semibold hover:underline"
+            className="text-blue-600 font-semibold hover:underline"
           >
-            All categories
+            All Categories
           </button>
         </div>
       )}
 
       {view === 'authors' && selectedAuthor && (
-        <div className="flex items-center justify-between rounded-lg border border-line bg-surface px-3.5 py-2 text-xs">
+        <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs">
           <span className={textCls} dir={isRtl ? 'rtl' : 'ltr'}>
             <strong dir="ltr" className="app-ref-text mr-1">Author:</strong>
             {selectedAuthor.title}
@@ -582,15 +579,15 @@ export function IslamHouseTab({ notify }: Props) {
           <button
             type="button"
             onClick={() => { setSelectedAuthor(null); setPage(1); }}
-            className="text-accent-ink font-semibold hover:underline"
+            className="text-blue-600 font-semibold hover:underline"
           >
-            All authors
+            All Authors
           </button>
         </div>
       )}
 
       {loading && (
-        <div className="flex items-center justify-center rounded-xl border border-line bg-surface py-12 text-xs text-ink-3">
+        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-12 text-xs text-slate-500">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading from IslamHouse...
         </div>
       )}
@@ -599,31 +596,31 @@ export function IslamHouseTab({ notify }: Props) {
       {!loading && view === 'categories' && !selectedCat && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
-            <div key={cat.id} className="rounded-xl border border-line bg-surface p-4 space-y-2">
+            <div key={cat.id} className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
               <button
                 type="button"
                 onClick={() => { setSelectedCat({ id: cat.id, title: cat.title }); setPage(1); }}
                 dir={isRtl ? 'rtl' : 'ltr'}
-                className={`flex w-full items-center justify-between gap-2 font-bold text-ink hover:text-ok-ink ${
+                className={`flex w-full items-center justify-between gap-2 font-bold text-slate-900 hover:text-emerald-700 ${
                   isRtl ? (lang === 'ur' ? 'app-urdu-ui !font-bold' : 'app-arabic-body !text-base !font-bold') : 'text-left text-sm'
                 }`}
               >
                 <span>{cat.title}</span>
                 {typeof cat.items_count === 'number' && (
-                  <span dir="ltr" className="app-ref-text shrink-0 text-2xs font-semibold tabular-nums text-ink-3">
+                  <span dir="ltr" className="app-ref-text shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                     {cat.items_count.toLocaleString()}
                   </span>
                 )}
               </button>
               {Array.isArray(cat.sub_categories) && cat.sub_categories.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 border-t border-line pt-2">
+                <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
                   {cat.sub_categories.slice(0, 8).map((sub) => (
                     <button
                       key={sub.id}
                       type="button"
                       onClick={() => { setSelectedCat({ id: sub.id, title: sub.title }); setPage(1); }}
                       dir={isRtl ? 'rtl' : 'ltr'}
-                      className="rounded-md bg-sunken px-2 py-0.5 text-2xs text-ink-2 hover:bg-subtle hover:text-ink"
+                      className="rounded-md bg-slate-50 border border-slate-200 px-2 py-0.5 text-[11px] text-slate-700 hover:border-emerald-300 hover:text-emerald-700"
                     >
                       {sub.title}
                     </button>
@@ -644,25 +641,25 @@ export function IslamHouseTab({ notify }: Props) {
                 key={a.id}
                 type="button"
                 onClick={() => { setSelectedAuthor({ id: a.id, title: a.title }); setPage(1); }}
-                className="flex items-start justify-between gap-2 rounded-xl border border-line bg-surface p-3.5 text-left hover:border-line-strong hover:bg-subtle"
+                className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-left hover:border-emerald-300 hover:bg-emerald-50/30"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div
                     dir={isRtl ? 'rtl' : 'ltr'}
-                    className={`truncate font-bold text-ink ${
+                    className={`truncate font-bold text-slate-900 ${
                       isRtl ? (lang === 'ur' ? 'app-urdu-ui !font-bold' : 'app-arabic-body !text-base') : 'text-xs'
                     }`}
                   >
                     {a.title}
                   </div>
                   {a.description && (
-                    <p dir={isRtl ? 'rtl' : 'ltr'} className="line-clamp-2 text-2xs text-ink-3">
+                    <p dir={isRtl ? 'rtl' : 'ltr'} className="line-clamp-2 text-[11px] text-slate-500">
                       {a.description}
                     </p>
                   )}
                 </div>
                 {typeof a.items_count === 'number' && (
-                  <span className="app-ref-text shrink-0 text-2xs font-semibold tabular-nums text-ink-3">
+                  <span className="app-ref-text shrink-0 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                     {a.items_count}
                   </span>
                 )}
@@ -675,18 +672,18 @@ export function IslamHouseTab({ notify }: Props) {
                 type="button"
                 disabled={authorPage <= 1}
                 onClick={() => setAuthorPage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
               >
-                <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                <ChevronLeft className="h-3.5 w-3.5" /> Prev
               </button>
-              <span className="app-ref-text text-xs text-ink-3">
+              <span className="app-ref-text text-xs text-slate-500">
                 Page {authorPage} / {authorTotalPages}
               </span>
               <button
                 type="button"
                 disabled={authorPage >= authorTotalPages}
                 onClick={() => setAuthorPage((p) => p + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
               >
                 Next <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -695,31 +692,31 @@ export function IslamHouseTab({ notify }: Props) {
 
           {/* Yemen Salafi Scholars (Official Sites & Archives) */}
           {yemenScholars.length > 0 && (
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-4 space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/30 p-4">
               <div>
-                <h4
-                  className="text-xs font-bold text-ink"
-                  title="Not indexed in IslamHouse API v3's authors catalog. Linked directly to their official verified websites and added to Fatwa & scholar search."
-                >
-                  Yemen Salafi scholars: official sites &amp; archives ({yemenScholars.length})
+                <h4 className="text-xs font-bold text-slate-900">
+                  Yemen Salafi Scholars — Official Sites &amp; Archives ({yemenScholars.length})
                 </h4>
+                <p className="text-[11px] text-slate-500">
+                  Not indexed in IslamHouse API v3&apos;s authors catalog — linked directly to their official verified websites and added to <strong>Fatwa &amp; Scholar Search</strong>.
+                </p>
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {yemenScholars.map((ys) => (
                   <div
                     key={ys.id}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-surface p-3.5"
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5"
                   >
                     <div className="space-y-0.5">
-                      <div className="text-xs font-bold text-ink">{ys.en}</div>
-                      <div dir="rtl" lang="ar" className="app-arabic-body !text-[0.98rem] !leading-[1.7] text-right text-ink-2">
+                      <div className="text-xs font-bold text-slate-900">{ys.en}</div>
+                      <div dir="rtl" lang="ar" className="app-arabic-body !text-[0.98rem] !leading-[1.7] text-right text-slate-700">
                         {ys.ar}
                       </div>
-                      <div dir="rtl" lang="ur" className="app-urdu-ui !text-[0.82rem] !leading-[1.6] text-right text-ink-3">
+                      <div dir="rtl" lang="ur" className="app-urdu-ui !text-[0.82rem] !leading-[1.6] text-right text-slate-500">
                         {ys.ur}
                       </div>
                       {ys.note && (
-                        <div className="text-2xs font-medium text-ok-ink">{ys.note}</div>
+                        <div className="text-[10px] font-medium text-emerald-700">{ys.note}</div>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -727,7 +724,7 @@ export function IslamHouseTab({ notify }: Props) {
                         href={ys.site_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-line-strong px-2.5 py-1 text-2xs font-semibold text-ink hover:bg-subtle"
+                        className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
                       >
                         <ExternalLink className="h-3 w-3" /> {ys.domain}
                       </a>
@@ -736,7 +733,7 @@ export function IslamHouseTab({ notify }: Props) {
                           href={ys.extra_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-accent-line bg-accent-soft px-2 py-1 text-2xs font-semibold text-accent-ink hover:bg-accent-line"
+                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700 hover:bg-blue-100"
                         >
                           <ExternalLink className="h-3 w-3" /> {ys.extra_label || 'Archive'}
                         </a>
@@ -764,10 +761,10 @@ export function IslamHouseTab({ notify }: Props) {
                     setSelectedReciter(null);
                     setActiveRecitation(null);
                   }}
-                  className={`rounded-sm border px-3 py-1 text-2xs font-semibold ${
+                  className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
                     quranCatId === qc.id
-                      ? 'border-ok-line bg-ok-soft text-ok-ink'
-                      : 'border-line bg-surface text-ink-2'
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : 'border-slate-200 bg-white text-slate-700'
                   }`}
                 >
                   {qc.title}
@@ -777,19 +774,19 @@ export function IslamHouseTab({ notify }: Props) {
           )}
 
           {selectedReciter ? (
-            <div className="rounded-xl border border-line bg-surface p-4 space-y-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-ink">{selectedReciter.title}</h4>
+                <h4 className="text-sm font-bold text-slate-900">{selectedReciter.title}</h4>
                 <button
                   type="button"
                   onClick={() => { setSelectedReciter(null); setActiveRecitation(null); }}
-                  className="text-xs font-semibold text-accent-ink hover:underline"
+                  className="text-xs font-semibold text-blue-600 hover:underline"
                 >
-                  All reciters
+                  All Reciters
                 </button>
               </div>
               {recitations.length === 0 ? (
-                <p className="text-xs text-ink-3">No recitations returned for this language.</p>
+                <p className="text-xs text-slate-500">No recitations returned for this language.</p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {recitations.map((rc) => (
@@ -797,7 +794,7 @@ export function IslamHouseTab({ notify }: Props) {
                       key={rc.id}
                       type="button"
                       onClick={() => void openRecitation(rc.id)}
-                      className="rounded-lg bg-sunken px-3 py-2 text-left text-xs font-semibold text-ink hover:bg-subtle"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:border-emerald-300"
                     >
                       {rc.title}
                     </button>
@@ -805,21 +802,17 @@ export function IslamHouseTab({ notify }: Props) {
                 </div>
               )}
               {activeRecitation && (
-                <div className="border-t border-line pt-3 space-y-2">
-                  <div className="text-xs font-bold text-ok-ink">{activeRecitation.title}</div>
+                <div className="border-t border-slate-100 pt-3 space-y-2">
+                  <div className="text-xs font-bold text-emerald-800">{activeRecitation.title}</div>
                   {(activeRecitation.attachments || []).length === 0 ? (
-                    <p className="text-xs text-ink-3">No downloadable attachments for this recitation entry.</p>
+                    <p className="text-xs text-slate-500">No downloadable attachments for this recitation entry.</p>
                   ) : (
                     (activeRecitation.attachments || []).map((att, i) => (
-                      <div key={i} className="rounded-lg bg-sunken p-2.5 space-y-1.5">
+                      <div key={i} className="rounded-lg border border-slate-200 p-2.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-medium text-ink-2">{att.description || att.extension_type}</span>
-                          <a href={att.url} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded bg-ok-soft px-2 py-0.5 text-2xs font-semibold text-ok-ink">
-                            <Download className="h-3 w-3" />
-                            <span className="flex flex-wrap gap-x-3">
-                              <span>{att.extension_type}</span>
-                              {att.size && <span className="tabular-nums">{att.size}</span>}
-                            </span>
+                          <span className="truncate font-medium text-slate-700">{att.description || att.extension_type}</span>
+                          <a href={att.url} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            <Download className="h-3 w-3" /> {att.extension_type} {att.size ? `· ${att.size}` : ''}
                           </a>
                         </div>
                         {isAudioUrl(att) && <audio controls preload="none" src={att.url} className="w-full h-8" />}
@@ -836,9 +829,10 @@ export function IslamHouseTab({ notify }: Props) {
                   key={rec.id}
                   type="button"
                   onClick={() => void openReciter(rec)}
-                  className="flex items-center gap-2 rounded-xl border border-line bg-surface p-3.5 text-left hover:border-ok-line"
+                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-left hover:border-emerald-300"
                 >
-                  <span dir={isRtl ? 'rtl' : 'ltr'} className="truncate text-xs font-bold text-ink">
+                  <Headphones className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span dir={isRtl ? 'rtl' : 'ltr'} className="truncate text-xs font-bold text-slate-900">
                     {rec.title}
                   </span>
                 </button>
@@ -857,12 +851,12 @@ export function IslamHouseTab({ notify }: Props) {
           (view === 'authors' && selectedAuthor)) && (
           <div className="space-y-3">
             {items.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-line bg-surface p-10 text-center text-xs text-ink-3">
+              <div className="rounded-xl border border-dashed border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
                 No IslamHouse items found for this filter. Try another type or language.
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between text-2xs text-ink-3">
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
                   <span className="app-ref-text">
                     Showing {items.length} of {totalItems.toLocaleString()} items
                   </span>
@@ -872,15 +866,15 @@ export function IslamHouseTab({ notify }: Props) {
                   {items.map((it) => (
                     <div
                       key={it.id}
-                      className="flex flex-col justify-between rounded-xl border border-line bg-surface p-4 space-y-2.5 hover:border-ok-line transition"
+                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 space-y-2.5 hover:border-emerald-300 transition"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="app-ref-text text-2xs font-semibold text-ink-2">
-                            {typeLabel(it.type)}
+                          <span className={`app-ref-text rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${typeBadgeClass(it.type)}`}>
+                            {it.type}
                           </span>
                           {typeof it.num_attachments === 'number' && it.num_attachments > 0 && (
-                            <span className="app-ref-text text-2xs text-ink-3">
+                            <span className="app-ref-text text-[10px] text-slate-400">
                               {it.num_attachments} file{it.num_attachments > 1 ? 's' : ''}
                             </span>
                           )}
@@ -889,7 +883,7 @@ export function IslamHouseTab({ notify }: Props) {
                           type="button"
                           onClick={() => void openItemDetail(it)}
                           dir={isRtl ? 'rtl' : 'ltr'}
-                          className={`block w-full font-bold text-ink hover:text-ok-ink ${
+                          className={`block w-full font-bold text-slate-900 hover:text-emerald-700 ${
                             isRtl ? (lang === 'ur' ? 'app-urdu-ui !font-bold text-right' : 'app-arabic-body !text-base text-right') : 'text-left text-xs leading-snug'
                           }`}
                         >
@@ -898,8 +892,8 @@ export function IslamHouseTab({ notify }: Props) {
                         {it.description && (
                           <p
                             dir={isRtl ? 'rtl' : 'ltr'}
-                            className={`line-clamp-2 text-ink-2 ${
-                              isRtl ? textCls + ' !text-xs !leading-relaxed' : 'app-body-text text-2xs'
+                            className={`line-clamp-2 text-slate-600 ${
+                              isRtl ? textCls + ' !text-xs !leading-relaxed' : 'app-body-text text-[11px]'
                             }`}
                           >
                             {it.description}
@@ -911,7 +905,7 @@ export function IslamHouseTab({ notify }: Props) {
                         <button
                           type="button"
                           onClick={() => void openItemDetail(it)}
-                          className="rounded-md border border-line-strong px-2.5 py-1 text-2xs font-semibold text-ink hover:bg-subtle"
+                          className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
                         >
                           Details
                         </button>
@@ -921,13 +915,11 @@ export function IslamHouseTab({ notify }: Props) {
                             href={att.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md border border-accent-line bg-accent-soft px-2 py-1 text-2xs font-semibold text-accent-ink hover:bg-accent-line"
+                            className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700 hover:bg-blue-100"
                           >
                             {isVideoUrl(att) ? <Video className="h-3 w-3" /> : isAudioUrl(att) ? <Headphones className="h-3 w-3" /> : <Download className="h-3 w-3" />}
-                            <span className="flex flex-wrap gap-x-3">
-                              <span>{att.extension_type || 'Open'}</span>
-                              {att.size && <span className="tabular-nums">{att.size}</span>}
-                            </span>
+                            {att.extension_type || 'Open'}
+                            {att.size ? ` · ${att.size}` : ''}
                           </a>
                         ))}
                       </div>
@@ -941,18 +933,18 @@ export function IslamHouseTab({ notify }: Props) {
                       type="button"
                       disabled={page <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
                     >
-                      <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                      <ChevronLeft className="h-3.5 w-3.5" /> Prev
                     </button>
-                    <span className="app-ref-text text-xs text-ink-3">
+                    <span className="app-ref-text text-xs text-slate-500">
                       Page {page} / {totalPages}
                     </span>
                     <button
                       type="button"
                       disabled={page >= totalPages}
                       onClick={() => setPage((p) => p + 1)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
                     >
                       Next <ChevronRight className="h-3.5 w-3.5" />
                     </button>
@@ -965,36 +957,39 @@ export function IslamHouseTab({ notify }: Props) {
 
       {/* ITEM DETAIL MODAL */}
       {detail && (
-        <Dialog bare title={detail.title} className="dialog-2xl" onClose={() => setDetail(null)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setDetail(null)}
+        >
           <div
-            className="flex flex-col overflow-hidden"
+            className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-4">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="app-ref-text text-2xs font-semibold text-ink-2">
-                    {typeLabel(detail.type)}
+                  <span className={`app-ref-text rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${typeBadgeClass(detail.type)}`}>
+                    {detail.type}
                   </span>
                   {typeof detail.hits === 'number' && detail.hits > 0 && (
-                    <span className="app-ref-text text-2xs text-ink-3">
+                    <span className="app-ref-text text-[10px] text-slate-400">
                       {detail.hits.toLocaleString()} views
                     </span>
                   )}
                 </div>
                 <h3
                   dir={isRtl ? 'rtl' : 'ltr'}
-                  className={`font-bold text-ink ${
+                  className={`font-bold text-slate-900 ${
                     isRtl ? (lang === 'ur' ? 'app-urdu-body !font-bold' : 'app-arabic-body !font-bold') : 'text-base'
                   }`}
                 >
                   {detail.title}
                 </h3>
               </div>
-              <button aria-label="Close"
+              <button
                 type="button"
                 onClick={() => setDetail(null)}
-                className="rounded-lg p-1 text-ink-3 hover:bg-subtle hover:text-ink-2"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1002,7 +997,7 @@ export function IslamHouseTab({ notify }: Props) {
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {detailLoading && (
-                <div className="flex items-center gap-2 text-xs text-ink-3">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading full item details...
                 </div>
               )}
@@ -1010,7 +1005,7 @@ export function IslamHouseTab({ notify }: Props) {
               {(detail.full_description || detail.description) && (
                 <p
                   dir={isRtl ? 'rtl' : 'ltr'}
-                  className={`whitespace-pre-line text-ink-2 ${textCls} ${isRtl ? '' : 'text-xs leading-relaxed'}`}
+                  className={`whitespace-pre-line text-slate-700 ${textCls} ${isRtl ? '' : 'text-xs leading-relaxed'}`}
                 >
                   {detail.full_description || detail.description}
                 </p>
@@ -1019,7 +1014,7 @@ export function IslamHouseTab({ notify }: Props) {
               {/* Authors / Prepared By */}
               {Array.isArray(detail.prepared_by) && detail.prepared_by.some((p) => p.title) && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-ink-3" />
+                  <User className="h-3.5 w-3.5 text-slate-400" />
                   {detail.prepared_by.filter((p) => p.title).map((p) => (
                     <button
                       key={p.id}
@@ -1030,7 +1025,7 @@ export function IslamHouseTab({ notify }: Props) {
                         setSelectedAuthor({ id: p.id, title: p.title || '' });
                         setPage(1);
                       }}
-                      className="rounded-sm border border-line bg-sunken px-2.5 py-0.5 text-2xs font-semibold text-ink-2 hover:border-ok-line hover:text-ok-ink"
+                      className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700"
                     >
                       {p.title}
                     </button>
@@ -1040,29 +1035,27 @@ export function IslamHouseTab({ notify }: Props) {
 
               {/* Attachments with inline audio/video players */}
               <div className="space-y-2.5">
-                <div className="app-ref-text text-xs font-semibold text-ink-2">
-                  Files &amp; media ({(detail.attachments || []).length})
+                <div className="app-ref-text text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Files &amp; Media ({(detail.attachments || []).length})
                 </div>
                 {(detail.attachments || []).length === 0 ? (
-                  <p className="text-xs text-ink-3">No files attached to this item.</p>
+                  <p className="text-xs text-slate-500">No files attached to this item.</p>
                 ) : (
                   (detail.attachments || []).map((att, ai) => (
-                    <div key={ai} className="rounded-xl bg-sunken p-3 space-y-2">
+                    <div key={ai} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink" dir="auto">
+                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800" dir="auto">
                           {att.description || `${detail.title} (${att.extension_type || 'file'})`}
                         </span>
                         <a
                           href={att.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-accent-line bg-surface px-3 py-1 text-2xs font-semibold text-accent-ink hover:bg-accent-soft"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
                         >
                           <ExternalLink className="h-3 w-3" />
-                          <span className="flex flex-wrap gap-x-3">
-                            <span>{att.extension_type || 'Open'}</span>
-                            {att.size && <span className="tabular-nums">{att.size}</span>}
-                          </span>
+                          {att.extension_type || 'Open'}
+                          {att.size ? ` · ${att.size}` : ''}
                         </a>
                       </div>
                       {isAudioUrl(att) && <audio controls preload="none" src={att.url} className="w-full h-9" />}
@@ -1076,15 +1069,14 @@ export function IslamHouseTab({ notify }: Props) {
 
               {/* Available languages */}
               {Array.isArray(detail.locales) && detail.locales.length > 1 && (
-                <div className="border-t border-line pt-3 space-y-1.5">
-                  <div className="app-ref-text text-2xs font-semibold text-ink-2">
-                    Available translations ({detail.locales.length})
+                <div className="border-t border-slate-100 pt-3 space-y-1.5">
+                  <div className="app-ref-text text-[11px] font-bold uppercase text-slate-500">
+                    Available Translations ({detail.locales.length})
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {detail.locales.slice(0, 20).map((lc, idx) => {
                       const code = typeof lc === 'string' ? lc : String((lc as { code?: string; language?: string })?.code || (lc as { language?: string })?.language || '');
                       if (!code) return null;
-                      const native = languages.find((l) => (l.code || '').toLowerCase() === code.toLowerCase())?.native;
                       return (
                         <button
                           key={`${code}-${idx}`}
@@ -1094,9 +1086,9 @@ export function IslamHouseTab({ notify }: Props) {
                             setDetail(null);
                             setPage(1);
                           }}
-                          className="rounded border border-line bg-surface px-2 py-0.5 text-2xs font-semibold text-ink-2 hover:border-accent-line hover:text-accent-ink"
+                          className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600 hover:border-blue-400 hover:text-blue-700"
                         >
-                          {native || languageLabel(code)}
+                          {code}
                         </button>
                       );
                     })}
@@ -1105,16 +1097,11 @@ export function IslamHouseTab({ notify }: Props) {
               )}
             </div>
           </div>
-        </Dialog>
+        </div>
       )}
       {/* Attribution Footer (per IslamHouse-API Hub Republishing Conditions) */}
-      <div className="app-ref-text flex flex-wrap justify-center gap-x-3 text-2xs text-ink-3">
-        <span>
-          Source: <a href="https://islamhouse.com" target="_blank" rel="noreferrer" className="underline">IslamHouse.com</a>
-        </span>
-        <a href="https://quranenc.com" target="_blank" rel="noreferrer" className="underline">QuranEnc.com</a>
-        <a href="https://hadeethenc.com" target="_blank" rel="noreferrer" className="underline">HadeethEnc.com</a>
-        <span>Original text preserved unaltered.</span>
+      <div className="app-ref-text text-center text-[10px] text-slate-400">
+        Source: <a href="https://islamhouse.com" target="_blank" rel="noreferrer" className="underline">IslamHouse.com</a> · <a href="https://quranenc.com" target="_blank" rel="noreferrer" className="underline">QuranEnc.com</a> · <a href="https://hadeethenc.com" target="_blank" rel="noreferrer" className="underline">HadeethEnc.com</a> — original text preserved unaltered.
       </div>
     </div>
   );

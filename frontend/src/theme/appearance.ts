@@ -17,7 +17,7 @@ export interface Appearance {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  theme: 'system',
+  theme: 'classic',
   light: 'classic',
   dark: 'dark',
   dock: 'left',
@@ -83,7 +83,10 @@ export function resolveTheme(appearance: Appearance, systemIsDark: boolean): The
 }
 
 function paint() {
-  document.documentElement.dataset.uiTheme = resolveTheme(current, prefersDark().matches)
+  const chosen = resolveTheme(current, prefersDark().matches)
+  const classicSafe = chosen === 'emerald' || chosen === 'dark' || chosen === 'light' ? chosen : 'classic'
+  if (classicSafe === 'classic') document.documentElement.removeAttribute('data-ui-theme')
+  else document.documentElement.dataset.uiTheme = classicSafe
 }
 
 function adopt(next: Appearance) {

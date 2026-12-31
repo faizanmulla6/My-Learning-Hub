@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BookOpenCheck,
   CheckCircle2,
   ExternalLink,
   Loader2,
@@ -8,18 +9,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { VerifiedEvidence } from '../types';
-
-const STATUS_LABELS: Record<string, string> = {
-  verified: 'Verified',
-  partial: 'Partially verified',
-  not_found: 'Not found',
-  needs_key: 'Needs API key',
-};
-
-function statusLabel(status?: string): string {
-  if (!status) return '';
-  return STATUS_LABELS[status] || status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
-}
 
 interface Props {
   evidence?: VerifiedEvidence;
@@ -52,11 +41,11 @@ function formatTafsirText(raw?: string): string {
 
 function gradingBadgeClass(grading?: string): string {
   const g = (grading || '').toLowerCase();
-  if (g.includes('sahih')) return 'border-ok-line bg-ok-soft text-ok-ink';
-  if (g.includes('hasan')) return 'border-accent-line bg-accent-soft text-accent-ink';
+  if (g.includes('sahih')) return 'border-emerald-300 bg-emerald-50 text-emerald-800';
+  if (g.includes('hasan')) return 'border-blue-300 bg-blue-50 text-blue-800';
   if (g.includes("da'if") || g.includes('daif') || g.includes('mawdu'))
-    return 'border-bad-line bg-bad-soft text-bad-ink';
-  return 'border-warn-line bg-warn-soft text-warn-ink';
+    return 'border-rose-300 bg-rose-50 text-rose-800';
+  return 'border-amber-300 bg-amber-50 text-amber-800';
 }
 
 export default function VerifiedEvidencePanel({
@@ -88,94 +77,89 @@ export default function VerifiedEvidencePanel({
   };
 
   return (
-    <div className="app-body-text rounded-xl border border-line bg-surface p-5 space-y-4">
+    <div className="app-body-text rounded-xl border border-slate-200 bg-white p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3
-            className="app-ref-text text-sm font-semibold text-ink"
-            title="Verification extracts and checks Quran ayat, Asbab al-Nuzul, tafsir comparisons, hadith gradings and classical book citations, then saves them locally."
-          >
-            Verified evidence
+          <h3 className="app-ref-text inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            Verified Evidence Panel (Two-Pass MCP)
           </h3>
-          <p className="text-xs text-ink-3">
-            Notes are generated only from the items you keep checked.
+          <p className="text-xs text-slate-500">
+            <strong>Pass 1:</strong> Extract &amp; verify Quran Ayat, Asbab al-Nuzul, multi-Tafsir comparisons, Hadith gradings, and classical book citations in parallel into SQLite.{' '}
+            <strong>Pass 2:</strong> Generate notes instantly using only your approved items.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={source}
             onChange={(e) => setSource(e.target.value as typeof source)}
-            className="rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-xs font-medium text-ink-2"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700"
           >
-            <option value="transcript">From transcript</option>
-            <option value="detailed">From detailed notes</option>
-            <option value="concise">From concise notes</option>
+            <option value="transcript">From Transcript</option>
+            <option value="detailed">From Detailed Notes</option>
+            <option value="concise">From Concise Notes</option>
           </select>
           <button
             onClick={() => onRunPass1(source)}
             disabled={verifying}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 ${
-              total > 0
-                ? 'border border-line-strong text-ink hover:bg-subtle'
-                : 'bg-accent text-on-accent hover:bg-accent-strong'
-            }`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
           >
             {verifying ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Verifying...
+                Verifying MCPs...
               </>
             ) : (
               <>
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {total > 0 ? 'Re-verify evidence' : 'Verify evidence'}
+                <BookOpenCheck className="h-3.5 w-3.5" />
+                {total > 0 ? 'Re-Run Pass 1 (MCP)' : 'Run Pass 1 (Verify MCP)'}
               </>
             )}
           </button>
           {total > 0 && (
             <button
               onClick={onGoToNotes}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Go to notes
+              Proceed to Pass 2 (Notes)
             </button>
           )}
         </div>
       </div>
 
       {saving && (
-        <div className="inline-flex items-center gap-1.5 text-2xs font-medium text-accent-ink">
+        <div className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1 text-[11px] font-medium text-blue-700">
           <Save className="h-3 w-3" />
           Saving approved evidence...
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg bg-bad-soft px-3 py-2 text-xs text-bad-ink">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
           {error}
         </div>
       )}
 
       {total === 0 ? (
-        <div className="p-8 text-center text-xs text-ink-3">
-          No evidence yet. Verify to pull canonical Quran ayat, Asbab al-Nuzul, tafsir comparisons, hadith gradings and classical book citations.
+        <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+          No cached MCP evidence yet. Click <strong>Run Pass 1 (Verify MCP)</strong> to pull canonical Quran Ayat, Asbab al-Nuzul, Tafsir comparisons, Hadith gradings, and classical book citations.
         </div>
       ) : (
         <div className="space-y-5">
           {/* QURAN SECTION */}
           {quran.length > 0 && (
             <div className="space-y-2.5">
-              <h4 className="app-ref-text text-xs font-semibold text-ink-2">
-                Quranic ayat, Asbab al-Nuzul &amp; tafsir ({quran.length})
+              <h4 className="app-ref-text text-xs font-bold uppercase tracking-wide text-blue-800">
+                Quranic Ayat, Asbab al-Nuzul &amp; Tafsir ({quran.length})
               </h4>
               {quran.map((q, idx) => (
                 <div
                   key={idx}
                   className={`rounded-xl border p-3.5 space-y-2 ${
                     q.include === false
-                      ? 'border-line bg-sunken opacity-60'
-                      : 'border-accent-line bg-accent-soft'
+                      ? 'border-slate-200 bg-slate-50 opacity-60'
+                      : 'border-blue-200 bg-blue-50/30'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -190,22 +174,18 @@ export default function VerifiedEvidencePanel({
                             )
                           )
                         }
-                        className="rounded border-line-strong text-accent-ink"
-                        title="Include in note generation"
+                        className="rounded border-slate-300 text-blue-600"
+                        title="Include in Pass 2 note generation"
                       />
                       <span
                         dir={isMostlyAr(q.reference) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(q.reference) ? 'ar' : undefined}
-                        className={`font-bold text-ink ${isMostlyAr(q.reference) ? 'app-arabic-body !text-[1rem] !leading-[1.7]' : 'app-ref-text text-xs'}`}
+                        className={`font-bold text-slate-900 ${isMostlyAr(q.reference) ? 'app-arabic-body !text-[1rem] !leading-[1.7]' : 'app-ref-text text-xs'}`}
                       >
                         {q.reference}
                       </span>
-                      <span
-                        className={`app-ref-text text-2xs font-semibold ${
-                          q.status === 'verified' ? 'text-ink-2' : 'rounded-sm bg-warn-soft px-2 py-0.5 text-warn-ink'
-                        }`}
-                      >
-                        {statusLabel(q.status)}
+                      <span className="app-ref-text rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                        {q.status}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -214,7 +194,7 @@ export default function VerifiedEvidencePanel({
                           href={q.source_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="app-ref-text inline-flex items-center gap-1 text-2xs font-medium text-accent-ink hover:underline"
+                          className="app-ref-text inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:underline"
                         >
                           Quran.com <ExternalLink className="h-3 w-3" />
                         </a>
@@ -223,7 +203,7 @@ export default function VerifiedEvidencePanel({
                         onClick={() =>
                           updateList('quran', (list) => list.filter((_, i) => i !== idx))
                         }
-                        className="text-ink-3 hover:text-bad-ink"
+                        className="text-slate-400 hover:text-rose-600"
                         title="Remove item"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -231,8 +211,8 @@ export default function VerifiedEvidencePanel({
                     </div>
                   </div>
                   {q.quote_in_notes && (
-                    <div className="space-y-0.5 text-ink-2">
-                      <span dir="ltr" className="app-ref-text block text-2xs font-bold">In notes</span>
+                    <div className="space-y-0.5 text-slate-600">
+                      <span dir="ltr" className="app-ref-text block text-[11px] font-bold">In Notes</span>
                       <p
                         dir={isMostlyAr(q.quote_in_notes) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(q.quote_in_notes) ? 'ar' : undefined}
@@ -247,22 +227,22 @@ export default function VerifiedEvidencePanel({
                     </div>
                   )}
                   {q.verified_arabic && (
-                    <p dir="rtl" lang="ar" className="app-quran-arabic rounded-lg bg-surface px-3 py-2.5 text-right text-ink">
+                    <p dir="rtl" lang="ar" className="app-quran-arabic rounded-lg border border-slate-100 bg-white px-3 py-2.5 text-right text-slate-900">
                       {q.verified_arabic}
                     </p>
                   )}
                   {q.verified_translation && (
-                    <p className="app-body-text text-xs italic text-ink-2">{q.verified_translation}</p>
+                    <p className="app-body-text text-xs italic text-slate-700">{q.verified_translation}</p>
                   )}
                   {q.asbab_nuzul && (
-                    <div className="rounded-lg bg-warn-soft px-3 py-2 text-warn-ink">
-                      <div dir="ltr" className="app-ref-text mb-1 text-2xs font-bold">
-                        Revelation context (Asbab al-Nuzul)
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-amber-900">
+                      <div dir="ltr" className="app-ref-text mb-1 text-[11px] font-bold">
+                        Revelation Context (Asbab al-Nuzul)
                       </div>
                       <p
                         dir={isMostlyAr(q.asbab_nuzul) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(q.asbab_nuzul) ? 'ar' : undefined}
-                        className={isMostlyAr(q.asbab_nuzul) ? 'app-arabic-body text-right' : 'app-body-text text-2xs leading-relaxed'}
+                        className={isMostlyAr(q.asbab_nuzul) ? 'app-arabic-body text-right' : 'app-body-text text-[11px] leading-relaxed'}
                       >
                         {q.asbab_nuzul}
                       </p>
@@ -273,18 +253,18 @@ export default function VerifiedEvidencePanel({
                       {q.tafsirs.map((tf, ti) => (
                         <div
                           key={ti}
-                          className={`rounded-lg bg-surface p-3 text-ink-2 ${
+                          className={`rounded-lg border border-slate-200 bg-white p-3 text-slate-700 ${
                             q.tafsirs!.length > 1 && q.tafsirs!.length % 2 === 1 && ti === q.tafsirs!.length - 1
                               ? 'md:col-span-2'
                               : ''
                           }`}
                         >
-                          <div className="app-ref-text mb-1.5 text-2xs font-bold text-info-ink">{tf.source}</div>
+                          <div className="app-ref-text mb-1.5 text-[11px] font-bold text-indigo-700">{tf.source}</div>
                           <p
                             dir={isMostlyAr(tf.text) ? 'rtl' : 'auto'}
                             lang={isMostlyAr(tf.text) ? 'ar' : undefined}
                             className={`whitespace-pre-line ${
-                              isMostlyAr(tf.text) ? 'app-arabic-body text-right' : 'app-body-text text-2xs leading-relaxed'
+                              isMostlyAr(tf.text) ? 'app-arabic-body text-right' : 'app-body-text text-[11px] leading-relaxed'
                             }`}
                           >
                             {formatTafsirText(tf.text)}
@@ -301,16 +281,16 @@ export default function VerifiedEvidencePanel({
           {/* HADITH SECTION */}
           {hadith.length > 0 && (
             <div className="space-y-2.5">
-              <h4 className="app-ref-text text-xs font-semibold text-ink-2">
-                Hadith &amp; authenticity gradings ({hadith.length})
+              <h4 className="app-ref-text text-xs font-bold uppercase tracking-wide text-emerald-800">
+                Hadith &amp; Authenticity Gradings ({hadith.length})
               </h4>
               {hadith.map((h, idx) => (
                 <div
                   key={idx}
                   className={`rounded-xl border p-3.5 space-y-2 ${
                     h.include === false
-                      ? 'border-line bg-sunken opacity-60'
-                      : 'border-ok-line bg-ok-soft'
+                      ? 'border-slate-200 bg-slate-50 opacity-60'
+                      : 'border-emerald-200 bg-emerald-50/30'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -325,17 +305,17 @@ export default function VerifiedEvidencePanel({
                             )
                           )
                         }
-                        className="rounded border-line-strong text-ok-ink"
+                        className="rounded border-slate-300 text-emerald-600"
                       />
                       <span
                         dir={isMostlyAr(h.reference) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(h.reference) ? 'ar' : undefined}
-                        className={`font-bold text-ink ${isMostlyAr(h.reference) ? 'app-arabic-body !text-[1rem] !leading-[1.7]' : 'app-ref-text text-xs'}`}
+                        className={`font-bold text-slate-900 ${isMostlyAr(h.reference) ? 'app-arabic-body !text-[1rem] !leading-[1.7]' : 'app-ref-text text-xs'}`}
                       >
                         {h.reference}
                       </span>
                       <span
-                        className={`app-ref-text rounded-sm border px-2 py-0.5 text-2xs font-bold ${gradingBadgeClass(
+                        className={`app-ref-text rounded-full border px-2 py-0.5 text-[10px] font-bold ${gradingBadgeClass(
                           h.grading
                         )}`}
                       >
@@ -349,7 +329,7 @@ export default function VerifiedEvidencePanel({
                           href={h.source_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="app-ref-text inline-flex items-center gap-1 text-2xs font-medium text-accent-ink hover:underline"
+                          className="app-ref-text inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:underline"
                         >
                           Source <ExternalLink className="h-3 w-3" />
                         </a>
@@ -358,16 +338,15 @@ export default function VerifiedEvidencePanel({
                         onClick={() =>
                           updateList('hadith', (list) => list.filter((_, i) => i !== idx))
                         }
-                        className="text-ink-3 hover:text-bad-ink"
-                        title="Remove item"
+                        className="text-slate-400 hover:text-rose-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
                   {h.quote_in_notes && (
-                    <div className="space-y-0.5 text-ink-2">
-                      <span dir="ltr" className="app-ref-text block text-2xs font-bold">In notes</span>
+                    <div className="space-y-0.5 text-slate-600">
+                      <span dir="ltr" className="app-ref-text block text-[11px] font-bold">In Notes</span>
                       <p
                         dir={isMostlyAr(h.quote_in_notes) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(h.quote_in_notes) ? 'ar' : undefined}
@@ -385,7 +364,7 @@ export default function VerifiedEvidencePanel({
                     <p
                       dir={isMostlyAr(h.verified_text) ? 'rtl' : 'auto'}
                       lang={isMostlyAr(h.verified_text) ? 'ar' : undefined}
-                      className={`rounded-lg bg-surface p-2.5 text-ink whitespace-pre-line ${
+                      className={`rounded-lg bg-white border border-slate-200 p-2.5 text-slate-800 whitespace-pre-line ${
                         isMostlyAr(h.verified_text) ? 'app-hadith-arabic text-right' : 'app-body-text text-xs leading-relaxed'
                       }`}
                     >
@@ -393,13 +372,13 @@ export default function VerifiedEvidencePanel({
                     </p>
                   )}
                   {h.source_title && (
-                    <div className="flex flex-wrap items-baseline gap-1.5 text-ok-ink">
-                      <span dir="ltr" className="app-ref-text text-2xs font-semibold">Source:</span>
+                    <div className="flex flex-wrap items-baseline gap-1.5 text-emerald-800">
+                      <span dir="ltr" className="app-ref-text text-[11px] font-semibold">Source:</span>
                       <span
                         dir={isMostlyAr(h.source_title) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(h.source_title) ? 'ar' : undefined}
                         className={`font-medium ${
-                          isMostlyAr(h.source_title) ? 'app-arabic-body !text-[0.95rem]' : 'app-ref-text text-2xs'
+                          isMostlyAr(h.source_title) ? 'app-arabic-body !text-[0.95rem]' : 'app-ref-text text-[11px]'
                         }`}
                       >
                         {h.source_title}
@@ -414,16 +393,16 @@ export default function VerifiedEvidencePanel({
           {/* CLASSICAL BOOK / SALAF CITATIONS */}
           {salaf.length > 0 && (
             <div className="space-y-2.5">
-              <h4 className="app-ref-text text-xs font-semibold text-ink-2">
-                Classical books &amp; Salaf citations ({salaf.length})
+              <h4 className="app-ref-text text-xs font-bold uppercase tracking-wide text-purple-800">
+                Classical Books &amp; Salaf Citations ({salaf.length})
               </h4>
               {salaf.map((s, idx) => (
                 <div
                   key={idx}
                   className={`rounded-xl border p-3.5 space-y-2 ${
                     s.include === false
-                      ? 'border-line bg-sunken opacity-60'
-                      : 'border-info-line bg-info-soft'
+                      ? 'border-slate-200 bg-slate-50 opacity-60'
+                      : 'border-purple-200 bg-purple-50/30'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -438,22 +417,22 @@ export default function VerifiedEvidencePanel({
                             )
                           )
                         }
-                        className="rounded border-line-strong text-info-ink"
+                        className="rounded border-slate-300 text-purple-600"
                       />
                       <span
                         dir={isMostlyAr(s.reference) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(s.reference) ? 'ar' : undefined}
-                        className={`font-bold text-ink ${isMostlyAr(s.reference) ? 'app-arabic-body !text-[1rem] !leading-[1.7]' : 'app-ref-text text-xs'}`}
+                        className={`font-bold text-slate-900 ${isMostlyAr(s.reference) ? 'app-arabic-body !text-[1rem] !leading-[1.7]' : 'app-ref-text text-xs'}`}
                       >
                         {s.reference}
                       </span>
                       <span
                         dir={isMostlyAr(s.source_title || s.status) ? 'rtl' : 'ltr'}
-                        className={`font-semibold text-info-ink ${
-                          isMostlyAr(s.source_title || s.status) ? 'app-arabic-body !text-[0.85rem] !leading-[1.5]' : 'app-ref-text text-2xs'
+                        className={`rounded-full bg-white border border-slate-200 px-2 py-0.5 font-semibold text-purple-700 ${
+                          isMostlyAr(s.source_title || s.status) ? 'app-arabic-body !text-[0.85rem] !leading-[1.5]' : 'app-ref-text text-[10px]'
                         }`}
                       >
-                        {s.source_title || statusLabel(s.status)}
+                        {s.source_title || s.status}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -462,7 +441,7 @@ export default function VerifiedEvidencePanel({
                           href={s.source_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="app-ref-text inline-flex items-center gap-1 text-2xs font-medium text-accent-ink hover:underline"
+                          className="app-ref-text inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 hover:underline"
                         >
                           Source <ExternalLink className="h-3 w-3" />
                         </a>
@@ -471,16 +450,15 @@ export default function VerifiedEvidencePanel({
                         onClick={() =>
                           updateList('salaf_tafsir', (list) => list.filter((_, i) => i !== idx))
                         }
-                        className="text-ink-3 hover:text-bad-ink"
-                        title="Remove item"
+                        className="text-slate-400 hover:text-rose-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
                   {s.quote_in_notes && (
-                    <div className="space-y-0.5 text-ink-2">
-                      <span dir="ltr" className="app-ref-text block text-2xs font-bold">In notes</span>
+                    <div className="space-y-0.5 text-slate-600">
+                      <span dir="ltr" className="app-ref-text block text-[11px] font-bold">In Notes</span>
                       <p
                         dir={isMostlyAr(s.quote_in_notes) ? 'rtl' : 'ltr'}
                         lang={isMostlyAr(s.quote_in_notes) ? 'ar' : undefined}
@@ -497,7 +475,7 @@ export default function VerifiedEvidencePanel({
                   <p
                     dir={isMostlyAr(s.verified_text) ? 'rtl' : 'auto'}
                     lang={isMostlyAr(s.verified_text) ? 'ar' : undefined}
-                    className={`rounded-lg bg-surface p-2.5 text-ink whitespace-pre-line ${
+                    className={`rounded-lg bg-white border border-slate-200 p-2.5 text-slate-800 whitespace-pre-line ${
                       isMostlyAr(s.verified_text) ? 'app-arabic-body text-right' : 'app-body-text text-xs leading-relaxed'
                     }`}
                   >

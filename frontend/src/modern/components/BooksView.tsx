@@ -1,0 +1,444 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, BookOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Dialog } from '../ui/Dialog';
+import { PdfInkReader } from './PdfInkReader';
+import { OfflineBookReader } from './OfflineBookReader';
+
+interface OfflineBook {
+  book_id: string;
+  title_ar: string;
+  author_ar: string;
+  category_ar: string;
+  page_count: number;
+  size_kb: number;
+}
+
+interface Book {
+  id: number;
+  title_en: string;
+  title_ar: string;
+  author_en: string;
+  author_ar: string;
+  description_en: string;
+  category: string;
+  pdf_url: string;
+  pdf_url_ar: string;
+}
+
+const CATEGORIES = ['All', 'Aqeedah', 'Hadith', 'Fiqh', 'Usul al-Fiqh', 'Tafsir', 'Adab', 'Seerah', 'General'];
+
+export function BooksView() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [category, setCategory] = useState('All');
+  const [q, setQ] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Book | null>(null);
+  const [offlineBooks, setOfflineBooks] = useState<OfflineBook[]>([]);
+  const [activeOfflineId, setActiveOfflineId] = useState<string | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+
+  const [titleEn, setTitleEn] = useState('');
+  const [titleAr, setTitleAr] = useState('');
+  const [authorEn, setAuthorEn] = useState('');
+  const [descEn, setDescEn] = useState('');
+  const [newCat, setNewCat] = useState('Aqeedah');
+
+  const loadBooks = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (category !== 'All') params.set('category', category);
+      if (q.trim()) params.set('q', q.trim());
+      const res = await fetch(`/api/books?${params.toString()}`);
+      const data = await res.json();
+      setBooks(Array.isArray(data.books) ? data.books : []);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadOfflineBooks = async () => {
+    try {
+      const res = await fetch('/api/sources/shamela4/offline');
+      const data = await res.json();
+      setOfflineBooks(Array.isArray(data.books) ? data.books : []);
+    } catch {
+      setOfflineBooks([]);
+    }
+  };
+
+  useEffect(() => {
+    void loadOfflineBooks();
+  }, []);
+
+  const handleDeleteOffline = async (bookId: string) => {
+    if (!window.confirm('Remove this offline Shamela4 book from your books library?')) return;
+    await fetch(`/api/sources/shamela4/offline/${encodeURIComponent(bookId)}`, { method: 'DELETE' });
+    if (activeOfflineId === bookId) setActiveOfflineId(null);
+    await loadOfflineBooks();
+  };
+
+  useEffect(() => {
+    const t = setTimeout(() => void loadBooks(), 150);
+    return () => clearTimeout(t);
+  }, [category, q]);
+
+  const handleAddBook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!titleEn.trim()) return;
+    const res = await fetch('/api/books', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title_en: titleEn.trim(),
+        title_ar: titleAr.trim(),
+        author_en: authorEn.trim(),
+        description_en: descEn.trim(),
+        category: newCat,
+      }),
+    });
+    if (res.ok) {
+      setTitleEn('');
+      setTitleAr('');
+      setAuthorEn('');
+      setDescEn('');
+      setShowAdd(false);
+      await loadBooks();
+    }
+  };
+
+  const handleUploadPdf = async (bookId: number, edition: 'en' | 'ar', file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('edition', edition);
+    const res = await fetch(`/api/books/${bookId}/upload-pdf`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (res.ok && data.book) {
+      setSelected(data.book);
+      setBooks((prev) => prev.map((b) => (b.id === bookId ? data.book : b)));
+    }
+  };
+
+  const handleDeleteBook = async (bookId: number) => {
+    if (!window.confirm('Delete this book and its PDF files?')) return;
+    const res = await fetch(`/api/books/${bookId}`, { method: 'DELETE' });
+    if (res.ok) {
+      setSelected(null);
+      await loadBooks();
+    }
+  };
+
+  if (activeOfflineId) {
+    return (
+      <OfflineBookReader
+        bookId={activeOfflineId}
+        onBack={() => setActiveOfflineId(null)}
+      />
+    );
+  }
+
+  if (selected) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button aria-label="Back to your books library"
+              onClick={() => setSelected(null)}
+              className="rounded-lg border border-line p-2 text-ink-2 hover:bg-sunken"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold text-ink">{selected.title_en}</h1>
+                <span className="text-2xs font-semibold text-ink-2">
+                  {selected.category}
+                </span>
+              </div>
+              {selected.title_ar && (
+                <div
+                  className="text-sm text-ink-2"
+                  dir="rtl"
+                  style={{ fontFamily: 'var(--font-books-arabic)' }}
+                >
+                  {selected.title_ar}
+                </div>
+              )}
+              {selected.author_en && (
+                <p className="text-xs text-ink-3">{selected.author_en}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-line bg-sunken px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-subtle">
+              <Upload className="h-3.5 w-3.5" />
+              {selected.pdf_url ? 'Replace EN PDF' : 'Upload EN PDF'}
+              <input
+                type="file"
+                accept=".pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void handleUploadPdf(selected.id, 'en', f);
+                }}
+              />
+            </label>
+            <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle">
+              <Upload className="h-3.5 w-3.5" />
+              {selected.pdf_url_ar ? 'Replace AR PDF' : 'Upload AR PDF'}
+              <input
+                type="file"
+                accept=".pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void handleUploadPdf(selected.id, 'ar', f);
+                }}
+              />
+            </label>
+            <button
+              onClick={() => void handleDeleteBook(selected.id)}
+              className="rounded-lg border border-bad-line p-2 text-bad-ink hover:bg-bad-soft"
+              title="Delete book"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <PdfInkReader bookId={selected.id} pdfUrl={selected.pdf_url} pdfUrlAr={selected.pdf_url_ar} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Books library</h1>
+        </div>
+        <button
+          onClick={() => setShowAdd(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+        >
+          <Plus className="h-4 w-4" /> Add book
+        </button>
+      </div>
+
+      {/* Search + Category pills */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search books or authors..."
+            className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-sm focus:border-accent focus:outline-none"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setCategory(cat)}
+              className={`rounded-sm px-3 py-1 text-xs font-semibold transition ${
+                category === cat
+                  ? 'border border-accent bg-accent-soft text-accent-ink'
+                  : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="rounded-xl border border-line bg-surface p-8 text-center text-sm text-ink-3">
+          Loading books...
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {books.map((book) => (
+            <button
+              key={book.id}
+              onClick={() => setSelected(book)}
+              className="group flex flex-col justify-between rounded-xl border border-line bg-surface p-5 text-left transition hover:border-accent-line hover:shadow-md"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-2xs font-semibold text-ink-2">
+                    {book.category}
+                  </span>
+                  <div className="flex gap-x-3">
+                    {book.pdf_url && (
+                      <span className="text-2xs text-ink-3">EN PDF</span>
+                    )}
+                    {book.pdf_url_ar && (
+                      <span className="text-2xs text-ink-3">AR PDF</span>
+                    )}
+                  </div>
+                </div>
+                <h3 className="text-base font-bold text-ink group-hover:text-accent-ink">
+                  {book.title_en}
+                </h3>
+                {book.title_ar && (
+                  <p
+                    className="text-right text-base text-ink-2"
+                    dir="rtl"
+                    style={{ fontFamily: 'var(--font-books-arabic)' }}
+                  >
+                    {book.title_ar}
+                  </p>
+                )}
+                {book.author_en && (
+                  <p className="text-xs font-medium text-ink-3">{book.author_en}</p>
+                )}
+                {book.description_en && (
+                  <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">{book.description_en}</p>
+                )}
+              </div>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-accent-ink">
+                <BookOpen className="h-3.5 w-3.5" /> Open reader
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Offline Shamela4 Books Shelf (moved from Islamic Sources Hub) */}
+      {offlineBooks.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-bold text-ink" title="Reader colors can be changed in Settings">
+            Offline Shamela4 books ({offlineBooks.length})
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {offlineBooks
+              .filter((ob) => {
+                if (!q.trim()) return true;
+                const needle = q.trim().toLowerCase();
+                return (
+                  ob.title_ar.toLowerCase().includes(needle) ||
+                  ob.author_ar.toLowerCase().includes(needle) ||
+                  ob.category_ar.toLowerCase().includes(needle)
+                );
+              })
+              .map((ob) => (
+                <div
+                  key={ob.book_id}
+                  className="flex flex-col justify-between rounded-xl border border-ok-line bg-surface p-4 transition hover:border-ok-line hover:shadow-sm"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span dir="rtl" className="text-2xs font-semibold text-ink-2">
+                        {ob.category_ar || 'كتاب'}
+                      </span>
+                      <span dir="ltr" className="flex flex-wrap gap-x-3 tabular-nums text-2xs text-ink-3">
+                        <span>{ob.page_count} pages</span>
+                        <span>{ob.size_kb >= 1024 ? `${(ob.size_kb / 1024).toFixed(2)} MB` : `${ob.size_kb} KB`}</span>
+                      </span>
+                    </div>
+                    <h3 dir="rtl" lang="ar" className="app-hadith-arabic text-right !text-lg font-bold text-ink !leading-relaxed">
+                      {ob.title_ar}
+                    </h3>
+                    {ob.author_ar && (
+                      <p dir="rtl" lang="ar" className="app-arabic-body text-right !text-sm text-ink-2">
+                        {ob.author_ar}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveOfflineId(ob.book_id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" /> Read book
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteOffline(ob.book_id)}
+                      className="rounded-lg p-1.5 text-ink-3 hover:bg-bad-soft hover:text-bad-ink"
+                      title="Remove offline book"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+
+      {showAdd && (
+        <Dialog bare title="Add book to library" className="dialog-md" onClose={() => setShowAdd(false)}>
+          <form
+            onSubmit={handleAddBook}
+            className="space-y-3 p-6"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-ink">Add book to library</h2>
+              <button aria-label="Close" type="button" onClick={() => setShowAdd(false)} className="text-ink-3 hover:text-ink-2">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <input
+              required
+              placeholder="Title (English)"
+              value={titleEn}
+              onChange={(e) => setTitleEn(e.target.value)}
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
+            />
+            <input
+              dir="rtl"
+              placeholder="عنوان الكتاب (العربية)"
+              value={titleAr}
+              onChange={(e) => setTitleAr(e.target.value)}
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
+            />
+            <input
+              placeholder="Author"
+              value={authorEn}
+              onChange={(e) => setAuthorEn(e.target.value)}
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
+            />
+            <select
+              value={newCat}
+              onChange={(e) => setNewCat(e.target.value)}
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
+            >
+              {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <textarea
+              rows={2}
+              placeholder="Short description..."
+              value={descEn}
+              onChange={(e) => setDescEn(e.target.value)}
+              className="w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAdd(false)}
+                className="rounded-lg border border-line px-4 py-2 text-xs font-semibold text-ink-2"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+              >
+                Save book
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </div>
+  );
+}

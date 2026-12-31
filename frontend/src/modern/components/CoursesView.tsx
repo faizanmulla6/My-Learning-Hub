@@ -1,0 +1,506 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  FolderOpen,
+  GitBranch,
+  LayoutGrid,
+  List,
+  Pencil,
+  Play,
+  PlusCircle,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { api } from '../api';
+import { Cover } from '../ui/Cover';
+import { CourseRoadmapView } from './CourseRoadmapView';
+import { CourseResourcesPanel } from './CourseResources';
+import { CourseExamView } from './CourseExamView';
+import { SubjectSelect } from './SubjectPicker';
+import type { Lecture } from '../types';
+
+interface Props {
+  lectures: Lecture[];
+  onOpenLecture: (id: number) => void;
+  onGoImport: () => void;
+  onUpdated: () => void;
+  initialSubject?: string;
+}
+
+interface CourseGroup {
+  course: string;
+  subject: string;
+  lectures: Lecture[];
+  completedCount: number;
+  notesReadyCount: number;
+  thumbnail: string;
+}
+
+export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, initialSubject = 'All' }: Props) {
+  const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+  const [examCourse, setExamCourse] = useState<string | null>(null);
+  const [subjectFilter, setSubjectFilter] = useState<string>(initialSubject);
+  const [courseSearch, setCourseSearch] = useState<string>('');
+  const [lessonLayout, setLessonLayout] = useState<'grid' | 'list' | 'roadmap'>('grid');
+  const [courseActionMsg, setCourseActionMsg] = useState<string>('');
+
+  const handleRenameCourse = async (courseName: string) => {
+    const next = window.prompt('Rename course to:', courseName)?.trim();
+    if (!next || next === courseName) return;
+    try {
+      await api.renameCourse(courseName, next);
+      if (selectedCourse === courseName) setSelectedCourse(next);
+      setCourseActionMsg(`Renamed "${courseName}" to "${next}".`);
+      setTimeout(() => setCourseActionMsg(''), 3500);
+      await onUpdated();
+    } catch (err) {
+      window.alert((err as Error).message);
+    }
+  };
+
+  const handleDeleteCourse = async (courseName: string, count: number) => {
+    if (
+      !window.confirm(
+        `Delete the entire course "${courseName}" (${count} lecture${
+          count === 1 ? '' : 's'
+        }) along with its transcripts, notes, and flashcards? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await api.deleteCourse(courseName);
+      if (selectedCourse === courseName) setSelectedCourse(null);
+      setCourseActionMsg(`Deleted course "${courseName}".`);
+      setTimeout(() => setCourseActionMsg(''), 3500);
+      await onUpdated();
+    } catch (err) {
+      window.alert((err as Error).message);
+    }
+  };
+
+  const courses = useMemo<CourseGroup[]>(() => {
+    const map = new Map<string, CourseGroup>();
+    for (const lec of lectures) {
+      const cName = lec.course || 'Uncategorized';
+      const existing = map.get(cName);
+      if (existing) {
+        existing.lectures.push(lec);
+        if (lec.is_completed === 1) existing.completedCount += 1;
+        if (lec.status === 'notes_ready') existing.notesReadyCount += 1;
+      } else {
+        map.set(cName, {
+          course: cName,
+          subject: lec.subject || 'General',
+          lectures: [lec],
+          completedCount: lec.is_completed === 1 ? 1 : 0,
+          notesReadyCount: lec.status === 'notes_ready' ? 1 : 0,
+          thumbnail: lec.thumbnail_url,
+        });
+      }
+    }
+    const list = Array.from(map.values());
+    for (const g of list) {
+      g.lectures.sort((a, b) => {
+        const oa = a.course_order || 0;
+        const ob = b.course_order || 0;
+        if (oa > 0 && ob > 0) return oa - ob;
+        if (oa > 0) return -1;
+        if (ob > 0) return 1;
+        return a.id - b.id;
+      });
+    }
+    return list.sort((a, b) => b.lectures.length - a.lectures.length);
+  }, [lectures]);
+
+  const subjects = useMemo(
+    () => Array.from(new Set(courses.map((c) => c.subject))).sort(),
+    [courses]
+  );
+
+  const visibleCourses = useMemo(() => {
+    const q = courseSearch.trim().toLowerCase();
+    return courses.filter((c) => {
+      if (subjectFilter !== 'All' && c.subject !== subjectFilter) return false;
+      if (!q) return true;
+      return (
+        c.course.toLowerCase().includes(q) ||
+        c.subject.toLowerCase().includes(q) ||
+        c.lectures.some((l) => l.title.toLowerCase().includes(q))
+      );
+    });
+  }, [courses, subjectFilter, courseSearch]);
+
+  const activeGroup = useMemo(
+    () => (selectedCourse ? courses.find((c) => c.course === selectedCourse) ?? null : null),
+    [courses, selectedCourse]
+  );
+
+  if (examCourse) {
+    const grp = courses.find((c) => c.course === examCourse);
+    return (
+      <CourseExamView
+        course={examCourse}
+        subject={grp?.subject || 'General'}
+        onBack={() => setExamCourse(null)}
+      />
+    );
+  }
+
+  if (activeGroup) {
+    const pct = Math.round(
+      (activeGroup.completedCount / Math.max(1, activeGroup.lectures.length)) * 100
+    );
+
+    return (
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5">
+          <div className="flex items-center gap-3">
+            <button aria-label="Back to courses"
+              onClick={() => setSelectedCourse(null)}
+              className="rounded-lg border border-line p-2 text-ink-2 hover:bg-sunken"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div>
+              <div className="w-56">
+                <SubjectSelect
+                  value={activeGroup.subject}
+                  onChange={async (next) => {
+                    try {
+                      await api.renameCourse(activeGroup.course, activeGroup.course, next);
+                      setSubjectFilter(next);
+                      await onUpdated();
+                    } catch (err) {
+                      window.alert((err as Error).message);
+                    }
+                  }}
+                />
+              </div>
+              <h1 className="text-2xl font-bold text-ink">{activeGroup.course}</h1>
+              <p className="flex flex-wrap gap-x-3 text-xs tabular-nums text-ink-3">
+                <span>{activeGroup.lectures.length} {activeGroup.lectures.length === 1 ? 'lecture' : 'lectures'}</span>
+                <span>{activeGroup.notesReadyCount} with AI notes</span>
+                <span>{activeGroup.completedCount} completed ({pct}%)</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setExamCourse(activeGroup.course)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+              title="Open comprehensive mastery exam for this course"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              Take exam
+            </button>
+            <button
+              onClick={() => handleRenameCourse(activeGroup.course)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken"
+              title="Rename course"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Rename
+            </button>
+            <button
+              onClick={() => handleDeleteCourse(activeGroup.course, activeGroup.lectures.length)}
+              className="inline-flex items-center gap-1 rounded-lg border border-bad-line bg-bad-soft px-2.5 py-1.5 text-xs font-medium text-bad-ink hover:bg-bad-line"
+              title="Delete entire course"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete
+            </button>
+            <div className="inline-flex rounded-lg border border-line bg-sunken p-0.5">
+              <button
+                onClick={() => setLessonLayout('grid')}
+                className={`rounded-md p-1.5 ${
+                  lessonLayout === 'grid' ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-3'
+                }`}
+                title="Grid view"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setLessonLayout('list')}
+                className={`rounded-md p-1.5 ${
+                  lessonLayout === 'list' ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-3'
+                }`}
+                title="List view"
+              >
+                <List className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setLessonLayout('roadmap')}
+                className={`rounded-md p-1.5 ${
+                  lessonLayout === 'roadmap' ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-3'
+                }`}
+                title="Roadmap view"
+              >
+                <GitBranch className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <CourseResourcesPanel key={activeGroup.course} course={activeGroup.course} />
+
+        {lessonLayout === 'roadmap' ? (
+          <CourseRoadmapView lectures={activeGroup.lectures} onOpenLecture={onOpenLecture} />
+        ) : lessonLayout === 'grid' ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {activeGroup.lectures.map((lec, idx) => (
+              <div
+                key={lec.id}
+                onClick={() => onOpenLecture(lec.id)}
+                className="group cursor-pointer overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent-line hover:shadow-sm"
+              >
+                <div className="relative aspect-video bg-subtle">
+                  {lec.thumbnail_url ? (
+                    <img
+                      src={lec.thumbnail_url}
+                      alt={lec.title}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Cover title={lec.title} />
+                  )}
+                  <span className="absolute top-2 left-2 rounded bg-inverse/80 px-2 py-0.5 tabular-nums text-2xs font-semibold text-on-inverse">
+                    #{idx + 1}
+                  </span>
+                  {lec.is_completed === 1 && (
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-ok px-2 py-0.5 text-2xs font-semibold text-on-fill">
+                      <CheckCircle2 className="h-3 w-3" /> Done
+                    </span>
+                  )}
+                </div>
+                <div className="p-4 space-y-1.5">
+                  <h3 className="line-clamp-2 text-sm font-bold text-ink group-hover:text-accent-ink">
+                    {lec.title}
+                  </h3>
+                  <div className="flex items-center justify-between text-2xs text-ink-3">
+                    <span>{lec.channel}</span>
+                    <span
+                      className={`font-semibold ${
+                        lec.status === 'notes_ready' ? 'text-ok-ink' : 'text-accent-ink'
+                      }`}
+                    >
+                      {lec.status === 'notes_ready' ? 'Notes ready' : 'Open studio'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+            {activeGroup.lectures.map((lec, idx) => (
+              <div
+                key={lec.id}
+                onClick={() => onOpenLecture(lec.id)}
+                className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 hover:bg-sunken"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-7 text-center tabular-nums text-xs text-ink-3">
+                    {idx + 1}
+                  </span>
+                  <img
+                    src={lec.thumbnail_url}
+                    alt=""
+                    className="h-11 w-20 rounded object-cover bg-subtle shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-ink">
+                      {lec.title}
+                    </h3>
+                    <p className="text-xs text-ink-3 truncate">{lec.channel}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {lec.status === 'notes_ready' && (
+                    <span className="inline-flex items-center gap-1 text-2xs font-semibold text-ok-ink">
+                      <FileText className="h-3 w-3" /> Notes ready
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink">
+                    <Play className="h-3 w-3" /> Study
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Academic</h1>
+        </div>
+
+        <button
+          onClick={onGoImport}
+          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+        >
+          <PlusCircle className="h-4 w-4" />
+          Add course or playlist
+        </button>
+      </div>
+
+      {/* Search + Subject Filter Pills */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink-3" />
+          <input
+            type="text"
+            value={courseSearch}
+            onChange={(e) => setCourseSearch(e.target.value)}
+            placeholder="Search courses or lectures..."
+            className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-xs focus:border-accent focus:outline-none"
+          />
+        </div>
+        {subjects.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setSubjectFilter('All')}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                subjectFilter === 'All'
+                  ? 'border-accent bg-accent-soft text-accent-ink'
+                  : 'border-line bg-surface text-ink-2 hover:bg-sunken'
+              }`}
+            >
+              All subjects ({courses.length})
+            </button>
+            {subjects.map((subj) => (
+              <button
+                key={subj}
+                onClick={() => setSubjectFilter(subj)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  subjectFilter === subj
+                    ? 'border-accent bg-accent-soft text-accent-ink'
+                    : 'border-line bg-surface text-ink-2 hover:bg-sunken'
+                }`}
+              >
+                {subj}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {courseActionMsg && (
+        <div className="rounded-xl border border-ok-line bg-ok-soft px-4 py-2 text-xs font-medium text-ok-ink">
+          {courseActionMsg}
+        </div>
+      )}
+
+      {/* Courses Grid */}
+      {visibleCourses.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line-strong bg-surface py-16 text-center space-y-3">
+          <FolderOpen className="mx-auto h-10 w-10 text-ink-3" />
+          <h3 className="text-sm font-bold text-ink">No courses yet</h3>
+          <p className="text-xs text-ink-3">
+            Import a YouTube playlist or lecture to create your first course.
+          </p>
+          <button
+            onClick={onGoImport}
+            className="rounded-lg border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink-2 hover:bg-sunken"
+          >
+            Import YouTube playlist
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleCourses.map((c) => {
+            const pct = Math.round(
+              (c.completedCount / Math.max(1, c.lectures.length)) * 100
+            );
+            return (
+              <div
+                key={c.course}
+                onClick={() => setSelectedCourse(c.course)}
+                className="group cursor-pointer flex flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-accent-line hover:shadow-md"
+              >
+                <div>
+                  <div className="relative aspect-video bg-subtle">
+                    {c.thumbnail ? (
+                      <img
+                        src={c.thumbnail}
+                        alt={c.course}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Cover title={c.subject} />
+                    )}
+                  </div>
+
+                  <div className="p-4 space-y-2">
+                    <h3 className="line-clamp-2 text-base font-bold text-ink group-hover:text-accent-ink">
+                      {c.course}
+                    </h3>
+                    <p className="flex flex-wrap gap-x-3 text-xs text-ink-3">
+                      <span>{c.subject}</span>
+                      <span>{c.lectures.length} {c.lectures.length === 1 ? 'lecture' : 'lectures'}</span>
+                      <span>{c.notesReadyCount} with AI notes</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="border-t border-line bg-sunken px-4 py-3 space-y-1.5">
+                  <div className="flex items-center justify-between text-2xs font-semibold">
+                    <span className="text-ink-2">Course progress</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="tabular-nums text-ok-ink">{pct}%</span>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExamCourse(c.course);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-0.5 text-2xs font-bold text-ink hover:bg-subtle"
+                        title="Comprehensive exam"
+                      >
+                        <ClipboardCheck className="h-3 w-3" /> Exam
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRenameCourse(c.course);
+                        }}
+                        className="rounded p-1 text-ink-3 hover:bg-line hover:text-ink-2"
+                        title="Rename course"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteCourse(c.course, c.lectures.length);
+                        }}
+                        className="rounded p-1 text-ink-3 hover:bg-bad-line hover:text-bad-ink"
+                        title="Delete entire course"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden bg-line">
+                    <div
+                      className="h-full bg-ok transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

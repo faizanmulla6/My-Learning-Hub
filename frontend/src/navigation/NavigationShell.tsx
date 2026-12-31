@@ -1,4 +1,4 @@
-import { Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Menu as MenuIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useAppearance } from '../theme/appearance.ts'
 import type { Lecture, ProgressDashboard, UserAccount } from '../types'
@@ -11,7 +11,7 @@ import { DOCK_LABELS, resizeNav } from './dock'
 import { DockHandle } from './DockHandle'
 import { NavItem } from './NavItem'
 import { NavMenu } from './NavMenu'
-import { AccountControl, AssistantLink, Clock, TodayLink } from './NavStatus'
+import { AccountControl, Clock, TodayLink } from './NavStatus'
 import { QuickFind } from './QuickFind'
 import type { Route } from './route'
 import { SideNav } from './SideNav'
@@ -62,12 +62,6 @@ export function NavigationShell(props: Props) {
   useEffect(() => setSheet(false), [route, phone])
 
   const account = (small: boolean) => <AccountControl user={user} onSignIn={onSignIn} onSignOut={onSignOut} iconOnly={small} />
-  const find = (label: boolean) => (
-    <button type="button" className="nav-item nav-item-small" onClick={() => setFinding(true)} aria-label={label ? undefined : 'Find'} title="Find (Ctrl or Cmd + K)">
-      <Search className="h-4 w-4" aria-hidden="true" />
-      {label && 'Find'}
-    </button>
-  )
   const handle = <DockHandle onMenu={(at) => setMenu({ at })} />
   const settings = (label: boolean) => <NavItem item={SETTINGS} iconOnly={!label} current={route.view === 'settings'} />
 
@@ -100,8 +94,6 @@ export function NavigationShell(props: Props) {
             </div>
             <SideNav route={route} subjects={subjects} iconOnly={iconOnly} />
             <div className="nav-foot">
-              {find(!iconOnly)}
-              <AssistantLink iconOnly={iconOnly} />
               {settings(!iconOnly)}
               {account(iconOnly)}
               {!small && (
@@ -124,8 +116,6 @@ export function NavigationShell(props: Props) {
             <Brand iconOnly={small} />
             <TopNav view={route.view} />
             <div className="nav-foot">
-              {find(false)}
-              <AssistantLink iconOnly />
               {settings(false)}
               {account(true)}
               {handle}
@@ -137,8 +127,6 @@ export function NavigationShell(props: Props) {
             <Taskbar route={route} recent={recent} onFind={() => setFinding(true)} onItemMenu={(at, item) => setMenu({ at, item })} />
             <div className="nav-foot">
               {!small && <TodayLink progress={progress} />}
-              {find(false)}
-              <AssistantLink iconOnly={small} />
               {account(true)}
               <Clock />
               {handle}
@@ -149,7 +137,6 @@ export function NavigationShell(props: Props) {
           <>
             <Brand />
             <div className="nav-foot">
-              {find(false)}
               <button type="button" className="nav-tool" aria-label="Open menu" aria-haspopup="dialog" onClick={() => setSheet(true)}>
                 <MenuIcon className="h-5 w-5" />
               </button>
@@ -167,7 +154,6 @@ export function NavigationShell(props: Props) {
           <div className="nav nav-in-sheet" onClick={(event) => (event.target as Element).closest('a') && setSheet(false)}>
             <SideNav route={route} subjects={subjects} iconOnly={false} />
             <div className="nav-foot">
-              <AssistantLink />
               {settings(true)}
               {account(false)}
             </div>

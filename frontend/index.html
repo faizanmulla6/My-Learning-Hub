@@ -12,16 +12,21 @@
     <script>
       // Set the theme before the first paint. theme/appearance.ts owns these keys.
       (function () {
+        try {
+          if (localStorage.getItem('mlh_ui_mode') === 'modern') {
+            location.replace('/modern.html' + (location.hash || ''))
+            return
+          }
+        } catch (e) {}
         var theme = 'classic'
         try {
           var saved = JSON.parse(localStorage.getItem('mlh_appearance') || 'null')
           var legacy = localStorage.getItem('mlh_ui_theme')
-          var dark = matchMedia('(prefers-color-scheme: dark)').matches
-          if (!saved) saved = { theme: legacy || 'system' }
-          theme = saved.theme === 'system' ? (dark ? saved.dark || 'dark' : saved.light || 'classic') : saved.theme
-          if (!/^[a-z]+$/.test(theme)) theme = 'classic'
+          var raw = (legacy || (saved && saved.theme) || 'classic')
+          if (raw === 'emerald' || raw === 'dark' || raw === 'light') theme = raw
         } catch (e) {}
-        document.documentElement.dataset.uiTheme = theme
+        if (theme === 'classic') document.documentElement.removeAttribute('data-ui-theme')
+        else document.documentElement.dataset.uiTheme = theme
       })()
     </script>
   </head>
