@@ -85,7 +85,7 @@ export function App() {
 
   const activeProviderLabel = active
     ? `${active.name}${active.config.model ? ` (${active.config.model})` : ''}`
-    : settings?.active_provider || 'Not configured';
+    : 'Not configured';
 
   const page = () => {
     switch (view) {
