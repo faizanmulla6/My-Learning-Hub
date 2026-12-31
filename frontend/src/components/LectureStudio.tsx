@@ -62,7 +62,7 @@ interface Props {
   onBack: () => void;
   onOpenLecture: (id: number) => void;
   onUpdated: () => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (section: 'assistant' | 'transcription') => void;
 }
 
 type StudioTab = 'ai_notes' | 'personal' | 'attachments' | 'flashcards' | 'intelligence' | 'evidence' | 'quiz' | 'chat' | 'mcp';
@@ -2065,7 +2065,7 @@ export function LectureStudio({
                     Transcribe Audio / Video with AssemblyAI
                   </p>
                   <button
-                    onClick={onOpenSettings}
+                    onClick={() => onOpenSettings('transcription')}
                     className="text-[11px] font-semibold text-indigo-700 hover:underline"
                   >
                     Configure API Key
@@ -2553,7 +2553,7 @@ export function LectureStudio({
             <div className="no-print flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
               <span>{notesError}</span>
               <button
-                onClick={onOpenSettings}
+                onClick={() => onOpenSettings('assistant')}
                 className="shrink-0 rounded-md bg-rose-700 px-3 py-1 font-semibold text-white hover:bg-rose-800"
               >
                 Open AI Settings

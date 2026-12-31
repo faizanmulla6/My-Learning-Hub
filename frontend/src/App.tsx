@@ -129,7 +129,7 @@ export function App() {
             onBack={() => go('courses')}
             onOpenLecture={openLecture}
             onUpdated={refreshLectures}
-            onOpenSettings={() => go('settings', 'assistant')}
+            onOpenSettings={(section) => go('settings', section)}
           />
         );
       case 'flashcards':
