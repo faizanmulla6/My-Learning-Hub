@@ -4,6 +4,7 @@
 @import "./styles/navigation.css";
 @import "./styles/components.css";
 @import "./styles/settings.css";
+@import "./styles/accessibility.css";
 
 /* Expose semantic tokens used by PR #1 feature modules (navigation, AI providers,
    LectureChat, System Check, AssemblyAI setup, Claude access) WITHOUT removing

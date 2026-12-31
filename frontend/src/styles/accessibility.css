@@ -1,0 +1,34 @@
+/* Keyboard focus and reduced motion. Both interfaces import this. */
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Old fields hide the browser outline on click. Keyboard users always get it back. */
+:is(input, select, textarea, button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* A frozen spinner reads as stuck, so it fades instead of turning. */
+  .animate-spin {
+    animation: breathe 1.6s ease-in-out infinite !important;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
