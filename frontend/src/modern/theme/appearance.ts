@@ -25,7 +25,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   pinned: 'dashboard,courses,library,flashcards',
 }
 
-/** index.html reads this key before the first paint. Keep the two in step. */
+/** index.html and modern.html read this key before the first paint. Keep the two in step. */
 const KEY = 'mlh_appearance'
 const LEGACY_THEME_KEY = 'mlh_ui_theme'
 /** Set while a change has not reached the server yet. */
@@ -82,8 +82,16 @@ export function resolveTheme(appearance: Appearance, systemIsDark: boolean): The
   return systemIsDark ? appearance.dark : appearance.light
 }
 
+/** Puts the saved choice on the page. Each interface can draw a different set of themes. */
+export type DrawTheme = (appearance: Appearance, systemIsDark: boolean) => void
+
+const drawAnyTheme: DrawTheme = (appearance, systemIsDark) => {
+  document.documentElement.dataset.uiTheme = resolveTheme(appearance, systemIsDark)
+}
+let draw = drawAnyTheme
+
 function paint() {
-  document.documentElement.dataset.uiTheme = resolveTheme(current, prefersDark().matches)
+  draw(current, prefersDark().matches)
 }
 
 function adopt(next: Appearance) {
@@ -104,7 +112,9 @@ async function sync() {
   }
 }
 
-export function initAppearance() {
+/** An interface that cannot draw a saved theme shows another one, but must never save that substitute. */
+export function initAppearance(drawTheme: DrawTheme = drawAnyTheme) {
+  draw = drawTheme
   adopt(load())
   prefersDark().addEventListener('change', paint)
 }

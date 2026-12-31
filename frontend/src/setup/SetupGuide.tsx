@@ -2,14 +2,13 @@ import { Check, Minus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AssistantPanel } from '../assistant/AssistantPanel'
 import { BrandMark } from '../navigation/Brand'
+import { ClassicThemePicker } from '../components/ClassicThemePicker'
 import { UiModePicker } from '../components/UiModePicker'
 import { DockPicker } from '../settings/DockPicker'
 import { ObsidianField } from '../settings/FilesSection'
 import { changeSettings, flushSettings, useSettings } from '../settings/settings-store'
 import { SheetSection } from '../settings/SheetSection'
 import { StudyFields } from '../settings/StudySection'
-import { setAppearance } from '../theme/appearance.ts'
-import { UI_THEME_OPTIONS, applyUiTheme, getStoredUiTheme, type UiThemeId } from '../uiTheme'
 import { TranscriptionPanel } from '../transcription/TranscriptionPanel'
 import type { SetupStep } from './setup-api'
 
@@ -127,38 +126,7 @@ export function SetupGuide({ onClose }: { onClose: () => void }) {
                 <UiModePicker />
               </SheetSection>
               <SheetSection title="Theme">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {UI_THEME_OPTIONS.map((t) => {
-                    const active = getStoredUiTheme() === t.id
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => {
-                          applyUiTheme(t.id as UiThemeId)
-                          setAppearance({ theme: t.id })
-                        }}
-                        className={`rounded-xl border p-3.5 text-left transition ${
-                          active
-                            ? 'border-accent bg-accent-soft ring-1 ring-accent'
-                            : 'border-line bg-surface hover:bg-subtle'
-                        }`}
-                      >
-                        <div className="mb-2 flex items-center gap-1.5">
-                          {t.swatches.map((hex, i) => (
-                            <span
-                              key={i}
-                              className="h-4 w-4 rounded-full border border-line-strong"
-                              style={{ backgroundColor: hex }}
-                            />
-                          ))}
-                        </div>
-                        <div className="text-xs font-bold text-ink">{t.name}</div>
-                        <div className="text-[11px] text-ink-3">{t.subtitle}</div>
-                      </button>
-                    )
-                  })}
-                </div>
+                <ClassicThemePicker />
               </SheetSection>
               <SheetSection title="Navigation">
                 <DockPicker />

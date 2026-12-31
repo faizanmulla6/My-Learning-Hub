@@ -1,3 +1,5 @@
+import type { DrawTheme } from './theme/appearance.ts';
+
 export type UiThemeId = 'classic' | 'emerald' | 'dark' | 'light';
 
 export interface UiThemeOption {
@@ -6,8 +8,6 @@ export interface UiThemeOption {
   subtitle: string;
   swatches: [string, string, string];
 }
-
-export const UI_THEME_STORAGE_KEY = 'mlh_ui_theme';
 
 export const UI_THEME_OPTIONS: UiThemeOption[] = [
   {
@@ -36,35 +36,17 @@ export const UI_THEME_OPTIONS: UiThemeOption[] = [
   },
 ];
 
-export function getStoredUiTheme(): UiThemeId {
-  try {
-    const raw = window.localStorage.getItem(UI_THEME_STORAGE_KEY);
-    if (raw === 'emerald' || raw === 'dark' || raw === 'light' || raw === 'classic') {
-      return raw;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return 'classic';
+/**
+ * The theme Classic shows for a saved choice. Modern shares that choice and has themes, and a
+ * "match system" option, that Classic does not. Those show as Cobalt here and stay saved as they are.
+ */
+export function classicTheme(saved: string): UiThemeId {
+  return UI_THEME_OPTIONS.find((option) => option.id === saved)?.id ?? 'classic';
 }
 
-export function applyUiTheme(theme: UiThemeId): void {
-  const safe: UiThemeId =
-    theme === 'emerald' || theme === 'dark' || theme === 'light' ? theme : 'classic';
-  if (safe === 'classic') {
-    document.documentElement.removeAttribute('data-ui-theme');
-  } else {
-    document.documentElement.setAttribute('data-ui-theme', safe);
-  }
-  try {
-    window.localStorage.setItem(UI_THEME_STORAGE_KEY, safe);
-  } catch {
-    // ignore storage errors
-  }
-}
-
-export function initUiTheme(): UiThemeId {
-  const t = getStoredUiTheme();
-  applyUiTheme(t);
-  return t;
-}
+/** Cobalt is the page without the attribute: themes/fahm.css restyles any page that has one. */
+export const drawClassicTheme: DrawTheme = ({ theme }) => {
+  const shown = classicTheme(theme);
+  if (shown === 'classic') document.documentElement.removeAttribute('data-ui-theme');
+  else document.documentElement.dataset.uiTheme = shown;
+};

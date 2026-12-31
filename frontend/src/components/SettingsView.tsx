@@ -20,8 +20,8 @@ import { DockPicker } from '../settings/DockPicker';
 import { LibraryAccess } from '../settings/LibraryAccess';
 import { SystemSection } from '../settings/SystemSection';
 import { useSettings as useSettingsStore } from '../settings/settings-store';
-import { setAppearance } from '../theme/appearance.ts';
 import { TranscriptionPanel } from '../transcription/TranscriptionPanel';
+import { ClassicThemePicker } from './ClassicThemePicker';
 import { BackupPanel } from './BackupPanel';
 import { UiModePicker } from './UiModePicker';
 import {
@@ -33,7 +33,6 @@ import {
   applyFontPreferences,
 } from '../fontPrefs';
 import { NotesSettings } from './NotesSettings';
-import { UI_THEME_OPTIONS, applyUiTheme, getStoredUiTheme, type UiThemeId } from '../uiTheme';
 import { READER_THEMES, getStoredReaderTheme, setStoredReaderTheme, type ReaderThemeId } from '../readerTheme';
 import type { AppSettings, FontPreferences, McpServerConfig, OutputLanguage } from '../types';
 
@@ -1014,47 +1013,10 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
               <div>
                 <h3 className="text-sm font-bold text-slate-900">UI Theme (Optional)</h3>
                 <p className="text-xs text-slate-500">
-                  Switch between the default Classic Cobalt UI and the optional <strong>Fahm Sanctuary</strong> themes. Changes apply instantly and save on this browser.
+                  Switch between the default Classic Cobalt UI and the optional <strong>Fahm Sanctuary</strong> themes. Changes apply instantly and are shared with Modern.
                 </p>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {UI_THEME_OPTIONS.map((t) => {
-                  const active = getStoredUiTheme() === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        applyUiTheme(t.id as UiThemeId);
-                        setAppearance({ theme: t.id });
-                        setSettings((prev) => (prev ? { ...prev } : prev));
-                      }}
-                      className={`rounded-xl border p-3.5 text-left transition ${
-                        active
-                          ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'
-                          : 'border-slate-200 bg-slate-50/50 hover:bg-slate-100'
-                      }`}
-                    >
-                      <div className="mb-2 flex items-center gap-1.5">
-                        {t.swatches.map((hex, i) => (
-                          <span
-                            key={i}
-                            className="h-4 w-4 rounded-full border border-slate-300/70"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                        {active && (
-                          <span className="ml-auto rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs font-bold text-slate-900">{t.name}</div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">{t.subtitle}</div>
-                    </button>
-                  );
-                })}
-              </div>
+              <ClassicThemePicker className="sm:grid-cols-2 lg:grid-cols-4" />
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">

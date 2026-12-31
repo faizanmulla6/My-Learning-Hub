@@ -10,7 +10,7 @@
     <title>My Learning Hub</title>
     <link rel="preload" href="/fonts/IBMPlexSans-400.woff2" as="font" type="font/woff2" crossorigin />
     <script>
-      // Set the theme before the first paint. theme/appearance.ts owns these keys.
+      // Set the theme before the first paint. theme/appearance.ts owns these keys and uiTheme.ts the rule.
       (function () {
         try {
           if (localStorage.getItem('mlh_ui_mode') === 'modern') {
@@ -21,9 +21,9 @@
         var theme = 'classic'
         try {
           var saved = JSON.parse(localStorage.getItem('mlh_appearance') || 'null')
-          var legacy = localStorage.getItem('mlh_ui_theme')
-          var raw = (legacy || (saved && saved.theme) || 'classic')
-          if (raw === 'emerald' || raw === 'dark' || raw === 'light') theme = raw
+          // Before the redesign the theme had its own key. It counts only until the new one exists.
+          var chosen = saved ? saved.theme : localStorage.getItem('mlh_ui_theme')
+          if (chosen === 'emerald' || chosen === 'dark' || chosen === 'light') theme = chosen
         } catch (e) {}
         if (theme === 'classic') document.documentElement.removeAttribute('data-ui-theme')
         else document.documentElement.dataset.uiTheme = theme
