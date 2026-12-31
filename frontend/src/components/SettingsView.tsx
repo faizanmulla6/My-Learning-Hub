@@ -20,6 +20,8 @@ import { AssistantPanel } from '../assistant/AssistantPanel';
 import { DockPicker } from '../settings/DockPicker';
 import { LibraryAccess } from '../settings/LibraryAccess';
 import { SystemSection } from '../settings/SystemSection';
+import { go } from '../navigation/route';
+import { classicSection, SECTION_ADDRESS } from '../settings/classic-sections';
 import { changedFields, type Draft } from '../settings/draft';
 import { changeSettings, flushSettings, useSettings as useSettingsStore } from '../settings/settings-store';
 import { type ApiError, asApiError } from '../http';
@@ -47,39 +49,6 @@ interface Props {
   onRunSetup?: () => void;
 }
 
-type SettingsSection = 'providers' | 'notes' | 'prompts' | 'fonts' | 'study' | 'mcp' | 'system' | 'claude';
-
-function mapInitialSection(raw?: string): SettingsSection {
-  switch ((raw || '').toLowerCase()) {
-    case 'assistant':
-    case 'providers':
-      return 'providers';
-    case 'notes':
-      return 'notes';
-    case 'prompts':
-      return 'prompts';
-    case 'fonts':
-    case 'reading':
-    case 'look':
-    case 'theme':
-    case 'navigation':
-      return 'fonts';
-    case 'study':
-    case 'files':
-      return 'study';
-    case 'mcp':
-      return 'mcp';
-    case 'system':
-    case 'transcription':
-      return 'system';
-    case 'claude':
-    case 'access':
-      return 'claude';
-    default:
-      return 'providers';
-  }
-}
-
 export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup }: Props) {
   // The store has what is saved. The draft has only what was edited here and still needs Save.
   const { settings: storeSettings } = useSettingsStore();
@@ -92,7 +61,8 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
       const shown = { ...storeSettings, ...prev };
       return { ...prev, ...changedFields(shown, update(shown) ?? shown) };
     });
-  const [section, setSection] = useState<SettingsSection>(() => mapInitialSection(initialSection));
+  // The address decides the tab, so links, Back and the interface switch all land in the right place.
+  const section = classicSection(initialSection);
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
@@ -106,10 +76,6 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
   const [obsidianSyncMsg, setObsidianSyncMsg] = useState('');
   const [selectedLangRule, setSelectedLangRule] = useState<OutputLanguage>('English');
   const [selectedFontLang, setSelectedFontLang] = useState<'all' | 'en' | 'ur' | 'ru' | 'ar'>('en');
-
-  useEffect(() => {
-    if (initialSection) setSection(mapInitialSection(initialSection));
-  }, [initialSection]);
 
   // Reloading, closing or switching interface would drop the draft, so let the browser ask first.
   useEffect(() => {
@@ -180,7 +146,7 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
 
       {/* Section Tabs */}
       <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1.5">
-        {[
+        {([
           { id: 'providers', label: 'AI Providers', icon: Sparkles },
           { id: 'notes', label: 'Notes Settings', icon: SlidersHorizontal },
           { id: 'prompts', label: 'Note Prompts', icon: FileCode2 },
@@ -189,12 +155,13 @@ export function SettingsView({ initialSection, onSaved, onDataReset, onRunSetup 
           { id: 'system', label: 'System & Audio', icon: Activity },
           { id: 'mcp', label: `MCP Verification (${(settings.mcp_servers || []).length})`, icon: PlugZap },
           { id: 'claude', label: 'Claude Access', icon: Bot },
-        ].map((t) => {
+        ] as const).map((t) => {
           const Icon = t.icon;
           return (
             <button
               key={t.id}
-              onClick={() => setSection(t.id as SettingsSection)}
+              aria-current={section === t.id ? 'page' : undefined}
+              onClick={() => go('settings', SECTION_ADDRESS[t.id])}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                 section === t.id
                   ? 'bg-blue-600 text-white'
