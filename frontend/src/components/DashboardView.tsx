@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -10,7 +9,6 @@ import {
   PlusCircle,
   Sparkles,
 } from 'lucide-react';
-import { api } from '../api';
 import type { Lecture, ProgressDashboard } from '../types';
 
 export type AppView =
@@ -29,6 +27,8 @@ export type AppView =
 
 interface Props {
   lectures: Lecture[];
+  /** Loaded once by App, which also shows it in the navigation. */
+  progress: ProgressDashboard | null;
   activeProviderLabel: string;
   onNavigate: (view: AppView) => void;
   onOpenLecture: (id: number) => void;
@@ -36,16 +36,11 @@ interface Props {
 
 export function DashboardView({
   lectures,
+  progress: dash,
   activeProviderLabel,
   onNavigate,
   onOpenLecture,
 }: Props) {
-  const [dash, setDash] = useState<ProgressDashboard | null>(null);
-
-  useEffect(() => {
-    api.getProgressDashboard().then(setDash).catch(() => {});
-  }, [lectures.length]);
-
   const uniqueCourses = new Set(lectures.map((l) => l.course || 'Uncategorized')).size;
   const notesReadyCount = lectures.filter((l) => l.status === 'notes_ready').length;
   const completedLectures = dash?.summary.completed_lectures ?? 0;

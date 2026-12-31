@@ -93,6 +93,7 @@ export function App() {
         return (
           <DashboardView
             lectures={lectures}
+            progress={progress}
             activeProviderLabel={activeProviderLabel}
             onNavigate={go}
             onOpenLecture={openLecture}
