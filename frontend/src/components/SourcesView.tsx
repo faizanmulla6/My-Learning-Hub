@@ -7,23 +7,23 @@ import {
   HardDrive,
   Library,
   Loader2,
-  Plus,
   Search,
+  Sparkles,
 } from 'lucide-react';
 import { Shamela4OfflineTab } from './Shamela4OfflineTab';
 import { FatwaSearchTab } from './FatwaSearchTab';
 import { PrimarySourcesTab } from './PrimarySourcesTab';
 
 const SHAMELA_CATEGORIES = [
-  { id: 0, label: 'All categories' },
+  { id: 0, label: 'All Categories' },
   { id: 1, label: 'Aqeedah (العقيدة)' },
   { id: 3, label: 'Tafsir (التفسير)' },
   { id: 6, label: 'Hadith (كتب السنة)' },
-  { id: 7, label: 'Hadith explanations (شروح الحديث)' },
+  { id: 7, label: 'Hadith Explanations (شروح الحديث)' },
   { id: 11, label: 'Usul al-Fiqh (أصول الفقه)' },
-  { id: 18, label: 'General fiqh (الفقه العام)' },
+  { id: 18, label: 'General Fiqh (الفقه العام)' },
   { id: 22, label: 'Fatawa (الفتاوى)' },
-  { id: 23, label: 'Adab & heart (الرقائق والآداب)' },
+  { id: 23, label: 'Adab & Heart (الرقائق والآداب)' },
   { id: 24, label: 'Seerah (السيرة النبوية)' },
 ];
 
@@ -185,7 +185,7 @@ export function SourcesView({ onGoBooks }: Props) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Import failed');
-      notify(`Imported "${title}" into your books library!`);
+      notify(`Imported "${title}" into Books Library!`);
     } catch (err) {
       notify((err as Error).message);
     } finally {
@@ -208,40 +208,43 @@ export function SourcesView({ onGoBooks }: Props) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Islamic sources</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Islamic Sources Hub</h1>
+          <p className="text-sm text-slate-500">
+            Curated <strong>Fatwa &amp; Scholar Search</strong>, <strong>QuranEnc / HadeethEnc / Al-Sa&apos;di</strong> primary APIs, <strong>Shamela</strong>, and <strong>Archive.org</strong> PDF import.
+          </p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => void handleDownloadBackup()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-2 hover:bg-sunken"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            <Download className="h-3.5 w-3.5" /> Download backup (JSON)
+            <Download className="h-3.5 w-3.5" /> Backup JSON
           </button>
           {onGoBooks && (
             <button
               onClick={onGoBooks}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-2 hover:bg-sunken"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
             >
-              <Library className="h-3.5 w-3.5" /> Open books library
+              <Library className="h-3.5 w-3.5" /> Open Books Library
             </button>
           )}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 rounded-xl border border-line bg-subtle p-1">
+      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
         <button
           onClick={() => setTab('fatwa')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-            tab === 'fatwa' ? 'bg-surface text-accent-ink shadow-sm' : 'text-ink-2 hover:text-ink'
+            tab === 'fatwa' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Globe className="h-3.5 w-3.5" /> Fatwa &amp; scholar search
+          <Globe className="h-3.5 w-3.5" /> Fatwa &amp; Scholar Search
         </button>
         <button
           onClick={() => setTab('primary')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-            tab === 'primary' ? 'bg-surface text-ok-ink shadow-sm' : 'text-ink-2 hover:text-ink'
+            tab === 'primary' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           <Library className="h-3.5 w-3.5" /> QuranEnc / HadeethEnc / Kutub
@@ -249,31 +252,31 @@ export function SourcesView({ onGoBooks }: Props) {
         <button
           onClick={() => setTab('shamela')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-            tab === 'shamela' ? 'bg-surface text-accent-ink shadow-sm' : 'text-ink-2 hover:text-ink'
+            tab === 'shamela' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Search className="h-3.5 w-3.5" /> Shamela live search
+          <Sparkles className="h-3.5 w-3.5" /> Shamela Live Search
         </button>
         <button
           onClick={() => setTab('shamela4')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-            tab === 'shamela4' ? 'bg-surface text-ok-ink shadow-sm' : 'text-ink-2 hover:text-ink'
+            tab === 'shamela4' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <HardDrive className="h-3.5 w-3.5" /> Offline Shamela4
+          <HardDrive className="h-3.5 w-3.5" /> Offline Shamela4 (8,500+)
         </button>
         <button
           onClick={() => setTab('archive')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-            tab === 'archive' ? 'bg-surface text-accent-ink shadow-sm' : 'text-ink-2 hover:text-ink'
+            tab === 'archive' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <BookOpen className="h-3.5 w-3.5" /> Archive.org PDF import
+          <BookOpen className="h-3.5 w-3.5" /> Archive.org PDF Import
         </button>
       </div>
 
       {msg && (
-        <div className="rounded-lg border border-ok-line bg-ok-soft px-4 py-2 text-xs font-semibold text-ok-ink">
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">
           {msg}
         </div>
       )}
@@ -293,59 +296,57 @@ export function SourcesView({ onGoBooks }: Props) {
         />
       ) : tab === 'shamela' ? (
         <div className="space-y-4">
-          <form onSubmit={handleShamelaSearch} className="grid gap-3 rounded-xl border border-line bg-surface p-4 md:grid-cols-12">
+          <form onSubmit={handleShamelaSearch} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-12">
             <input
               dir="rtl"
               value={sQuery}
               onChange={(e) => setSQuery(e.target.value)}
               placeholder="ابحث بعبارة عربية..."
-              className="rounded-lg border border-line-strong px-3 py-2 text-sm md:col-span-5"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm md:col-span-5"
             />
             <input
               value={sBook}
               onChange={(e) => setSBook(e.target.value)}
               placeholder="Book (optional)"
-              className="rounded-lg border border-line-strong px-3 py-2 text-xs md:col-span-2"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs md:col-span-2"
             />
             <input
               value={sAuthor}
               onChange={(e) => setSAuthor(e.target.value)}
               placeholder="Author (optional)"
-              className="rounded-lg border border-line-strong px-3 py-2 text-xs md:col-span-2"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs md:col-span-2"
             />
             <select
               value={sCat}
               onChange={(e) => setSCat(Number(e.target.value))}
-              className="rounded-lg border border-line-strong px-2 py-2 text-xs md:col-span-2"
+              className="rounded-lg border border-slate-300 px-2 py-2 text-xs md:col-span-2"
             >
               {SHAMELA_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>{c.label}</option>
               ))}
             </select>
-            <button
+            <button aria-label="Search Shamela"
               type="submit"
               disabled={sLoading}
-              aria-label="Search Shamela"
-              title="Search Shamela"
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60 md:col-span-1"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 md:col-span-1"
             >
               {sLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             </button>
           </form>
 
           {openPage && (
-            <div className="space-y-3 rounded-xl border border-ok-line bg-surface p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <div className="space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <h2 className="text-base font-bold text-ink">{openPage.title}</h2>
-                  {openPage.author && <p className="text-xs text-ink-3">{openPage.author}</p>}
+                  <h2 className="text-base font-bold text-slate-900">{openPage.title}</h2>
+                  {openPage.author && <p className="text-xs text-slate-500">{openPage.author}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {matns.length > 0 && (
                     <select
                       value={targetMatnId ?? ''}
                       onChange={(e) => setTargetMatnId(Number(e.target.value))}
-                      className="rounded-lg border border-line px-2 py-1 text-xs"
+                      className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
                     >
                       {matns.map((m) => (
                         <option key={m.id} value={m.id}>{m.title_en}</option>
@@ -354,16 +355,16 @@ export function SourcesView({ onGoBooks }: Props) {
                   )}
                   <button
                     onClick={() => void sendToHifz(openPage.title, openPage.text.slice(0, 1000))}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle"
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                   >
-                    <Plus className="h-3.5 w-3.5" /> Send to Hifz
+                    + Send to Hifz
                   </button>
                   {openPage.url && (
                     <a
                       href={openPage.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
                       <ExternalLink className="h-3.5 w-3.5" /> Source
                     </a>
@@ -373,7 +374,7 @@ export function SourcesView({ onGoBooks }: Props) {
               <pre
                 dir="rtl"
                 lang="ar"
-                className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-sunken p-4 text-right text-ink"
+                className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-4 text-right text-slate-900"
                 style={{ fontFamily: 'var(--font-books-arabic)', fontSize: '1.15rem', lineHeight: 2.1 }}
               >
                 {openPage.text}
@@ -383,22 +384,22 @@ export function SourcesView({ onGoBooks }: Props) {
 
           <div className="grid gap-3 md:grid-cols-2">
             {sResults.map((item, idx) => (
-              <div key={`${item.book_id}-${item.page_id}-${idx}`} className="flex flex-col justify-between rounded-xl border border-line bg-surface p-4">
+              <div key={`${item.book_id}-${item.page_id}-${idx}`} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-ink">{item.title}</h3>
+                    <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
                     {item.page_label && (
-                      <span className="shrink-0 text-2xs font-semibold tabular-nums text-ink-3">
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
                         p. {item.page_label}
                       </span>
                     )}
                   </div>
-                  {item.author && <p className="text-xs text-ink-3">{item.author}</p>}
+                  {item.author && <p className="text-xs text-slate-500">{item.author}</p>}
                   {item.preview && (
                     <p
                       dir="rtl"
                       lang="ar"
-                      className="mt-2 line-clamp-3 text-right text-sm text-ink-2"
+                      className="mt-2 line-clamp-3 text-right text-sm text-slate-700"
                       style={{ fontFamily: 'var(--font-books-arabic)', lineHeight: 1.9 }}
                     >
                       {item.preview}
@@ -408,15 +409,15 @@ export function SourcesView({ onGoBooks }: Props) {
                 <div className="mt-3 flex gap-2">
                   <button
                     onClick={() => void handleOpenShamela(item)}
-                    className="rounded-lg bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink hover:bg-accent-line"
+                    className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                   >
-                    Open full page
+                    Open Full Page
                   </button>
                   <button
                     onClick={() => void sendToHifz(item.title, item.preview)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-surface px-3 py-1 text-xs font-semibold text-ink hover:bg-subtle"
+                    className="rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                   >
-                    <Plus className="h-3 w-3" /> Send to Hifz
+                    + Send to Hifz
                   </button>
                 </div>
               </div>
@@ -425,17 +426,17 @@ export function SourcesView({ onGoBooks }: Props) {
         </div>
       ) : (
         <div className="space-y-4">
-          <form onSubmit={handleArchiveSearch} className="flex gap-2 rounded-xl border border-line bg-surface p-4">
+          <form onSubmit={handleArchiveSearch} className="flex gap-2 rounded-xl border border-slate-200 bg-white p-4">
             <input
               value={aQuery}
               onChange={(e) => setAQuery(e.target.value)}
               placeholder="Search Archive.org for Islamic PDFs (e.g. Kitab at-Tawheed pdf)..."
-              className="flex-1 rounded-lg border border-line-strong px-3 py-2 text-sm"
+              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
             <button
               type="submit"
               disabled={aLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
               {aLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               Search Archive.org
@@ -443,30 +444,30 @@ export function SourcesView({ onGoBooks }: Props) {
           </form>
 
           {selectedArchive && (
-            <div className="space-y-3 rounded-xl border border-accent-line bg-accent-soft p-4">
+            <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4">
               <div>
-                <h2 className="text-sm font-bold text-ink">{selectedArchive.title}</h2>
-                <p className="text-xs text-ink-3">{selectedArchive.creator}</p>
+                <h2 className="text-sm font-bold text-slate-900">{selectedArchive.title}</h2>
+                <p className="text-xs text-slate-500">{selectedArchive.creator}</p>
               </div>
               {selectedArchive.pdfs.length === 0 ? (
-                <p className="text-xs text-ink-3">No downloadable PDFs found in this item.</p>
+                <p className="text-xs text-slate-500">No downloadable PDFs found in this item.</p>
               ) : (
                 <div className="space-y-2">
                   {selectedArchive.pdfs.map((pdf) => (
-                    <div key={pdf.name} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
+                    <div key={pdf.name} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-ink">{pdf.name}</div>
-                        <div className="text-2xs text-ink-3">
+                        <div className="truncate text-xs font-semibold text-slate-800">{pdf.name}</div>
+                        <div className="text-[11px] text-slate-500">
                           {pdf.size ? `${(pdf.size / (1024 * 1024)).toFixed(1)} MB` : 'PDF'}
                         </div>
                       </div>
                       <button
                         disabled={importingPdf}
                         onClick={() => void handleImportPdf(selectedArchive.title, selectedArchive.creator, pdf.url)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-ink hover:bg-subtle disabled:opacity-60"
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                       >
                         {importingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                        Send to your books library
+                        + Send to Books Library
                       </button>
                     </div>
                   ))}
@@ -477,20 +478,19 @@ export function SourcesView({ onGoBooks }: Props) {
 
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {aResults.map((doc) => (
-              <div key={doc.identifier} className="flex flex-col justify-between rounded-xl border border-line bg-surface p-4">
+              <div key={doc.identifier} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4">
                 <div>
-                  <h3 className="line-clamp-2 text-sm font-bold text-ink">{doc.title}</h3>
-                  {doc.creator && <p className="mt-1 text-xs text-ink-3">{doc.creator}</p>}
-                  <p className="mt-1 flex flex-wrap gap-x-3 text-2xs tabular-nums text-ink-3">
-                    {doc.year && <span>{doc.year}</span>}
-                    <span>{doc.downloads.toLocaleString()} downloads</span>
+                  <h3 className="line-clamp-2 text-sm font-bold text-slate-900">{doc.title}</h3>
+                  {doc.creator && <p className="mt-1 text-xs text-slate-500">{doc.creator}</p>}
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {doc.year && `${doc.year} • `}{doc.downloads.toLocaleString()} downloads
                   </p>
                 </div>
                 <button
                   onClick={() => void handleInspectArchive(doc.identifier)}
-                  className="mt-3 rounded-lg bg-subtle px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-accent-soft hover:text-accent-ink"
+                  className="mt-3 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700"
                 >
-                  View PDF files
+                  View PDF Files
                 </button>
               </div>
             ))}

@@ -1,0 +1,629 @@
+/* =====================================================================
+   Optional Fahm Sanctuary UI Themes (from D:\Learnfaham\src\styles\theme.css)
+   Activated via <html data-ui-theme="emerald | dark | light">.
+   When unset / "classic", My Learning Hub keeps its default Cobalt UI 100%.
+   ===================================================================== */
+
+html[data-ui-theme='emerald'],
+html[data-ui-theme='dark'],
+html[data-ui-theme='light'] {
+  --fahm-ui-font: 'DM Sans', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --fahm-serif-font: 'Cormorant Garamond', 'Source Serif 4', Georgia, serif;
+}
+
+html[data-ui-theme='emerald'] {
+  --bg-canvas: #06140f;
+  --bg-surface: #0a2219;
+  --bg-subtle: #0d2b1f;
+  --ink-primary: #f3ead6;
+  --ink-muted: rgba(243, 234, 214, 0.68);
+  --accent-cobalt: #e8c36a;
+  --accent-cobalt-soft: rgba(232, 195, 106, 0.14);
+  --accent-emerald: #24704d;
+  --border-hairline: rgba(232, 195, 106, 0.18);
+
+  --fahm-bg: #06140f;
+  --fahm-bg-elev: rgba(13, 43, 31, 0.78);
+  --fahm-surface: rgba(10, 34, 25, 0.88);
+  --fahm-surface-solid: #0a2219;
+  --fahm-surface-hover: rgba(18, 58, 42, 0.9);
+  --fahm-ink: #f3ead6;
+  --fahm-ink-muted: rgba(243, 234, 214, 0.72);
+  --fahm-ink-soft: rgba(243, 234, 214, 0.52);
+  --fahm-line: rgba(232, 195, 106, 0.18);
+  --fahm-line-strong: rgba(232, 195, 106, 0.42);
+  --fahm-gold: #e8c36a;
+  --fahm-gold-hi: #f8e2a0;
+  --fahm-gold-ink: #1f1706;
+  --fahm-cta: linear-gradient(135deg, #f8e2a0 0%, #e8c36a 45%, #b8862f 100%);
+  --fahm-sidebar: rgba(6, 20, 15, 0.9);
+  --fahm-input-bg: rgba(0, 0, 0, 0.28);
+  --fahm-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+  color-scheme: dark;
+}
+
+html[data-ui-theme='dark'] {
+  --bg-canvas: #102b25;
+  --bg-surface: #17372f;
+  --bg-subtle: #1d4036;
+  --ink-primary: #e8ecdf;
+  --ink-muted: #a1b29e;
+  --accent-cobalt: #d1b976;
+  --accent-cobalt-soft: rgba(209, 185, 118, 0.14);
+  --accent-emerald: #79c99e;
+  --border-hairline: #315044;
+
+  --fahm-bg: #102b25;
+  --fahm-bg-elev: #17372f;
+  --fahm-surface: #17372f;
+  --fahm-surface-solid: #17372f;
+  --fahm-surface-hover: #1d4036;
+  --fahm-ink: #e8ecdf;
+  --fahm-ink-muted: #b0c0ad;
+  --fahm-ink-soft: #879b85;
+  --fahm-line: #315044;
+  --fahm-line-strong: rgba(209, 185, 118, 0.48);
+  --fahm-gold: #d1b976;
+  --fahm-gold-hi: #e9d9a4;
+  --fahm-gold-ink: #1b1608;
+  --fahm-cta: linear-gradient(135deg, #e9d9a4 0%, #d1b976 50%, #9d8242 100%);
+  --fahm-sidebar: #0f2822;
+  --fahm-input-bg: #0c211c;
+  --fahm-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  color-scheme: dark;
+}
+
+html[data-ui-theme='light'] {
+  --bg-canvas: #f7f6f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efeee5;
+  --ink-primary: #183c32;
+  --ink-muted: #5f7068;
+  --accent-cobalt: #0c4d41;
+  --accent-cobalt-soft: #edf3eb;
+  --accent-emerald: #1b6b4a;
+  --border-hairline: #dde1d4;
+
+  --fahm-bg: #f7f6f0;
+  --fahm-bg-elev: #f4f3ea;
+  --fahm-surface: #ffffff;
+  --fahm-surface-solid: #ffffff;
+  --fahm-surface-hover: #f4f0df;
+  --fahm-ink: #183c32;
+  --fahm-ink-muted: #52645c;
+  --fahm-ink-soft: #73847b;
+  --fahm-line: #dde1d4;
+  --fahm-line-strong: #b98f4b;
+  --fahm-gold: #9e7634;
+  --fahm-gold-hi: #7a5822;
+  --fahm-gold-ink: #ffffff;
+  --fahm-cta: linear-gradient(135deg, #0c4d41 0%, #136353 100%);
+  --fahm-sidebar: #efeee5;
+  --fahm-input-bg: #f8f7f2;
+  --fahm-shadow: 0 10px 28px rgba(24, 60, 50, 0.08);
+  color-scheme: light;
+}
+
+/* Base background & subtle geometric lattice overlay */
+html[data-ui-theme] body {
+  font-family: var(--fahm-ui-font);
+  background-color: var(--fahm-bg) !important;
+  color: var(--fahm-ink) !important;
+}
+
+html[data-ui-theme='emerald'] body {
+  background-image:
+    radial-gradient(circle at 82% 8%, rgba(36, 112, 77, 0.34) 0%, transparent 45%),
+    radial-gradient(circle at 12% 85%, rgba(232, 195, 106, 0.09) 0%, transparent 42%),
+    linear-gradient(160deg, #081a13 0%, #06140f 48%, #040b08 100%);
+  background-attachment: fixed;
+}
+
+html[data-ui-theme] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23e8c36a' stroke-width='0.7'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3Cpath d='M0 0 L60 60 M60 0 L0 60' stroke-opacity='0.4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 60px 60px;
+}
+
+html[data-ui-theme='light'] body::before {
+  opacity: 0.05;
+  filter: invert(0.35);
+}
+
+html[data-ui-theme] #root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Serif display headings matching Fahm */
+html[data-ui-theme] h1,
+html[data-ui-theme] h2 {
+  font-family: var(--fahm-serif-font);
+  letter-spacing: -0.01em;
+}
+
+html[data-ui-theme] .sn-rtl h1,
+html[data-ui-theme] .sn-rtl h2,
+html[data-ui-theme] .sn-rtl .sn-title,
+html[data-ui-theme] .sn-rtl .sn-section-title {
+  font-family: var(--font-urdu-body);
+}
+
+/* Shell & Sidebar */
+html[data-ui-theme] .bg-\[\#f7f8fa\] {
+  background-color: transparent !important;
+  color: var(--fahm-ink) !important;
+}
+
+html[data-ui-theme] aside {
+  background: var(--fahm-sidebar) !important;
+  backdrop-filter: blur(18px);
+  border-color: var(--fahm-line) !important;
+}
+
+html[data-ui-theme] aside button.bg-blue-50,
+html[data-ui-theme] aside .bg-blue-50 {
+  background: linear-gradient(135deg, rgba(232, 195, 106, 0.2), rgba(232, 195, 106, 0.08)) !important;
+  color: var(--fahm-gold-hi) !important;
+  border: 1px solid var(--fahm-line-strong) !important;
+}
+
+html[data-ui-theme='light'] aside button.bg-blue-50,
+html[data-ui-theme='light'] aside .bg-blue-50 {
+  background: #0c4d41 !important;
+  color: #f7f6f0 !important;
+  border-color: #0c4d41 !important;
+}
+
+/* Surfaces & Cards */
+html[data-ui-theme] .bg-white {
+  background-color: var(--fahm-surface) !important;
+  box-shadow: var(--fahm-shadow);
+}
+
+html[data-ui-theme] .bg-slate-50,
+html[data-ui-theme] .bg-slate-50\/50,
+html[data-ui-theme] .bg-slate-50\/70,
+html[data-ui-theme] .bg-slate-100 {
+  background-color: var(--fahm-bg-elev) !important;
+}
+
+/* Borders */
+html[data-ui-theme] .border-slate-100,
+html[data-ui-theme] .border-slate-200,
+html[data-ui-theme] .border-slate-300 {
+  border-color: var(--fahm-line) !important;
+}
+
+/* Text colors */
+html[data-ui-theme] .text-slate-900,
+html[data-ui-theme] .text-slate-800 {
+  color: var(--fahm-ink) !important;
+}
+
+html[data-ui-theme] .text-slate-700,
+html[data-ui-theme] .text-slate-600 {
+  color: var(--fahm-ink-muted) !important;
+}
+
+html[data-ui-theme] .text-slate-500,
+html[data-ui-theme] .text-slate-400 {
+  color: var(--fahm-ink-soft) !important;
+}
+
+/* Primary Buttons & Accents (Blue → Gold/Emerald CTA) */
+html[data-ui-theme] .bg-blue-600,
+html[data-ui-theme] .bg-blue-700 {
+  background: var(--fahm-cta) !important;
+  color: var(--fahm-gold-ink) !important;
+  border-color: transparent !important;
+}
+
+html[data-ui-theme] .text-blue-600,
+html[data-ui-theme] .text-blue-700,
+html[data-ui-theme] .text-blue-800,
+html[data-ui-theme] .text-blue-900 {
+  color: var(--fahm-gold-hi) !important;
+}
+
+html[data-ui-theme='light'] .text-blue-600,
+html[data-ui-theme='light'] .text-blue-700,
+html[data-ui-theme='light'] .text-blue-800,
+html[data-ui-theme='light'] .text-blue-900 {
+  color: #0c4d41 !important;
+}
+
+html[data-ui-theme] .bg-blue-50,
+html[data-ui-theme] .bg-blue-50\/70,
+html[data-ui-theme] .bg-blue-100 {
+  background-color: rgba(232, 195, 106, 0.14) !important;
+}
+
+html[data-ui-theme='light'] .bg-blue-50,
+html[data-ui-theme='light'] .bg-blue-50\/70,
+html[data-ui-theme='light'] .bg-blue-100 {
+  background-color: #edf3eb !important;
+}
+
+html[data-ui-theme] .border-blue-100,
+html[data-ui-theme] .border-blue-200,
+html[data-ui-theme] .border-blue-600 {
+  border-color: var(--fahm-line-strong) !important;
+}
+
+/* Inputs, Selects, Textareas */
+html[data-ui-theme] input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']),
+html[data-ui-theme] select,
+html[data-ui-theme] textarea {
+  background-color: var(--fahm-input-bg) !important;
+  color: var(--fahm-ink) !important;
+  border-color: var(--fahm-line) !important;
+}
+
+html[data-ui-theme] input:focus,
+html[data-ui-theme] select:focus,
+html[data-ui-theme] textarea:focus {
+  border-color: var(--fahm-gold) !important;
+}
+
+html[data-ui-theme] select option {
+  background-color: var(--fahm-surface-solid);
+  color: var(--fahm-ink);
+}
+
+/* Hover refinements */
+html[data-ui-theme] .hover\:bg-slate-50:hover,
+html[data-ui-theme] .hover\:bg-slate-100:hover {
+  background-color: var(--fahm-surface-hover) !important;
+}
+
+html[data-ui-theme] .hover\:text-slate-900:hover {
+  color: var(--fahm-ink) !important;
+}
+
+/* Structured Notes cards (.sn-*) adaptation for dark Fahm themes */
+html[data-ui-theme='emerald'] .sn-doc,
+html[data-ui-theme='dark'] .sn-doc,
+html[data-ui-theme='emerald'] .sn-body-p,
+html[data-ui-theme='dark'] .sn-body-p,
+html[data-ui-theme='emerald'] .sn-list li,
+html[data-ui-theme='dark'] .sn-list li,
+html[data-ui-theme='emerald'] .sn-table td,
+html[data-ui-theme='dark'] .sn-table td,
+html[data-ui-theme='emerald'] .sn-qa-q,
+html[data-ui-theme='dark'] .sn-qa-q,
+html[data-ui-theme='emerald'] .sn-qa-a,
+html[data-ui-theme='dark'] .sn-qa-a,
+html[data-ui-theme='emerald'] .sn-doc p.sn-quran-arabic,
+html[data-ui-theme='dark'] .sn-doc p.sn-quran-arabic,
+html[data-ui-theme='emerald'] .sn-doc p.sn-hadith-arabic,
+html[data-ui-theme='dark'] .sn-doc p.sn-hadith-arabic,
+html[data-ui-theme='emerald'] .sn-doc p.sn-translation-urdu,
+html[data-ui-theme='dark'] .sn-doc p.sn-translation-urdu,
+html[data-ui-theme='emerald'] .sn-doc p.sn-translation-ltr,
+html[data-ui-theme='dark'] .sn-doc p.sn-translation-ltr,
+html[data-ui-theme='emerald'] .sn-title,
+html[data-ui-theme='dark'] .sn-title {
+  color: var(--fahm-ink) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-title-card,
+html[data-ui-theme='dark'] .sn-title-card {
+  background: linear-gradient(135deg, rgba(232, 195, 106, 0.14) 0%, rgba(13, 43, 31, 0.85) 100%) !important;
+  border-color: var(--fahm-line-strong) !important;
+  border-bottom-color: var(--fahm-gold) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-section-head,
+html[data-ui-theme='dark'] .sn-section-head {
+  background: rgba(232, 195, 106, 0.1) !important;
+  border-color: var(--fahm-line) !important;
+  border-inline-start-color: var(--fahm-gold) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-section-num,
+html[data-ui-theme='dark'] .sn-section-num {
+  background: var(--fahm-gold) !important;
+  color: var(--fahm-gold-ink) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-section-title,
+html[data-ui-theme='dark'] .sn-section-title,
+html[data-ui-theme='emerald'] .sn-table th,
+html[data-ui-theme='dark'] .sn-table th,
+html[data-ui-theme='emerald'] .sn-td-strong,
+html[data-ui-theme='dark'] .sn-td-strong {
+  color: var(--fahm-gold-hi) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-quote-quran,
+html[data-ui-theme='dark'] .sn-quote-quran {
+  background: rgba(16, 185, 129, 0.1) !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
+  border-inline-start-color: #34d399 !important;
+}
+
+html[data-ui-theme='emerald'] .sn-quote-hadith,
+html[data-ui-theme='dark'] .sn-quote-hadith {
+  background: rgba(99, 102, 241, 0.12) !important;
+  border-color: rgba(129, 140, 248, 0.3) !important;
+  border-inline-start-color: #818cf8 !important;
+}
+
+html[data-ui-theme='emerald'] .sn-quote-scholar,
+html[data-ui-theme='dark'] .sn-quote-scholar {
+  background: rgba(232, 195, 106, 0.11) !important;
+  border-color: rgba(232, 195, 106, 0.32) !important;
+  border-inline-start-color: #e8c36a !important;
+}
+
+html[data-ui-theme='emerald'] .sn-qa-card,
+html[data-ui-theme='dark'] .sn-qa-card,
+html[data-ui-theme='emerald'] .sn-ref-item,
+html[data-ui-theme='dark'] .sn-ref-item {
+  background: rgba(10, 34, 25, 0.72) !important;
+  border-color: var(--fahm-line) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-table th,
+html[data-ui-theme='dark'] .sn-table th {
+  background: rgba(232, 195, 106, 0.12) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-table tbody tr:nth-child(even),
+html[data-ui-theme='dark'] .sn-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-diagram-card,
+html[data-ui-theme='dark'] .sn-diagram-card {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: var(--fahm-line-strong) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-diagram-title,
+html[data-ui-theme='dark'] .sn-diagram-title,
+html[data-ui-theme='emerald'] .sn-diagram-caption,
+html[data-ui-theme='dark'] .sn-diagram-caption {
+  color: #1e293b !important;
+}
+
+html[data-ui-theme='emerald'] .sn-revision-pack,
+html[data-ui-theme='dark'] .sn-revision-pack {
+  background: rgba(14, 116, 144, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.3) !important;
+  border-inline-start-color: #38bdf8 !important;
+}
+
+html[data-ui-theme='emerald'] .sn-rev-label,
+html[data-ui-theme='dark'] .sn-rev-label,
+html[data-ui-theme='emerald'] .sn-blank-ans,
+html[data-ui-theme='dark'] .sn-blank-ans {
+  color: #7dd3fc !important;
+}
+
+html[data-ui-theme='emerald'] .sn-keyword-pill,
+html[data-ui-theme='dark'] .sn-keyword-pill {
+  background: rgba(15, 23, 42, 0.45) !important;
+  color: #e0f2fe !important;
+  border-color: rgba(125, 211, 252, 0.35) !important;
+}
+
+html[data-ui-theme='emerald'] .ce-doc,
+html[data-ui-theme='dark'] .ce-doc,
+html[data-ui-theme='emerald'] .ce-arabic-prompt,
+html[data-ui-theme='dark'] .ce-arabic-prompt,
+html[data-ui-theme='emerald'] .ce-arabic-option,
+html[data-ui-theme='dark'] .ce-arabic-option,
+html[data-ui-theme='emerald'] .ce-urdu,
+html[data-ui-theme='dark'] .ce-urdu,
+html[data-ui-theme='emerald'] .ce-urdu-prompt,
+html[data-ui-theme='dark'] .ce-urdu-prompt,
+html[data-ui-theme='emerald'] .ce-heading-ur,
+html[data-ui-theme='dark'] .ce-heading-ur,
+html[data-ui-theme='emerald'] .ce-heading-ar,
+html[data-ui-theme='dark'] .ce-heading-ar,
+html[data-ui-theme='emerald'] .ce-topic-rtl,
+html[data-ui-theme='dark'] .ce-topic-rtl,
+html[data-ui-theme='emerald'] .ce-topic-ar,
+html[data-ui-theme='dark'] .ce-topic-ar,
+html[data-ui-theme='emerald'] .ce-explanation-ur,
+html[data-ui-theme='dark'] .ce-explanation-ur,
+html[data-ui-theme='emerald'] .ce-explanation-ar,
+html[data-ui-theme='dark'] .ce-explanation-ar,
+html[data-ui-theme='emerald'] .ce-en-option,
+html[data-ui-theme='dark'] .ce-en-option,
+html[data-ui-theme='emerald'] .ce-ru-option,
+html[data-ui-theme='dark'] .ce-ru-option {
+  color: var(--fahm-ink) !important;
+}
+
+html[data-ui-theme='emerald'] .ce-arabic-prompt,
+html[data-ui-theme='dark'] .ce-arabic-prompt {
+  background: rgba(13, 43, 31, 0.72) !important;
+  border-color: var(--fahm-line-strong) !important;
+}
+
+html[data-ui-theme='emerald'] .app-quran-arabic,
+html[data-ui-theme='dark'] .app-quran-arabic,
+html[data-ui-theme='emerald'] .app-hadith-arabic,
+html[data-ui-theme='dark'] .app-hadith-arabic,
+html[data-ui-theme='emerald'] .app-arabic-body,
+html[data-ui-theme='dark'] .app-arabic-body,
+html[data-ui-theme='emerald'] .app-urdu-body,
+html[data-ui-theme='dark'] .app-urdu-body,
+html[data-ui-theme='emerald'] .app-urdu-translation,
+html[data-ui-theme='dark'] .app-urdu-translation,
+html[data-ui-theme='emerald'] .app-urdu-ui,
+html[data-ui-theme='dark'] .app-urdu-ui {
+  color: var(--fahm-ink) !important;
+}
+
+/* Additional dark-theme contrast coverage for translucent Tailwind tints, study prose, and .sn-* sub-elements */
+html[data-ui-theme='emerald'] .bg-slate-50\/30,
+html[data-ui-theme='emerald'] .bg-slate-50\/40,
+html[data-ui-theme='emerald'] .bg-slate-50\/60,
+html[data-ui-theme='emerald'] .bg-slate-50\/80,
+html[data-ui-theme='emerald'] .bg-slate-50\/90,
+html[data-ui-theme='dark'] .bg-slate-50\/30,
+html[data-ui-theme='dark'] .bg-slate-50\/40,
+html[data-ui-theme='dark'] .bg-slate-50\/60,
+html[data-ui-theme='dark'] .bg-slate-50\/80,
+html[data-ui-theme='dark'] .bg-slate-50\/90,
+html[data-ui-theme='emerald'] .bg-white\/60,
+html[data-ui-theme='emerald'] .bg-white\/70,
+html[data-ui-theme='emerald'] .bg-white\/80,
+html[data-ui-theme='emerald'] .bg-white\/90,
+html[data-ui-theme='dark'] .bg-white\/60,
+html[data-ui-theme='dark'] .bg-white\/70,
+html[data-ui-theme='dark'] .bg-white\/80,
+html[data-ui-theme='dark'] .bg-white\/90 {
+  background-color: var(--fahm-surface-solid) !important;
+}
+
+html[data-ui-theme='emerald'] .bg-blue-50\/30,
+html[data-ui-theme='emerald'] .bg-blue-50\/40,
+html[data-ui-theme='emerald'] .bg-blue-50\/50,
+html[data-ui-theme='emerald'] .bg-blue-50\/60,
+html[data-ui-theme='emerald'] .bg-blue-50\/70,
+html[data-ui-theme='dark'] .bg-blue-50\/30,
+html[data-ui-theme='dark'] .bg-blue-50\/40,
+html[data-ui-theme='dark'] .bg-blue-50\/50,
+html[data-ui-theme='dark'] .bg-blue-50\/60,
+html[data-ui-theme='dark'] .bg-blue-50\/70 {
+  background-color: rgba(232, 195, 106, 0.08) !important;
+}
+
+html[data-ui-theme='emerald'] .bg-emerald-50\/30,
+html[data-ui-theme='emerald'] .bg-emerald-50\/35,
+html[data-ui-theme='emerald'] .bg-emerald-50\/40,
+html[data-ui-theme='emerald'] .bg-emerald-50\/50,
+html[data-ui-theme='emerald'] .bg-emerald-50\/70,
+html[data-ui-theme='dark'] .bg-emerald-50\/30,
+html[data-ui-theme='dark'] .bg-emerald-50\/35,
+html[data-ui-theme='dark'] .bg-emerald-50\/40,
+html[data-ui-theme='dark'] .bg-emerald-50\/50,
+html[data-ui-theme='dark'] .bg-emerald-50\/70 {
+  background-color: rgba(36, 112, 77, 0.22) !important;
+}
+
+html[data-ui-theme='emerald'] .bg-indigo-50\/40,
+html[data-ui-theme='dark'] .bg-indigo-50\/40,
+html[data-ui-theme='emerald'] .bg-purple-50\/30,
+html[data-ui-theme='dark'] .bg-purple-50\/30,
+html[data-ui-theme='emerald'] .bg-amber-50\/40,
+html[data-ui-theme='dark'] .bg-amber-50\/40,
+html[data-ui-theme='emerald'] .bg-amber-50\/70,
+html[data-ui-theme='dark'] .bg-amber-50\/70,
+html[data-ui-theme='emerald'] .bg-rose-50\/50,
+html[data-ui-theme='dark'] .bg-rose-50\/50 {
+  background-color: var(--fahm-surface-hover) !important;
+}
+
+html[data-ui-theme='emerald'] mark.bg-amber-200,
+html[data-ui-theme='dark'] mark.bg-amber-200 {
+  background-color: rgba(232, 195, 106, 0.32) !important;
+  color: #fff8e6 !important;
+}
+
+html[data-ui-theme='emerald'] .study-prose,
+html[data-ui-theme='dark'] .study-prose,
+html[data-ui-theme='emerald'] .study-prose p,
+html[data-ui-theme='dark'] .study-prose p,
+html[data-ui-theme='emerald'] .study-prose li,
+html[data-ui-theme='dark'] .study-prose li,
+html[data-ui-theme='emerald'] .arabic-quote-block,
+html[data-ui-theme='dark'] .arabic-quote-block,
+html[data-ui-theme='emerald'] .hadith-quote-block,
+html[data-ui-theme='dark'] .hadith-quote-block,
+html[data-ui-theme='emerald'] .urdu-translation-block,
+html[data-ui-theme='dark'] .urdu-translation-block,
+html[data-ui-theme='emerald'] .sn-ref-text,
+html[data-ui-theme='dark'] .sn-ref-text,
+html[data-ui-theme='emerald'] .sn-ref-text-ru,
+html[data-ui-theme='dark'] .sn-ref-text-ru,
+html[data-ui-theme='emerald'] .sn-ref-text-ur,
+html[data-ui-theme='dark'] .sn-ref-text-ur,
+html[data-ui-theme='emerald'] .sn-ref-text-ar,
+html[data-ui-theme='dark'] .sn-ref-text-ar,
+html[data-ui-theme='emerald'] .sn-ref-arabic-detail,
+html[data-ui-theme='dark'] .sn-ref-arabic-detail,
+html[data-ui-theme='emerald'] .sn-ref-detail,
+html[data-ui-theme='dark'] .sn-ref-detail,
+html[data-ui-theme='emerald'] .sn-ref-detail-ru,
+html[data-ui-theme='dark'] .sn-ref-detail-ru,
+html[data-ui-theme='emerald'] .sn-ref-detail-ur,
+html[data-ui-theme='dark'] .sn-ref-detail-ur,
+html[data-ui-theme='emerald'] .sn-ref-detail-ar,
+html[data-ui-theme='dark'] .sn-ref-detail-ar {
+  color: var(--fahm-ink) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-callout,
+html[data-ui-theme='dark'] .sn-callout,
+html[data-ui-theme='emerald'] .sn-diagram-fallback,
+html[data-ui-theme='dark'] .sn-diagram-fallback {
+  background-color: rgba(13, 43, 31, 0.72) !important;
+  color: var(--fahm-ink) !important;
+  border-color: var(--fahm-line-strong) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-sub-heading,
+html[data-ui-theme='dark'] .sn-sub-heading {
+  color: #79c99e !important;
+}
+
+html[data-ui-theme='emerald'] .sn-scholar-name,
+html[data-ui-theme='dark'] .sn-scholar-name,
+html[data-ui-theme='emerald'] .sn-quote-ref,
+html[data-ui-theme='dark'] .sn-quote-ref,
+html[data-ui-theme='emerald'] .quote-ref-line,
+html[data-ui-theme='dark'] .quote-ref-line {
+  color: var(--fahm-gold-hi) !important;
+}
+
+html[data-ui-theme='emerald'] .sn-tafsir-note,
+html[data-ui-theme='dark'] .sn-tafsir-note,
+html[data-ui-theme='emerald'] .external-source-mark,
+html[data-ui-theme='dark'] .external-source-mark {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--fahm-ink-muted) !important;
+  border-color: var(--fahm-line) !important;
+}
+
+/* Warm parchment light overrides for Structured Notes */
+html[data-ui-theme='light'] .sn-title-card {
+  background: linear-gradient(135deg, #f4f0df 0%, #ffffff 70%, #edf3eb 100%) !important;
+  border-color: #dde1d4 !important;
+  border-bottom-color: #0c4d41 !important;
+}
+
+html[data-ui-theme='light'] .sn-section-head {
+  background: #edf3eb !important;
+  border-color: #cfe0ca !important;
+  border-inline-start-color: #0c4d41 !important;
+}
+
+html[data-ui-theme='light'] .sn-section-num {
+  background: #0c4d41 !important;
+  color: #f7f6f0 !important;
+}
+
+html[data-ui-theme='light'] .sn-section-title {
+  color: #0c4d41 !important;
+}
+
+/* Keep printed PDFs crisp white paper even when dark Fahm theme is active */
+@media print {
+  html[data-ui-theme] body,
+  html[data-ui-theme] body::before {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+}

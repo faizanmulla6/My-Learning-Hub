@@ -142,7 +142,7 @@ python server/app.py
   - **Hadith Arabic**: `Scheherazade New` (default), `Amiri`
   - **Urdu Body / Translation**: `Noto Naskh Arabic` (body), `Noto Nastaliq Urdu` (translations), `Jameel Noori Nastaleeq`, `Gulzar`
   - **English / Roman Urdu / Headings / References**: `Plus Jakarta Sans`, `Inter`, `Poppins`, `Source Serif 4`, `Lora`, `Merriweather`, etc.
-- **Ten themes**, light and dark, or match the system. The navigation can sit on either side, at the top, or as a taskbar. See [docs/interface.md](docs/interface.md).
+- **Two interfaces** over the same library: **Classic** (the default, with four themes) and **Modern** (ten themes, or match the system). Switch in **Settings → Fonts & Appearance** in Classic, or **Settings → Appearance** in Modern. In both, the navigation can sit on either side, at the top, or as a taskbar. See [docs/interface.md](docs/interface.md), which also lists where each setting is, because this page uses Modern's names.
 - **Detailed & Short Revision Notes** (with Mermaid mind maps).
 - **Clean A4 PDF Export** matching the live layout with embedded offline fonts, page borders, and page numbers.
 - **Multi-Format Export**: **Markdown (`.md`, including the Full Transcript)**, Plain Text (`.txt`), Subtitles (`.srt`, `.vtt`), `.csv`, `.json`, `.zip` bundle, and **Obsidian Vault sync**.
@@ -263,8 +263,9 @@ My-Learning-Hub/
 ├── frontend/
 │   ├── public/fonts/       # Offline Arabic, Urdu & Quran fonts
 │   └── src/
-│       ├── components/     # LectureStudio, StructuredNotesView, CourseExamView, FatwaSearchTab, PrimarySourcesTab, OfflineBookReader, BooksView, PdfInkReader, HifzView, SourcesView, ErrorBoundary, etc.
-│       ├── settings/       # Settings pages
+│       ├── modern/         # Only the screens and styles that differ in the Modern interface
+│       ├── components/     # Classic screens, and those both interfaces share: LectureStudio, StructuredNotesView, CourseExamView, FatwaSearchTab, PrimarySourcesTab, OfflineBookReader, BooksView, PdfInkReader, HifzView, SourcesView, ErrorBoundary, etc.
+│       ├── settings/       # Settings sections, saving and the interface switcher
 │       ├── assistant/      # AI provider panels
 │       ├── setup/          # First-run guide
 │       ├── navigation/     # Side bar, top bar, taskbar, addresses

@@ -1,26 +1,27 @@
 import { ArrowLeft, Check, Search } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { AssistantPanel } from '../assistant/AssistantPanel'
-import { Spinner } from '../assistant/ConnectionResult'
-import { useProviders } from '../assistant/provider-store'
-import { DOCK_LABELS } from '../navigation/dock'
-import { routeHash } from '../navigation/route'
-import { useAppearance } from '../theme/appearance.ts'
-import { themeName } from '../theme/themes.ts'
-import { TranscriptionPanel } from '../transcription/TranscriptionPanel'
-import type { AppSettings } from '../types'
-import { ErrorNotice } from '../ui/Notice'
-import { DockPicker } from './DockPicker'
-import { FilesSection } from './FilesSection'
-import { NotesSection } from './NotesSection'
-import { ReadingSection } from './ReadingSection'
-import { isSection, SECTIONS, type SectionId, SETTINGS_ENTRIES } from './settings-index'
-import { flushSettings, loadSettings, useSettings } from './settings-store'
-import { SheetSection } from './SheetSection'
-import { SourcesSection } from './SourcesSection'
-import { StudySection } from './StudySection'
-import { SystemSection } from './SystemSection'
-import { ThemePicker } from './ThemePicker'
+import { AssistantPanel } from '../../assistant/AssistantPanel'
+import { Spinner } from '../../assistant/ConnectionResult'
+import { useProviders } from '../../assistant/provider-store'
+import { DOCK_LABELS } from '../../navigation/dock'
+import { routeHash } from '../../navigation/route'
+import { useAppearance } from '../../theme/appearance.ts'
+import { themeName } from '../../theme/themes.ts'
+import { TranscriptionPanel } from '../../transcription/TranscriptionPanel'
+import type { AppSettings } from '../../types'
+import { ErrorNotice } from '../../ui/Notice'
+import { DockPicker } from '../../settings/DockPicker'
+import { FilesSection } from '../../settings/FilesSection'
+import { NotesSection } from '../../settings/NotesSection'
+import { ReadingSection } from '../../settings/ReadingSection'
+import { isSection, SECTIONS, type SectionId, SETTINGS_ENTRIES } from '../../settings/settings-index'
+import { flushSettings, loadSettings, useSettings } from '../../settings/settings-store'
+import { SheetSection } from '../../settings/SheetSection'
+import { SourcesSection } from '../../settings/SourcesSection'
+import { StudySection } from '../../settings/StudySection'
+import { SystemSection } from '../../settings/SystemSection'
+import { ThemePicker } from '../../settings/ThemePicker'
+import { UiModePicker } from '../../settings/UiModePicker'
 
 /** One line on how each section is set now, so the contents page answers most questions itself. */
 function useSummaries(settings: AppSettings | null): Record<SectionId, string> {
@@ -136,6 +137,9 @@ export function SettingsPage({ detail, onDataReset, onRunSetup }: Props) {
   const body: Record<SectionId, () => ReactNode> = {
     appearance: () => (
       <>
+        <SheetSection title="Interface style" about="Switch between Classic and Modern at any time. Both use the same library, notes and settings.">
+          <UiModePicker />
+        </SheetSection>
         <SheetSection title="Theme" about="Changes straight away.">
           <ThemePicker />
         </SheetSection>
