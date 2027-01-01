@@ -615,6 +615,8 @@ export function LectureStudio({
     setAutoToast('');
   }, [lectureId]);
   const [editingAiNotes, setEditingAiNotes] = useState(false);
+  const [confirmClearNotes, setConfirmClearNotes] = useState(false);
+  const [clearingNotes, setClearingNotes] = useState(false);
 
   // Personal Notebook state
   const [aiMarkdown, setAiMarkdown] = useState('');
@@ -1148,6 +1150,36 @@ export function LectureStudio({
     }
   };
 
+  const handleClearAiNotes = async () => {
+    setConfirmClearNotes(false);
+    setClearingNotes(true);
+    setNotesError('');
+    try {
+      const res = await api.clearAiNotes(lectureId, noteFormat);
+      if (noteFormat === 'detailed') {
+        setAiMarkdown('');
+      } else {
+        setConciseMarkdown('');
+      }
+      setEditingAiNotes(false);
+      setVerifyReport(null);
+      setDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              lecture: { ...prev.lecture, status: res.status as Lecture['status'] },
+              notes: res.notes ?? prev.notes,
+            }
+          : prev
+      );
+      onUpdated();
+    } catch (err) {
+      setNotesError((err as Error).message);
+    } finally {
+      setClearingNotes(false);
+    }
+  };
+
   const handleSaveNotebook = async () => {
     setSavingNotes(true);
     try {
@@ -1408,8 +1440,9 @@ export function LectureStudio({
     html, body { margin: 0; padding: 0; background: #ffffff; color: #1e293b; font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif); overflow: visible !important; }
     .page-border { position: fixed; inset: 0; border: 1pt solid #94a3b8; border-radius: 3pt; pointer-events: none; z-index: 100; }
     .doc-wrap { padding: 5mm 6mm; width: 100%; }
-    .meta-box { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; break-inside: avoid; }
-    .meta-title { font-size: 13pt; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+    .meta-box { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 9px 14px; margin-bottom: 10px; break-inside: avoid; }
+    .meta-title { font-size: 12.2pt; font-weight: 800; color: #0f172a; margin-bottom: 4px; line-height: 1.5; unicode-bidi: isolate; }
+    .meta-sep { color: #94a3b8; margin: 0 5px; font-weight: 400; }
     .meta-row { font-size: 8.5pt; color: #475569; display: flex; flex-wrap: wrap; gap: 12px; }
     .study-prose { width: 100%; max-width: 100%; font-size: 9.8pt; line-height: 1.65; color: #1e293b; font-family: var(--font-body); }
     .study-prose p, .study-prose li { font-family: inherit; }
@@ -1453,15 +1486,19 @@ export function LectureStudio({
     /* Allow long prose, tables & revision packs to flow across page breaks without leaving blank pages */
     .sn-body-p, .sn-table-wrap, .sn-revision-pack { break-inside: auto !important; page-break-inside: auto !important; }
     .sn-body-p { orphans: 3; widows: 3; }
+    .sn-rtl .sn-body-p, .sn-rtl .sn-list li { line-height: 1.85 !important; }
+    .sn-section { margin-bottom: 0.7rem !important; }
+    .sn-title-card { padding: 0.55rem 0.9rem !important; margin-bottom: 0.65rem !important; }
+    .sn-ref-list { break-inside: avoid; page-break-inside: avoid; }
     .sn-table thead { display: table-header-group; }
-    .sn-table tr, .sn-rev-block { break-inside: avoid !important; page-break-inside: avoid !important; }
+    .sn-table tr, .sn-rev-block, .sn-ref-item, .sn-qa-card, .sn-quote-card { break-inside: avoid !important; page-break-inside: avoid !important; }
   </style>
 </head>
 <body>
   <div class="page-border"></div>
   <div class="doc-wrap">
     <div class="meta-box">
-      <div class="meta-title">${escHtml(lecture.title)}</div>
+      <div class="meta-title" dir="auto">${String(lecture.title || '').split('|').map((part) => `<bdi dir="auto">${escHtml(part.trim())}</bdi>`).join('<span class="meta-sep">|</span>')}</div>
       <div class="meta-row">
         <span><strong>Subject:</strong> ${escHtml(lecture.subject)}</span>
         <span><strong>Course:</strong> ${escHtml(lecture.course)}</span>
@@ -2726,6 +2763,45 @@ export function LectureStudio({
                       <Edit3 className="h-3.5 w-3.5" />
                       {editingAiNotes ? 'Preview Notes' : 'Edit Notes'}
                     </button>
+
+                    {confirmClearNotes ? (
+                      <div className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs">
+                        <span className="font-medium text-rose-800">
+                          Delete {noteFormat === 'detailed' ? 'detailed' : 'concise'} AI notes?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleClearAiNotes}
+                          disabled={clearingNotes}
+                          className="rounded bg-rose-600 px-2 py-0.5 font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                        >
+                          {clearingNotes ? 'Deleting...' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearNotes(false)}
+                          disabled={clearingNotes}
+                          className="rounded border border-slate-300 bg-white px-2 py-0.5 font-medium text-slate-600 hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearNotes(true)}
+                        disabled={clearingNotes}
+                        title={noteFormat === 'detailed' ? 'Delete Detailed AI Notes' : 'Delete Concise AI Notes'}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                      >
+                        {clearingNotes ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                        Clear Notes
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

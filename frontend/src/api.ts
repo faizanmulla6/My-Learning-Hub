@@ -364,6 +364,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  clearAiNotes: (id: number, format: 'detailed' | 'concise' | 'all' = 'detailed') =>
+    request<{ notes: LectureNotes | null; status: string }>(
+      `/api/lectures/${id}/notes?format=${encodeURIComponent(format)}`,
+      { method: 'DELETE' }
+    ),
+
   // Attachments
   uploadAttachmentFile: async (id: number, file: File, title?: string) => {
     const fd = new FormData();
