@@ -2,12 +2,13 @@ import { Check, Minus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AssistantPanel } from '../assistant/AssistantPanel'
 import { BrandMark } from '../navigation/Brand'
+import { ClassicThemePicker } from '../components/ClassicThemePicker'
+import { UiModePicker } from '../settings/UiModePicker'
 import { DockPicker } from '../settings/DockPicker'
 import { ObsidianField } from '../settings/FilesSection'
 import { changeSettings, flushSettings, useSettings } from '../settings/settings-store'
 import { SheetSection } from '../settings/SheetSection'
 import { StudyFields } from '../settings/StudySection'
-import { ThemePicker } from '../settings/ThemePicker'
 import { TranscriptionPanel } from '../transcription/TranscriptionPanel'
 import type { SetupStep } from './setup-api'
 
@@ -115,14 +116,17 @@ export function SetupGuide({ onClose }: { onClose: () => void }) {
       </header>
       <div className="setup-body">
         <div className="mx-auto max-w-3xl">
-          <h1 ref={heading} tabIndex={-1} className="outline-none!">
+          <h1 ref={heading} tabIndex={-1} className="text-3xl leading-tight font-bold outline-none!">
             {step.title}
           </h1>
           <p className="mt-1 mb-8 text-ink-2">{step.about}</p>
           {step.id === 'look' && (
             <>
+              <SheetSection title="Interface style">
+                <UiModePicker />
+              </SheetSection>
               <SheetSection title="Theme">
-                <ThemePicker />
+                <ClassicThemePicker />
               </SheetSection>
               <SheetSection title="Navigation">
                 <DockPicker />

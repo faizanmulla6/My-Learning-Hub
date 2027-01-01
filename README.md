@@ -36,7 +36,28 @@ flowchart LR
 
 ## 🚀 Quick start
 
-### Windows (one-click)
+### Windows (one line)
+
+Open **PowerShell**, paste this and press Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/faizanmulla6/My-Learning-Hub/main/installer/install-windows.ps1 | iex
+```
+
+It shows what it will do and asks first. Then **My Learning Hub** is on your Desktop, in the Start Menu, and listed in Windows **Apps & features**, with its own window and icon. You do not need admin rights, Git, Python, or Node.js.
+
+- **Update:** run the same line again. Your library is kept.
+- **Stop:** run **Stop My Learning Hub** from the Start Menu.
+- **Remove (keeps library):**
+  ```powershell
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/faizanmulla6/My-Learning-Hub/main/installer/install-windows.ps1))) -Uninstall
+  ```
+- **From a copy of the project:** `powershell -ExecutionPolicy Bypass -File installer\install-windows.ps1` (or double-click **`start.bat`** to run directly from the cloned folder).
+
+The app starts with an empty library in `%LOCALAPPDATA%\My Learning Hub\library`. To bring one over from a project folder, download a backup there in **Settings → Files and backup** and restore it in the app.
+
+<details>
+<summary><b>Windows (from a cloned repo with <code>start.bat</code>)</b></summary>
 
 1. Install [Python 3.10+](https://www.python.org/downloads/) (tick **Add to PATH**) and [Node.js](https://nodejs.org/) (LTS, only needed if `frontend/dist` is missing).
 2. Clone the project:
@@ -46,6 +67,7 @@ flowchart LR
 3. Double-click **`start.bat`**. The first run installs packages and builds the app, so it needs internet.
 4. The app opens at **http://127.0.0.1:5001**. A new install opens a short setup guide. Every step can be skipped and finished later in **Settings → System check**.
 5. To stop the app, run **`stop_server.bat`** or close the terminal window.
+</details>
 
 ### Mac (one line)
 
@@ -120,7 +142,7 @@ python server/app.py
   - **Hadith Arabic**: `Scheherazade New` (default), `Amiri`
   - **Urdu Body / Translation**: `Noto Naskh Arabic` (body), `Noto Nastaliq Urdu` (translations), `Jameel Noori Nastaleeq`, `Gulzar`
   - **English / Roman Urdu / Headings / References**: `Plus Jakarta Sans`, `Inter`, `Poppins`, `Source Serif 4`, `Lora`, `Merriweather`, etc.
-- **Ten themes**, light and dark, or match the system. The navigation can sit on either side, at the top, or as a taskbar. See [docs/interface.md](docs/interface.md).
+- **Two interfaces** over the same library: **Classic** (the default, with four themes) and **Modern** (ten themes, or match the system). Switch in **Settings → Fonts & Appearance** in Classic, or **Settings → Appearance** in Modern. In both, the navigation can sit on either side, at the top, or as a taskbar. See [docs/interface.md](docs/interface.md), which also lists where each setting is, because this page uses Modern's names.
 - **Detailed & Short Revision Notes** (with Mermaid mind maps).
 - **Clean A4 PDF Export** matching the live layout with embedded offline fonts, page borders, and page numbers.
 - **Multi-Format Export**: **Markdown (`.md`, including the Full Transcript)**, Plain Text (`.txt`), Subtitles (`.srt`, `.vtt`), `.csv`, `.json`, `.zip` bundle, and **Obsidian Vault sync**.
@@ -241,8 +263,9 @@ My-Learning-Hub/
 ├── frontend/
 │   ├── public/fonts/       # Offline Arabic, Urdu & Quran fonts
 │   └── src/
-│       ├── components/     # LectureStudio, StructuredNotesView, CourseExamView, FatwaSearchTab, PrimarySourcesTab, OfflineBookReader, BooksView, PdfInkReader, HifzView, SourcesView, ErrorBoundary, etc.
-│       ├── settings/       # Settings pages
+│       ├── modern/         # Only the screens and styles that differ in the Modern interface
+│       ├── components/     # Classic screens, and those both interfaces share: LectureStudio, StructuredNotesView, CourseExamView, FatwaSearchTab, PrimarySourcesTab, OfflineBookReader, BooksView, PdfInkReader, HifzView, SourcesView, ErrorBoundary, etc.
+│       ├── settings/       # Settings sections, saving and the interface switcher
 │       ├── assistant/      # AI provider panels
 │       ├── setup/          # First-run guide
 │       ├── navigation/     # Side bar, top bar, taskbar, addresses

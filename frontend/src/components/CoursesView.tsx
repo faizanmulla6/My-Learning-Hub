@@ -3,19 +3,20 @@ import {
   ArrowLeft,
   CheckCircle2,
   ClipboardCheck,
-  FileText,
+  FileAudio,
   FolderOpen,
   GitBranch,
   LayoutGrid,
   List,
+  ListVideo,
   Pencil,
   Play,
   PlusCircle,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
-import { Cover } from '../ui/Cover';
 import { CourseRoadmapView } from './CourseRoadmapView';
 import { CourseResourcesPanel } from './CourseResources';
 import { CourseExamView } from './CourseExamView';
@@ -157,11 +158,11 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
 
     return (
       <div className="mx-auto max-w-6xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-3">
             <button aria-label="Back to courses"
               onClick={() => setSelectedCourse(null)}
-              className="rounded-lg border border-line p-2 text-ink-2 hover:bg-sunken"
+              className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -180,11 +181,10 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                   }}
                 />
               </div>
-              <h1 className="text-2xl font-bold text-ink">{activeGroup.course}</h1>
-              <p className="flex flex-wrap gap-x-3 text-xs tabular-nums text-ink-3">
-                <span>{activeGroup.lectures.length} {activeGroup.lectures.length === 1 ? 'lecture' : 'lectures'}</span>
-                <span>{activeGroup.notesReadyCount} with AI notes</span>
-                <span>{activeGroup.completedCount} completed ({pct}%)</span>
+              <h1 className="text-xl font-bold text-slate-900">{activeGroup.course}</h1>
+              <p className="text-xs text-slate-500">
+                {activeGroup.lectures.length} lectures • {activeGroup.notesReadyCount} AI notes ready •{' '}
+                {activeGroup.completedCount}/{activeGroup.lectures.length} completed ({pct}%)
               </p>
             </div>
           </div>
@@ -192,15 +192,15 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
           <div className="flex items-center gap-2">
             <button
               onClick={() => setExamCourse(activeGroup.course)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
               title="Open comprehensive mastery exam for this course"
             >
               <ClipboardCheck className="h-3.5 w-3.5" />
-              Take exam
+              Exam
             </button>
             <button
               onClick={() => handleRenameCourse(activeGroup.course)}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-2 hover:bg-sunken"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               title="Rename course"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -208,17 +208,17 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
             </button>
             <button
               onClick={() => handleDeleteCourse(activeGroup.course, activeGroup.lectures.length)}
-              className="inline-flex items-center gap-1 rounded-lg border border-bad-line bg-bad-soft px-2.5 py-1.5 text-xs font-medium text-bad-ink hover:bg-bad-line"
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
               title="Delete entire course"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete
             </button>
-            <div className="inline-flex rounded-lg border border-line bg-sunken p-0.5">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
               <button
                 onClick={() => setLessonLayout('grid')}
                 className={`rounded-md p-1.5 ${
-                  lessonLayout === 'grid' ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-3'
+                  lessonLayout === 'grid' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500'
                 }`}
                 title="Grid view"
               >
@@ -227,7 +227,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
               <button
                 onClick={() => setLessonLayout('list')}
                 className={`rounded-md p-1.5 ${
-                  lessonLayout === 'list' ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-3'
+                  lessonLayout === 'list' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500'
                 }`}
                 title="List view"
               >
@@ -236,9 +236,9 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
               <button
                 onClick={() => setLessonLayout('roadmap')}
                 className={`rounded-md p-1.5 ${
-                  lessonLayout === 'roadmap' ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-3'
+                  lessonLayout === 'roadmap' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500'
                 }`}
-                title="Roadmap view"
+                title="Interactive visual roadmap"
               >
                 <GitBranch className="h-4 w-4" />
               </button>
@@ -256,9 +256,9 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
               <div
                 key={lec.id}
                 onClick={() => onOpenLecture(lec.id)}
-                className="group cursor-pointer overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent-line hover:shadow-sm"
+                className="group cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:border-blue-400 hover:shadow-sm"
               >
-                <div className="relative aspect-video bg-subtle">
+                <div className="relative aspect-video bg-slate-100">
                   {lec.thumbnail_url ? (
                     <img
                       src={lec.thumbnail_url}
@@ -266,29 +266,31 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Cover title={lec.title} />
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-50 to-slate-100">
+                      <FileAudio className="h-10 w-10 text-emerald-600/80" />
+                    </div>
                   )}
-                  <span className="absolute top-2 left-2 rounded bg-inverse/80 px-2 py-0.5 tabular-nums text-2xs font-semibold text-on-inverse">
+                  <span className="absolute top-2 left-2 rounded bg-slate-900/80 px-2 py-0.5 font-mono-ts text-[10px] font-semibold text-white">
                     #{idx + 1}
                   </span>
                   {lec.is_completed === 1 && (
-                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-ok px-2 py-0.5 text-2xs font-semibold text-on-fill">
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
                       <CheckCircle2 className="h-3 w-3" /> Done
                     </span>
                   )}
                 </div>
                 <div className="p-4 space-y-1.5">
-                  <h3 className="line-clamp-2 text-sm font-bold text-ink group-hover:text-accent-ink">
+                  <h3 className="line-clamp-2 text-sm font-bold text-slate-900 group-hover:text-blue-600">
                     {lec.title}
                   </h3>
-                  <div className="flex items-center justify-between text-2xs text-ink-3">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
                     <span>{lec.channel}</span>
                     <span
                       className={`font-semibold ${
-                        lec.status === 'notes_ready' ? 'text-ok-ink' : 'text-accent-ink'
+                        lec.status === 'notes_ready' ? 'text-emerald-700' : 'text-blue-600'
                       }`}
                     >
-                      {lec.status === 'notes_ready' ? 'Notes ready' : 'Open studio'}
+                      {lec.status === 'notes_ready' ? 'Notes Ready' : 'Open Studio'}
                     </span>
                   </div>
                 </div>
@@ -296,36 +298,36 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
             ))}
           </div>
         ) : (
-          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
             {activeGroup.lectures.map((lec, idx) => (
               <div
                 key={lec.id}
                 onClick={() => onOpenLecture(lec.id)}
-                className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 hover:bg-sunken"
+                className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-7 text-center tabular-nums text-xs text-ink-3">
+                  <span className="w-7 text-center font-mono-ts text-xs text-slate-400">
                     {idx + 1}
                   </span>
                   <img
                     src={lec.thumbnail_url}
                     alt=""
-                    className="h-11 w-20 rounded object-cover bg-subtle shrink-0"
+                    className="h-11 w-20 rounded object-cover bg-slate-100 shrink-0"
                   />
                   <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-ink">
+                    <h3 className="truncate text-sm font-semibold text-slate-900">
                       {lec.title}
                     </h3>
-                    <p className="text-xs text-ink-3 truncate">{lec.channel}</p>
+                    <p className="text-xs text-slate-500 truncate">{lec.channel}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {lec.status === 'notes_ready' && (
-                    <span className="inline-flex items-center gap-1 text-2xs font-semibold text-ok-ink">
-                      <FileText className="h-3 w-3" /> Notes ready
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      <Sparkles className="h-3 w-3" /> Notes Ready
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
                     <Play className="h-3 w-3" /> Study
                   </span>
                 </div>
@@ -341,28 +343,31 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Academic</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Academic</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            All imported playlists and lectures organized as Courses. Click any course to view its lectures.
+          </p>
         </div>
 
         <button
           onClick={onGoImport}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
         >
           <PlusCircle className="h-4 w-4" />
-          Add course or playlist
+          Add Course / Playlist
         </button>
       </div>
 
       {/* Search + Subject Filter Pills */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink-3" />
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
           <input
             type="text"
             value={courseSearch}
             onChange={(e) => setCourseSearch(e.target.value)}
             placeholder="Search courses or lectures..."
-            className="w-full rounded-xl border border-line bg-surface py-2 pl-9 pr-3 text-xs focus:border-accent focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs focus:border-blue-500 focus:outline-none"
           />
         </div>
         {subjects.length > 0 && (
@@ -371,11 +376,11 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
               onClick={() => setSubjectFilter('All')}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                 subjectFilter === 'All'
-                  ? 'border-accent bg-accent-soft text-accent-ink'
-                  : 'border-line bg-surface text-ink-2 hover:bg-sunken'
+                  ? 'border-blue-600 bg-blue-50 text-blue-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              All subjects ({courses.length})
+              All Subjects ({courses.length})
             </button>
             {subjects.map((subj) => (
               <button
@@ -383,8 +388,8 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                 onClick={() => setSubjectFilter(subj)}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                   subjectFilter === subj
-                    ? 'border-accent bg-accent-soft text-accent-ink'
-                    : 'border-line bg-surface text-ink-2 hover:bg-sunken'
+                    ? 'border-blue-600 bg-blue-50 text-blue-700'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {subj}
@@ -395,24 +400,24 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
       </div>
 
       {courseActionMsg && (
-        <div className="rounded-xl border border-ok-line bg-ok-soft px-4 py-2 text-xs font-medium text-ok-ink">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800">
           {courseActionMsg}
         </div>
       )}
 
       {/* Courses Grid */}
       {visibleCourses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line-strong bg-surface py-16 text-center space-y-3">
-          <FolderOpen className="mx-auto h-10 w-10 text-ink-3" />
-          <h3 className="text-sm font-bold text-ink">No courses yet</h3>
-          <p className="text-xs text-ink-3">
-            Import a YouTube playlist or lecture to create your first course.
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center space-y-3">
+          <FolderOpen className="mx-auto h-10 w-10 text-slate-400" />
+          <h3 className="text-sm font-bold text-slate-800">No courses yet</h3>
+          <p className="text-xs text-slate-500">
+            Import a YouTube playlist or lecture to create your first Course.
           </p>
           <button
             onClick={onGoImport}
-            className="rounded-lg border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink-2 hover:bg-sunken"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
           >
-            Import YouTube playlist
+            Import YouTube Playlist
           </button>
         </div>
       ) : (
@@ -425,10 +430,10 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
               <div
                 key={c.course}
                 onClick={() => setSelectedCourse(c.course)}
-                className="group cursor-pointer flex flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-accent-line hover:shadow-md"
+                className="group cursor-pointer flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-blue-400 hover:shadow-md"
               >
                 <div>
-                  <div className="relative aspect-video bg-subtle">
+                  <div className="relative aspect-video bg-slate-100">
                     {c.thumbnail ? (
                       <img
                         src={c.thumbnail}
@@ -436,34 +441,42 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <Cover title={c.subject} />
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-50 to-slate-100">
+                        <FileAudio className="h-12 w-12 text-emerald-600/80" />
+                      </div>
                     )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
+                    <span className="absolute top-3 left-3 rounded-md bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-slate-800">
+                      {c.subject}
+                    </span>
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-slate-900/85 px-2.5 py-1 text-[11px] font-semibold text-white">
+                      <ListVideo className="h-3.5 w-3.5" />
+                      {c.lectures.length} {c.lectures.length === 1 ? 'Lecture' : 'Lectures'}
+                    </span>
                   </div>
 
                   <div className="p-4 space-y-2">
-                    <h3 className="line-clamp-2 text-base font-bold text-ink group-hover:text-accent-ink">
+                    <h3 className="line-clamp-2 text-base font-bold text-slate-900 group-hover:text-blue-700">
                       {c.course}
                     </h3>
-                    <p className="flex flex-wrap gap-x-3 text-xs text-ink-3">
-                      <span>{c.subject}</span>
-                      <span>{c.lectures.length} {c.lectures.length === 1 ? 'lecture' : 'lectures'}</span>
-                      <span>{c.notesReadyCount} with AI notes</span>
+                    <p className="text-xs text-slate-500">
+                      {c.notesReadyCount} AI notes generated • {c.completedCount} completed
                     </p>
                   </div>
                 </div>
 
-                <div className="border-t border-line bg-sunken px-4 py-3 space-y-1.5">
-                  <div className="flex items-center justify-between text-2xs font-semibold">
-                    <span className="text-ink-2">Course progress</span>
+                <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-semibold">
+                    <span className="text-slate-600">Course Progress</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="tabular-nums text-ok-ink">{pct}%</span>
+                      <span className="font-mono-ts text-emerald-700">{pct}%</span>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           setExamCourse(c.course);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-0.5 text-2xs font-bold text-ink hover:bg-subtle"
-                        title="Comprehensive exam"
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
+                        title="Comprehensive Exam"
                       >
                         <ClipboardCheck className="h-3 w-3" /> Exam
                       </button>
@@ -472,7 +485,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                           e.stopPropagation();
                           handleRenameCourse(c.course);
                         }}
-                        className="rounded p-1 text-ink-3 hover:bg-line hover:text-ink-2"
+                        className="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
                         title="Rename course"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -482,16 +495,16 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                           e.stopPropagation();
                           handleDeleteCourse(c.course, c.lectures.length);
                         }}
-                        className="rounded p-1 text-ink-3 hover:bg-bad-line hover:text-bad-ink"
+                        className="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-700"
                         title="Delete entire course"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden bg-line">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                     <div
-                      className="h-full bg-ok transition-all"
+                      className="h-full rounded-full bg-emerald-600 transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

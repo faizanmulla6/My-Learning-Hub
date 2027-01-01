@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Clock } from 'lucide-react';
 import type { PlayerControl } from './playerControl';
 
 const clock = (s: number) =>
@@ -24,21 +23,21 @@ export function StudyTools({ text, onChange, player }: {
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      <button type="button" className="inline-flex items-center gap-1 rounded border border-line-strong px-2 py-1 font-semibold" onClick={insert}>
-        <Clock className="h-3.5 w-3.5" /> Insert timestamp
+      <button type="button" className="rounded border border-slate-300 px-2 py-1 font-semibold" onClick={insert}>
+        + Timestamp
       </button>
       <label>
         Speed{' '}
-        <select aria-label="Playback speed" defaultValue="1" onChange={(e) => player.setRate(Number(e.target.value))} className="rounded border border-line-strong px-1 py-1">
+        <select aria-label="Playback speed" defaultValue="1" onChange={(e) => player.setRate(Number(e.target.value))} className="rounded border border-slate-300 px-1 py-1">
           {[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => <option key={r} value={r}>{r}×</option>)}
         </select>
       </label>
       {stamps.map((s) => (
-        <button type="button" key={s} className="tabular-nums text-accent-ink underline" onClick={() => player.seek(seconds(s.slice(1, -1)))}>
+        <button type="button" key={s} className="text-blue-700 underline" onClick={() => player.seek(seconds(s.slice(1, -1)))}>
           {s.slice(1, -1)}
         </button>
       ))}
-      {message && <span className="text-bad-ink">{message}</span>}
+      {message && <span className="text-rose-700">{message}</span>}
     </div>
   );
 }

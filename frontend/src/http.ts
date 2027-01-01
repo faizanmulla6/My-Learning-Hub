@@ -1,4 +1,4 @@
-import { getAuthToken } from './api'
+import { getAuthToken } from './api.ts'
 
 /** What the server says when something fails: plain words first, details for those who want them. */
 export class ApiError extends Error {

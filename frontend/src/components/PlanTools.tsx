@@ -19,18 +19,18 @@ export function TodayPanel({ plans, onToggle, onOpenLecture }: {
   if (!due.length) return null;
   const overdue = due.filter((x) => x.day.date! < today).length;
   return (
-    <div className="rounded-2xl border border-accent-line bg-accent-soft p-4 text-xs">
-      <h2 className="text-sm font-bold text-ink">
-        Today{overdue > 0 && <span className="ml-2 text-bad-ink">{overdue} overdue</span>}
+    <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-xs">
+      <h2 className="text-sm font-bold text-slate-900">
+        Today{overdue > 0 && <span className="ml-2 text-rose-700">{overdue} overdue</span>}
       </h2>
       {due.map(({ plan, task, d, t }) => (
         <div key={`${plan.id}-${d}-${t}`} className="mt-2 flex items-center gap-2">
           <input type="checkbox" checked={task.done} onChange={() => onToggle(plan.id, d, t)} />
-          <span className={task.done ? 'flex-1 text-ink-3 line-through' : 'flex-1 text-ink'}>
+          <span className={task.done ? 'flex-1 text-slate-400 line-through' : 'flex-1 text-slate-800'}>
             {task.title} ({task.minutes} min)
           </span>
           {task.lecture_id && (
-            <button className="font-semibold text-accent-ink" onClick={() => onOpenLecture(task.lecture_id!)}>Open lecture</button>
+            <button className="font-semibold text-blue-700" onClick={() => onOpenLecture(task.lecture_id!)}>Open</button>
           )}
         </div>
       ))}
@@ -61,7 +61,7 @@ function exportCalendar(plan: StudyPlan) {
 
 export function PlanActions({ plan, onReschedule, onAddWeak }: { plan: StudyPlan; onReschedule: () => void; onAddWeak: () => void }) {
   if (!plan.days.some((d) => d.date)) return null;
-  const style = 'rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium';
+  const style = 'rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium';
   return (
     <span className="ml-auto inline-flex gap-2">
       <button type="button" className={style} onClick={onAddWeak}>Add weak areas</button>
@@ -88,18 +88,16 @@ export function WeakAreas({ onOpenLecture }: { onOpenLecture: (id: number) => vo
   }, []);
   if (!areas.length) return null;
   return (
-    <div className="rounded-2xl border border-warn-line bg-warn-soft p-4 text-xs">
-      <h2 className="text-sm font-bold text-ink">Weak areas ({areas.length})</h2>
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs">
+      <h2 className="text-sm font-bold text-slate-900">Weak areas ({areas.length})</h2>
       <div className="max-h-48 overflow-auto">
         {areas.map((a) => (
           <div key={`${a.course}-${a.topic}-${a.reason}`} className="mt-2 flex items-center gap-2">
-            <span className="flex flex-1 flex-wrap gap-x-3 text-ink">
-              <strong>{a.topic}</strong>
-              <span>{a.course}</span>
-              <span>{a.reason}</span>
+            <span className="flex-1 text-slate-800">
+              <strong>{a.topic}</strong> • {a.course} • {a.reason}
             </span>
             {a.lecture_id && (
-              <button className="font-semibold text-accent-ink" onClick={() => onOpenLecture(a.lecture_id!)}>Revise</button>
+              <button className="font-semibold text-blue-700" onClick={() => onOpenLecture(a.lecture_id!)}>Revise</button>
             )}
           </div>
         ))}

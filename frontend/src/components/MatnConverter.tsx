@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSubjects, SubjectSelect } from './SubjectPicker';
 
-const box = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm';
-const button = 'rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold disabled:opacity-50';
+const box = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
+const button = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold disabled:opacity-50';
 
 function toText(node: unknown): string {
   if (Array.isArray(node)) return node.map(toText).filter(Boolean).join('\n\n');
@@ -96,15 +96,18 @@ export function MatnConverter() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-ink">PDF to Mutoon</h1>
+      <div>
+        <h1 className="text-xl font-bold text-slate-900">PDF to Mutoon</h1>
+        <p className="text-xs text-slate-500">Turn book pages into JSON or text, then save them as a Matn.</p>
+      </div>
 
-      <div className="grid gap-3 rounded-2xl border border-line bg-surface p-4 text-xs font-semibold text-ink-2 sm:grid-cols-2">
+      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs font-semibold text-slate-700 sm:grid-cols-2">
         <label>
           Upload PDF
           <input type="file" accept="application/pdf" className={box} onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </label>
         <label>
-          Or a PDF from your books library
+          Or a Books Library PDF
           <select className={box} value={bookId} disabled={!!file} onChange={(e) => setBookId(e.target.value)}>
             <option value="">Choose a book…</option>
             {books.map((b) => <option key={b.id} value={b.id}>{b.title_en}</option>)}
@@ -129,20 +132,20 @@ export function MatnConverter() {
           Read pages visually (Gemini only). Use this for scanned pages or broken Arabic.
         </label>
         <button
-          className="rounded-lg bg-accent px-4 py-2 text-on-accent disabled:opacity-50 sm:col-span-2"
+          className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50 sm:col-span-2"
           disabled={busy || (!file && !bookId) || end < start}
           onClick={convert}
         >
-          {busy ? 'Working…' : 'Convert to JSON'}
+          {busy ? 'Working…' : 'Convert'}
         </button>
       </div>
 
-      {status && <p className="break-words rounded-lg bg-subtle p-3 text-xs text-ink-2">{status}</p>}
+      {status && <p className="break-words rounded-lg bg-slate-100 p-3 text-xs text-slate-700">{status}</p>}
 
       {output && (
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
           <textarea dir="auto" className={`${box} h-96 font-mono`} value={output} onChange={(e) => setOutput(e.target.value)} />
-          {!parsed && <p className="text-xs text-bad-ink">The JSON has an error. Fix it to download or save.</p>}
+          {!parsed && <p className="text-xs text-rose-700">The JSON has an error. Fix it to download or save.</p>}
           <div className="flex flex-wrap gap-2">
             <button className={button} disabled={!parsed} onClick={() => download('matn.json', output, 'application/json')}>Download JSON</button>
             <button className={button} disabled={!parsed} onClick={() => download('matn.txt', toText(parsed), 'text/plain;charset=utf-8')}>Download text</button>

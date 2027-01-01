@@ -6,6 +6,12 @@ interface Props {
   outputLanguage: string;
 }
 
+function cleanQuranGlyphs(text?: string): string {
+  if (!text) return '';
+  // Remove U+06ED (small low meem) which renders as a dotted circle in KFGQPC Uthmanic HAFS
+  return text.replace(/\u06ED/g, '');
+}
+
 function isRtlLang(lang: string): boolean {
   return lang === 'Urdu' || lang === 'Arabic';
 }
@@ -26,6 +32,25 @@ function isLikelyUrduText(text: string, docLang: string): boolean {
   const harakat = (text.match(/[\u064B-\u0652\u0670]/g) || []).length;
   if (docLang === 'Urdu' && harakat <= 2) return true;
   return false;
+}
+
+function kindLabel(kind: string, lang: string): string {
+  const k = (kind || 'ref').toLowerCase();
+  if (lang === 'Urdu') {
+    if (k === 'quran') return 'قرآن';
+    if (k === 'hadith') return 'حدیث';
+    if (k === 'scholar') return 'قولِ عالم';
+    if (k === 'diagram') return 'خاکہ';
+    return 'حوالہ';
+  }
+  if (lang === 'Arabic') {
+    if (k === 'quran') return 'قرآن';
+    if (k === 'hadith') return 'حديث';
+    if (k === 'scholar') return 'قول عالم';
+    if (k === 'diagram') return 'مخطط';
+    return 'مرجع';
+  }
+  return k.toUpperCase();
 }
 
 function gradingBadgeClass(grading?: string): string {
@@ -79,7 +104,7 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
           {(block.title || block.kind) ? (
             <div className="sn-diagram-head">
               {block.kind ? (
-                <span className="sn-quote-kind sn-kind-diagram">{block.kind}</span>
+                <span className="sn-quote-kind sn-kind-diagram">{kindLabel(block.kind === 'diagram' ? 'diagram' : block.kind, lang)}</span>
               ) : null}
               {block.title ? <span className="sn-diagram-title">{block.title}</span> : null}
             </div>
@@ -123,7 +148,7 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
         <div key={idx} className="sn-quote-card sn-quote-quran">
           {block.arabic ? (
             <p className="sn-quran-arabic" dir="rtl" lang="ar">
-              {block.arabic}
+              {cleanQuranGlyphs(block.arabic)}
             </p>
           ) : null}
           {block.translation ? (
@@ -140,11 +165,13 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
             </p>
           ) : null}
           {(block.reference || block.external) ? (
-            <div className="sn-quote-footer" dir="ltr">
-              <span className="sn-quote-kind sn-kind-quran">Quran</span>
-              {block.reference ? <span className="sn-quote-ref">{block.reference}</span> : null}
+            <div className="sn-quote-footer" dir={isRtl ? 'rtl' : 'ltr'}>
+              <span className="sn-quote-kind sn-kind-quran">{kindLabel('quran', lang)}</span>
+              {block.reference ? <span className="sn-quote-ref" dir="auto">{block.reference}</span> : null}
               {block.external ? (
-                <span className="external-source-mark">External source · not in transcript</span>
+                <span className="external-source-mark">
+                  {lang === 'Urdu' ? 'بیرونی حوالہ' : lang === 'Arabic' ? 'مصدر خارجي' : 'External source · not in transcript'}
+                </span>
               ) : null}
             </div>
           ) : null}
@@ -167,17 +194,19 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
               {block.translation}
             </p>
           ) : null}
-          <div className="sn-quote-footer" dir="ltr">
-            <span className="sn-quote-kind sn-kind-hadith">Hadith</span>
-            {block.reference ? <span className="sn-quote-ref">{block.reference}</span> : null}
+          <div className="sn-quote-footer" dir={isRtl ? 'rtl' : 'ltr'}>
+            <span className="sn-quote-kind sn-kind-hadith">{kindLabel('hadith', lang)}</span>
+            {block.reference ? <span className="sn-quote-ref" dir="auto">{block.reference}</span> : null}
             {block.grading ? (
-              <span className={gradingBadgeClass(block.grading)}>
+              <span className={gradingBadgeClass(block.grading)} dir="ltr">
                 {block.grading}
                 {block.grading_scholar ? ` — ${block.grading_scholar}` : ''}
               </span>
             ) : null}
             {block.external ? (
-              <span className="external-source-mark">External source · not in transcript</span>
+              <span className="external-source-mark">
+                {lang === 'Urdu' ? 'بیرونی حوالہ' : lang === 'Arabic' ? 'مصدر خارجي' : 'External source · not in transcript'}
+              </span>
             ) : null}
           </div>
         </div>
@@ -205,11 +234,13 @@ function renderBlock(block: StructuredNoteBlock, idx: number, isRtl: boolean, la
             </p>
           ) : null}
           {(block.reference || block.external) ? (
-            <div className="sn-quote-footer" dir="ltr">
-              <span className="sn-quote-kind sn-kind-scholar">Scholar</span>
-              {block.reference ? <span className="sn-quote-ref">{block.reference}</span> : null}
+            <div className="sn-quote-footer" dir={isRtl ? 'rtl' : 'ltr'}>
+              <span className="sn-quote-kind sn-kind-scholar">{kindLabel('scholar', lang)}</span>
+              {block.reference ? <span className="sn-quote-ref" dir="auto">{block.reference}</span> : null}
               {block.external ? (
-                <span className="external-source-mark">External source · not in transcript</span>
+                <span className="external-source-mark">
+                  {lang === 'Urdu' ? 'بیرونی حوالہ' : lang === 'Arabic' ? 'مصدر خارجي' : 'External source · not in transcript'}
+                </span>
               ) : null}
             </div>
           ) : null}
@@ -268,21 +299,21 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
   let sectionNum = 1;
   const labels = {
     overview: isRtl ? 'خلاصہ' : 'Overview',
-    overviewEn: isRtl ? 'Overview' : undefined,
+    overviewEn: undefined,
     defs: isRtl ? 'اہم تعریفات اور اصطلاحات' : 'Definitions & Terminology',
-    defsEn: isRtl ? 'Definitions' : undefined,
+    defsEn: undefined,
     comps: isRtl ? 'روابط اور موازنہ' : 'Comparisons & Differences of Opinion',
-    compsEn: isRtl ? 'Comparisons' : undefined,
+    compsEn: undefined,
     refs: isRtl ? 'اہم حقائق، حوالہ جات اور تصدیق شدہ حوالے' : 'References Cited',
-    refsEn: isRtl ? 'References' : undefined,
+    refsEn: undefined,
     revision: isRtl ? 'یاد دہانی اور دہرائی کا مواد' : 'Memory & Revision Material',
-    revisionEn: isRtl ? 'Revision Pack' : undefined,
+    revisionEn: undefined,
     takeaways: isRtl ? 'اہم نکات' : 'Key Takeaways',
-    takeawaysEn: isRtl ? 'Key Takeaways' : undefined,
+    takeawaysEn: undefined,
     qa: isRtl ? 'اصلاحی و تشریحی سوالات اور جوابات' : 'Revision Questions & Answers',
-    qaEn: isRtl ? 'Revision Q&A' : undefined,
+    qaEn: undefined,
     unclear: isRtl ? 'غیر واضح یا غیر تصدیق شدہ نکات' : 'Unclear, Unverified or Review Points',
-    unclearEn: isRtl ? 'Unclear Points' : undefined,
+    unclearEn: undefined,
   };
 
   return (
@@ -312,7 +343,6 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
             <SectionHeader
               num={sectionNum++}
               title={sec.heading}
-              enLabel={isRtl ? sec.heading_en : undefined}
               isRtl={isRtl}
             />
           ) : null}
@@ -399,8 +429,8 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
               return (
                 <li key={i} className="sn-ref-item">
                   <div className="sn-ref-head" dir={refHeadRtl ? 'rtl' : 'ltr'}>
-                    <span dir="ltr" className={`sn-quote-kind sn-kind-${v.kind || 'scholar'}`}>
-                      {(v.kind || 'ref').toUpperCase()}
+                    <span dir={isRtl ? 'rtl' : 'ltr'} className={`sn-quote-kind sn-kind-${v.kind || 'scholar'}`}>
+                      {kindLabel(v.kind || 'scholar', lang)}
                     </span>
                     <span
                       className={refCls}
@@ -424,7 +454,7 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
                       dir="rtl"
                       lang={detailIsUrdu ? 'ur' : 'ar'}
                     >
-                      {detailText}
+                      {cleanQuranGlyphs(detailText)}
                     </div>
                   ) : null}
                 </li>
@@ -563,7 +593,12 @@ export function StructuredNotesView({ data, outputLanguage }: Props) {
                   </span>
                   <span>{qa.question}</span>
                 </div>
-                <div className="sn-qa-a">{qa.answer}</div>
+                <div className="sn-qa-a">
+                  <span className="sn-qa-ans-label">
+                    {lang === 'Urdu' ? 'جواب:' : lang === 'Arabic' ? 'الإجابة:' : 'Answer:'}
+                  </span>{' '}
+                  {qa.answer}
+                </div>
               </div>
             ))}
           </div>

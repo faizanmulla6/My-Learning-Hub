@@ -1343,17 +1343,22 @@ STRICT RULES:
    - Put the COMPLETE native Arabic text WITH Harakat (diacritics) in "arabic". NEVER transliterate full Ayat/Hadith into Latin letters.
    - Put the translation in "translation" (in the requested output language).
    - Put the citation in "reference" (e.g. "Surah Yusuf, 12:103" or "Sunan Abi Dawud 4031").
-   - For Hadith, put "grading" and "grading_scholar" ONLY if supported by the verified MCP evidence (otherwise leave empty or set "Unverified").
+   - For Hadith, put "grading" and "grading_scholar" ONLY if supported by the verified MCP evidence (otherwise leave empty or set "Unverified"). For Hadiths from Sahih al-Bukhari or Sahih Muslim, leave "grading_scholar" empty unless the lecturer explicitly cited a separate grading scholar.
    - If a detail comes from external verified MCP research rather than the speaker transcript, set "external": true.
 5. Never mix Arabic script and English/Urdu explanations inside the same quote field. Keep Arabic strictly inside "arabic" fields.
 6. Never fabricate references, Hadith numbers, book titles, or gradings.
 7. Respect the requested output language for titles, overview, headings, paragraphs, bullets, translations, definitions, comparisons, key_takeaways, qa_list, revision_pack, and unclear_points. Native Arabic quotes ALWAYS stay in Arabic script.
-8. You cannot look up sources yourself. Unless a reference appears in the supplied verified references, set Hadith grading to "Unverified" and do not list it under verified_references. Never guess a reference number.
+8. You cannot look up sources yourself. Unless a reference appears in the supplied verified references, set Hadith grading to "Unverified" and do not list it under verified_references. Never guess a reference number or page number (flag suspicious/missing page numbers in unclear_points instead).
 9. ADAPTIVE CONTENT-DRIVEN SECTIONS: Do NOT force all optional sections into every lecture! Skip any section (definitions, comparisons, verified_references, revision_pack, key_takeaways, qa_list, unclear_points) that has no relevant content in the lecture.
 10. VISUAL DIAGRAMS (use ONLY when they genuinely aid understanding — do NOT force every diagram into every lecture):
-    - Add a "mermaid" block inside relevant sections for Mind Maps (`mindmap`), Flowcharts (`flowchart TD`/`LR`), Trees/Classifications (`flowchart TD`), Timelines (`timeline`), Cause-and-Effect (`flowchart LR`), or Concept Maps (`graph TD`). Keep labels short, avoid quotes/brackets inside mindmap node labels, and include a brief plain-text "caption" explaining the diagram.
+    - When a lecture teaches a numbered framework, process, or sequence, include ONE clean "mermaid" flowchart (`flowchart LR`/`TD`); when comparing two core concepts (e.g. Sabr vs Rida), include a compact comparison table. Keep labels short, avoid quotes/brackets inside mindmap node labels, and include a brief plain-text "caption" explaining the diagram.
 11. Inside "sections", you may use `{ "type": "subheading", "text": "..." }` blocks (e.g. Main Point, Explanation, Evidence, Examples, Conclusion) whenever it helps organize complex topics clearly.
-12. In "unclear_points", also flag any statement in the lecture that appears unclear, unverified, or requires scholarly review against Quran & Hadith.
+12. In "unclear_points", list ONLY specific unclear phrases, unverified references, suspicious page numbers, or points needing review against Quran & Hadith. NEVER write vague filler like "some words at the start were unclear". Omit "unclear_points" when nothing material is unclear.
+13. NO DUPLICATION & STRICT CONSISTENCY:
+    - Never repeat the full Arabic + translation card of the exact same Ayah or Hadith twice in one lecture; show the full card ONCE, and in later sections quote only a short relevant phrase or cross-reference the earlier section.
+    - Never create two sections that repeat the same numbered list or summary of principles (for example, do not list the same 5 principles in both Section 3 and Section 6).
+    - Use one consistent translation wherever the same Ayah or Hadith phrase is referenced.
+    - Every point in "key_takeaways" MUST be explained or supported in the main body sections — do not introduce an unexplained new point only inside key_takeaways.
 
 EXACT JSON SCHEMA:
 {

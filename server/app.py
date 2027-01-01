@@ -2247,6 +2247,70 @@ def save_personal_notes(lecture_id: int):
         conn.close()
 
 
+@app.route("/api/lectures/<int:lecture_id>/notes", methods=["DELETE"])
+def clear_ai_notes(lecture_id: int):
+    """Clear AI-generated notes (detailed, concise, or all) while preserving personal notes."""
+    fmt = (request.args.get("format") or "detailed").strip().lower()
+    if fmt not in ("detailed", "concise", "all"):
+        return jsonify({"error": "Invalid format. Use detailed, concise, or all."}), 400
+    conn = get_connection()
+    try:
+        lecture = conn.execute(
+            "SELECT id, status FROM lectures WHERE id = ?", (lecture_id,)
+        ).fetchone()
+        if not lecture:
+            return jsonify({"error": "Lecture not found."}), 404
+        existing = conn.execute(
+            "SELECT * FROM notes WHERE lecture_id = ?", (lecture_id,)
+        ).fetchone()
+        now = utc_now()
+        if not existing:
+            return jsonify({"notes": None, "status": lecture["status"]})
+
+        updates = {"updated_at": now}
+        if fmt in ("detailed", "all"):
+            updates["ai_markdown"] = ""
+            updates["structured_notes_json"] = ""
+            updates["short_summary"] = ""
+        if fmt in ("concise", "all"):
+            updates["concise_markdown"] = ""
+
+        # Reset provider metadata only when both detailed & concise AI notes are now empty
+        next_ai = updates.get("ai_markdown", existing["ai_markdown"] or "")
+        next_concise = updates.get("concise_markdown", existing["concise_markdown"] or "")
+        if not next_ai and not next_concise:
+            updates["ai_provider"] = ""
+            updates["ai_model"] = ""
+
+        set_clause = ", ".join(f"{k} = ?" for k in updates)
+        conn.execute(
+            f"UPDATE notes SET {set_clause} WHERE lecture_id = ?",
+            list(updates.values()) + [lecture_id],
+        )
+
+        new_status = lecture["status"]
+        if not next_ai and not next_concise and lecture["status"] == "notes_ready":
+            has_transcript = conn.execute(
+                "SELECT 1 FROM transcript_segments WHERE lecture_id = ? LIMIT 1",
+                (lecture_id,),
+            ).fetchone()
+            new_status = "transcribed" if has_transcript else "pending"
+
+        conn.execute(
+            "UPDATE lectures SET status = ?, updated_at = ? WHERE id = ?",
+            (new_status, now, lecture_id),
+        )
+        conn.commit()
+
+        row = conn.execute("SELECT * FROM notes WHERE lecture_id = ?", (lecture_id,)).fetchone()
+        out = row_to_dict(row)
+        out["highlights"] = json.loads(out.get("highlights_json") or "[]")
+        out["linked_lecture_ids"] = json.loads(out.get("linked_lecture_ids_json") or "[]")
+        return jsonify({"notes": out, "status": new_status})
+    finally:
+        conn.close()
+
+
 @app.route("/api/lectures/<int:lecture_id>/attachments", methods=["POST"])
 def add_attachment(lecture_id: int):
     conn = get_connection()

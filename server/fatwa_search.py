@@ -15,6 +15,7 @@ import json
 import os
 import re
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List
 
 import requests
@@ -284,18 +285,191 @@ def _api_status(keys: Dict[str, str]) -> Dict[str, Any]:
     }
 
 
+EXCLUDED_DOMAINS: List[str] = [
+    "api.quran.com",
+    "previous.quran.com",
+    "legacy.quran.com",
+    "staging.quran.com",
+    "cdn.quran.com",
+    "static.quran.com",
+]
+
+
+def _is_junk_host(host: str) -> bool:
+    h = (host or "").lower().strip()
+    if not h:
+        return True
+    if h in EXCLUDED_DOMAINS:
+        return True
+    return h.startswith(("api.", "cdn.", "static.", "assets.", "img.", "media."))
+
+
+def _clean_snippet(raw: str, max_len: int = 1200) -> str:
+    """Strip Markdown noise (##, **, [...], table pipes) into clean readable prose."""
+    if not raw:
+        return ""
+    s = html_lib.unescape(str(raw))
+    s = re.sub(r"\r\n?", "\n", s)
+    # Remove markdown links keeping anchor text: [label](url) -> label
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1", s)
+    # Remove stray [...] ellipsis markers & table separator rows
+    s = re.sub(r"\[\s*\.\.\.\s*\]", " … ", s)
+    s = re.sub(r"\|[-:\s|]{3,}\|", " ", s)
+    # Strip markdown headings, blockquotes, bold/italic markers
+    s = re.sub(r"(?m)^\s*#{1,6}\s+", "", s)
+    s = re.sub(r"\s+#{1,6}\s+", " · ", s)
+    s = re.sub(r"(?m)^\s*>\s*", "", s)
+    s = re.sub(r"(\*\*|__|`)", "", s)
+    s = re.sub(r"(?m)^\s*[-*•]\s+", "• ", s)
+    s = re.sub(r"\s*\|\s*", " · ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"(?:\s*·\s*){2,}", " · ", s)
+    s = re.sub(r"\s*…\s*(?:…\s*)+", " … ", s)
+    return s[:max_len].strip()
+
+
+def _make_excerpt(cleaned: str, max_len: int = 260) -> str:
+    if not cleaned or len(cleaned) <= max_len:
+        return cleaned
+    cut = cleaned[:max_len]
+    # Prefer stopping at sentence or word boundary
+    for sep in (". ", "۔ ", "؟ ", "؛ ", " "):
+        idx = cut.rfind(sep)
+        if idx >= int(max_len * 0.55):
+            return cut[: idx + (1 if sep != " " else 0)].rstrip(" ,;·") + "…"
+    return cut.rstrip() + "…"
+
+
+def _format_breadcrumb(url: str) -> str:
+    try:
+        sp = urllib.parse.urlsplit(url)
+        host = sp.netloc.replace("www.", "")
+        raw_path = urllib.parse.unquote(sp.path or "").strip("/")
+        if not raw_path:
+            return host
+        parts = [p for p in raw_path.split("/") if p][:3]
+        short = [p[:28] + ("…" if len(p) > 28 else "") for p in parts]
+        return f"{host} › " + " › ".join(short)
+    except Exception:
+        return url[:60]
+
+
+def _canonical_url(url: str) -> str:
+    try:
+        sp = urllib.parse.urlsplit(url.strip())
+        path = sp.path.rstrip("/")
+        return f"{sp.scheme.lower()}://{sp.netloc.lower().replace('www.', '')}{path}"
+    except Exception:
+        return (url or "").strip().lower()
+
+
+def _site_meta_lookup(display_link: str, sites: List[Dict[str, Any]]) -> Dict[str, str]:
+    dl = (display_link or "").lower().replace("www.", "")
+    # Exact match first, then suffix match for subdomains (e.g. quran.com matches sub.quran.com)
+    best = None
+    for s in sites:
+        dom = (s.get("domain") or "").lower()
+        if dl == dom:
+            best = s
+            break
+        if dom and dl.endswith("." + dom):
+            if best is None or len(dom) > len(best.get("domain", "")):
+                best = s
+    if best:
+        return {
+            "source_label": best.get("label") or dl,
+            "source_lang": best.get("lang") or "custom",
+            "source_domain": best.get("domain") or dl,
+        }
+    return {"source_label": dl, "source_lang": "en", "source_domain": dl}
+
+
+def _enrich_and_rank(
+    raw_items: List[Dict[str, Any]], sites: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    seen_urls = set()
+    enriched: List[Dict[str, Any]] = []
+    for it in raw_items:
+        url = str(it.get("link") or "").strip()
+        title = re.sub(r"\s+", " ", re.sub(r"^#{1,6}\s*", "", str(it.get("title") or ""))).strip()
+        if not url.startswith(("http://", "https://")) or not title:
+            continue
+        display_link = urllib.parse.urlsplit(url).netloc.lower().replace("www.", "")
+        if _is_junk_host(display_link):
+            continue
+        canon = _canonical_url(url)
+        if canon in seen_urls:
+            continue
+        seen_urls.add(canon)
+        cleaned = _clean_snippet(it.get("snippet") or "")
+        meta = _site_meta_lookup(display_link, sites)
+        raw_score = it.get("score")
+        score_pct = None
+        if isinstance(raw_score, (int, float)):
+            score_pct = max(0, min(100, int(round(raw_score * 100)))) if raw_score <= 1.0 else max(0, min(100, int(round(raw_score))))
+        enriched.append(
+            {
+                "title": title,
+                "link": url,
+                "displayLink": display_link,
+                "breadcrumb": _format_breadcrumb(url),
+                "excerpt": _make_excerpt(cleaned),
+                "snippet": cleaned,
+                "source_label": meta["source_label"],
+                "source_lang": meta["source_lang"],
+                "score": score_pct,
+                "favicon": str(it.get("favicon") or "").strip(),
+            }
+        )
+
+    # Diversify order via round-robin per domain (top score from each site first)
+    by_domain: Dict[str, List[Dict[str, Any]]] = {}
+    for item in enriched:
+        by_domain.setdefault(item["displayLink"], []).append(item)
+    for bucket in by_domain.values():
+        bucket.sort(key=lambda x: -(x["score"] if x["score"] is not None else -1))
+
+    domain_order = sorted(
+        by_domain.keys(),
+        key=lambda d: -(by_domain[d][0]["score"] if by_domain[d][0]["score"] is not None else -1),
+    )
+    diversified: List[Dict[str, Any]] = []
+    round_idx = 0
+    while True:
+        added_any = False
+        for d in domain_order:
+            b = by_domain[d]
+            if round_idx < len(b):
+                diversified.append(b[round_idx])
+                added_any = True
+        if not added_any:
+            break
+        round_idx += 1
+    return diversified
+
+
 def _tavily_site_search(
-    query: str, domains: List[str], api_key: str, limit: int = 15
+    query: str,
+    domains: List[str],
+    api_key: str,
+    limit: int = 20,
+    depth: str = "basic",
+    include_answer: bool = True,
 ) -> Dict[str, Any]:
-    """Call Tavily Search API with optional `include_domains` (1 credit/basic search)."""
+    """Call Tavily Search API with best practices (domain filtering, exclusions, favicons, optional answer)."""
+    use_depth = "advanced" if depth == "advanced" else "basic"
     payload: Dict[str, Any] = {
-        "query": query,
-        "search_depth": "basic",
+        "query": query[:380],
+        "search_depth": use_depth,
         "max_results": max(1, min(20, limit)),
-        "include_answer": False,
+        "include_answer": "basic" if include_answer else False,
+        "include_favicon": True,
+        "exclude_domains": EXCLUDED_DOMAINS,
     }
+    if use_depth == "advanced":
+        payload["chunks_per_source"] = 2
     if domains:
-        payload["include_domains"] = domains[:200]
+        payload["include_domains"] = [d for d in domains[:200] if not _is_junk_host(d)]
     try:
         r = requests.post(
             "https://api.tavily.com/search",
@@ -304,7 +478,7 @@ def _tavily_site_search(
                 "Content-Type": "application/json",
             },
             json=payload,
-            timeout=15,
+            timeout=20 if use_depth == "advanced" else 15,
         )
     except Exception as exc:
         return {"ok": False, "status": 502, "error": f"Tavily request failed: {type(exc).__name__}"}
@@ -335,22 +509,32 @@ def _tavily_site_search(
             msg = detail or f"Tavily API error ({r.status_code})."
         return {"ok": False, "status": r.status_code, "error": msg}
 
-    items: List[Dict[str, str]] = []
+    items: List[Dict[str, Any]] = []
     for it in data.get("results") or []:
         url = str(it.get("url") or "").strip()
         title = str(it.get("title") or "").strip()
         if not url.startswith(("http://", "https://")) or not title:
             continue
-        display_link = urllib.parse.urlsplit(url).netloc.replace("www.", "")
+        display_link = urllib.parse.urlsplit(url).netloc.lower().replace("www.", "")
+        if _is_junk_host(display_link):
+            continue
         items.append(
             {
                 "title": title,
                 "link": url,
                 "displayLink": display_link,
                 "snippet": str(it.get("content") or "").strip(),
+                "score": it.get("score"),
+                "favicon": str(it.get("favicon") or "").strip(),
             }
         )
-    return {"ok": True, "items": items}
+    answer = _clean_snippet(data.get("answer") or "", max_len=900) if include_answer else ""
+    return {
+        "ok": True,
+        "items": items,
+        "answer": answer,
+        "depth": use_depth,
+    }
 
 
 def _ddg_site_search(query: str, domains: List[str], limit: int = 12) -> List[Dict[str, str]]:
@@ -660,10 +844,15 @@ def fatwa_web_search():
     google_url = f"https://www.google.com/search?q={urllib.parse.quote(scoped_query)}"
     ddg_url = f"https://duckduckgo.com/?q={urllib.parse.quote(scoped_query)}"
 
+    depth = (request.args.get("depth") or "basic").strip().lower()
+    if depth not in ("basic", "advanced"):
+        depth = "basic"
+    include_answer = (request.args.get("answer") or "1").strip() != "0"
+
     tavily_key = keys["tavily_api_key"]
     fallback_note = ""
 
-    # 1. Tavily API (primary API search: 1,000/mo free, native include_domains)
+    # 1. Tavily API (primary API search: 1,000/mo free, native include_domains + AI summary)
     if engine_pref == "tavily" or (engine_pref == "auto" and tavily_key):
         if not tavily_key:
             return jsonify(
@@ -673,23 +862,35 @@ def fatwa_web_search():
                     "ddg_url": ddg_url,
                 }
             ), 400
-        tv = _tavily_site_search(query, chosen, tavily_key, limit=15)
+        tv = _tavily_site_search(
+            query,
+            chosen,
+            tavily_key,
+            limit=20,
+            depth=depth,
+            include_answer=include_answer,
+        )
         if tv["ok"]:
-            items = tv["items"]
+            items = _enrich_and_rank(tv["items"], db["sites"])
+            unique_sites = len({x["displayLink"] for x in items})
             return jsonify(
                 {
                     "engine": "tavily",
+                    "depth": tv.get("depth", depth),
+                    "answer": tv.get("answer", ""),
                     "query": query,
                     "start": 1,
                     "total_results": len(items),
+                    "unique_sites": unique_sites,
                     "has_more": False,
                     "domains_searched": chosen[:60],
                     "items": items,
                     "google_url": google_url,
                     "ddg_url": ddg_url,
                     "note": (
-                        f"Tavily API · {len(items)} results"
-                        + (f" across {len(chosen)} curated sites" if chosen else " (broad web)")
+                        f"Tavily ({tv.get('depth', depth)}) · {len(items)} results across {unique_sites} site"
+                        + ("s" if unique_sites != 1 else "")
+                        + (f" (searched {len(chosen)} curated)" if chosen else " (broad web)")
                     ),
                 }
             )
@@ -732,13 +933,15 @@ def fatwa_web_search():
             data = r.json()
             if r.status_code == 200 and not data.get("error"):
                 total = int((data.get("searchInformation") or {}).get("totalResults") or 0)
-                items = data.get("items") or []
+                items = _enrich_and_rank(data.get("items") or [], db["sites"])
                 return jsonify(
                     {
                         "engine": "google_cse",
+                        "answer": "",
                         "query": query,
                         "start": start,
                         "total_results": total,
+                        "unique_sites": len({x["displayLink"] for x in items}),
                         "has_more": (start + len(items)) < min(total, 100) and len(items) > 0,
                         "domains_searched": chosen[:12],
                         "items": items,
@@ -758,13 +961,16 @@ def fatwa_web_search():
             return jsonify({"error": f"Google CSE request failed: {exc}", "google_url": google_url, "ddg_url": ddg_url}), 502
 
     # 3. DuckDuckGo Zero-Key Scoped Fallback (always available)
-    items = _ddg_site_search(query, chosen, limit=12)
+    items = _enrich_and_rank(_ddg_site_search(query, chosen, limit=15), db["sites"])
+    unique_sites = len({x["displayLink"] for x in items})
     return jsonify(
         {
             "engine": "duckduckgo_fallback",
+            "answer": "",
             "query": query,
             "start": 1,
             "total_results": len(items),
+            "unique_sites": unique_sites,
             "has_more": False,
             "domains_searched": chosen[:12],
             "items": items,
@@ -772,22 +978,107 @@ def fatwa_web_search():
             "ddg_url": ddg_url,
             "note": fallback_note
             or (
-                f"DuckDuckGo (Zero-Key) · {len(items)} results"
+                f"DuckDuckGo (Zero-Key) · {len(items)} results across {unique_sites} site"
+                + ("s" if unique_sites != 1 else "")
                 + ("" if tavily_key else " — add a free Tavily API key (1,000/mo) via API Keys for broader multi-site coverage.")
             ),
         }
     )
 
 
-# ---- YouTube Scholar Channel Search (YouTube Data API v3 + Quota Check) ----
+def _parse_iso_duration(iso: str) -> str:
+    """Convert YouTube ISO 8601 duration (e.g. PT1H12M5S) to 1:12:05 or 12:05."""
+    m = re.match(r"^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$", iso or "")
+    if not m:
+        return ""
+    h, mins, secs = int(m.group(1) or 0), int(m.group(2) or 0), int(m.group(3) or 0)
+    if h > 0:
+        return f"{h}:{mins:02d}:{secs:02d}"
+    return f"{mins}:{secs:02d}"
+
+
+def _format_views(raw: str) -> str:
+    try:
+        n = int(raw)
+    except (ValueError, TypeError):
+        return ""
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M".replace(".0M", "M")
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}K".replace(".0K", "K")
+    return str(n)
+
+
+def _fetch_yt_channel(
+    ch: Dict[str, Any], query: str, yt_key: str, per_ch: int, order: str
+) -> Dict[str, Any]:
+    params: Dict[str, Any] = {
+        "key": yt_key,
+        "part": "snippet",
+        "type": "video",
+        "maxResults": per_ch,
+        "order": order,
+        "q": query,
+    }
+    if ch["id"].startswith("UC"):
+        params["channelId"] = ch["id"]
+    else:
+        params["q"] = f"{ch.get('label') or ch['id']} {query}".strip()
+    try:
+        r = requests.get("https://www.googleapis.com/youtube/v3/search", params=params, timeout=12)
+        data = r.json()
+    except Exception:
+        return {"videos": [], "quota_hit": False, "error": "network"}
+
+    if data.get("error"):
+        errs = data["error"].get("errors") or []
+        quota = data["error"].get("code") == 403 and any(
+            e.get("reason") == "quotaExceeded" or "quota" in str(e.get("message", "")).lower()
+            for e in errs
+        )
+        return {"videos": [], "quota_hit": quota, "error": (data["error"].get("message") or "")}
+
+    out: List[Dict[str, Any]] = []
+    for it in data.get("items") or []:
+        vid = (it.get("id") or {}).get("videoId")
+        sn = it.get("snippet") or {}
+        if not vid:
+            continue
+        desc = re.sub(r"\s+", " ", html_lib.unescape(sn.get("description") or "")).strip()
+        thumbs = sn.get("thumbnails") or {}
+        thumb = (thumbs.get("high") or thumbs.get("medium") or thumbs.get("default") or {}).get("url") or ""
+        out.append(
+            {
+                "video_id": vid,
+                "title": html_lib.unescape(sn.get("title") or ""),
+                "description": desc[:240],
+                "channel_title": sn.get("channelTitle") or ch["label"],
+                "channel_label": ch["label"],
+                "channel_id": sn.get("channelId") or ch["id"],
+                "published_at": (sn.get("publishedAt") or "")[:10],
+                "thumbnail": thumb,
+                "duration": "",
+                "view_count": None,
+                "views_label": "",
+                "url": f"https://www.youtube.com/watch?v={vid}",
+            }
+        )
+    return {"videos": out, "quota_hit": False, "error": ""}
+
+
+# ---- YouTube Scholar Channel Search (Parallel v3 + Video Metadata + Quota Fallback) ----
 @bp.route("/api/sources/fatwa/youtube", methods=["GET"])
 def fatwa_youtube_search():
     query = (request.args.get("q") or "").strip()
     channel_id = (request.args.get("channel_id") or "").strip()
+    channel_ids_param = (request.args.get("channel_ids") or "").strip()
+    order = (request.args.get("order") or "relevance").strip()
+    if order not in ("relevance", "date", "viewCount"):
+        order = "relevance"
     try:
-        max_results = min(20, max(5, int(request.args.get("maxResults") or 12)))
+        max_results = min(30, max(6, int(request.args.get("maxResults") or 18)))
     except (ValueError, TypeError):
-        max_results = 12
+        max_results = 18
     if not query:
         return jsonify({"error": "Query parameter 'q' is required."}), 400
 
@@ -799,65 +1090,17 @@ def fatwa_youtube_search():
         conn.close()
 
     enabled_channels = [c for c in db["channels"] if c.get("enabled", True)]
-    selected = [c for c in enabled_channels if c["id"] == channel_id] if channel_id else enabled_channels
-    yt_key = keys["youtube_api_key"]
+    if channel_ids_param:
+        wanted = {x.strip() for x in channel_ids_param.split(",") if x.strip()}
+        selected = [c for c in enabled_channels if c["id"] in wanted]
+    elif channel_id:
+        selected = [c for c in enabled_channels if c["id"] == channel_id]
+    else:
+        selected = enabled_channels
 
-    if yt_key:
-        try:
-            videos: List[Dict[str, Any]] = []
-            # If single channel chosen, query directly; otherwise search across top channels
-            targets = selected[:1] if channel_id else selected[:5]
-            per_ch = max_results if len(targets) == 1 else max(3, max_results // max(1, len(targets)))
-            quota_hit = False
-            for ch in targets:
-                params: Dict[str, Any] = {
-                    "key": yt_key,
-                    "part": "snippet",
-                    "type": "video",
-                    "maxResults": per_ch,
-                    "q": query,
-                }
-                if ch["id"].startswith("UC"):
-                    params["channelId"] = ch["id"]
-                else:
-                    # Handle @handle / custom channels safely by scoping query with channel name/handle
-                    params["q"] = f"{ch.get('name') or ch['id']} {query}".strip()
-                r = requests.get("https://www.googleapis.com/youtube/v3/search", params=params, timeout=12)
-                data = r.json()
-                if data.get("error"):
-                    errs = (data["error"].get("errors") or [])
-                    if data["error"].get("code") == 403 and any(
-                        e.get("reason") == "quotaExceeded" or "quota" in str(e.get("message", "")).lower()
-                        for e in errs
-                    ):
-                        quota_hit = True
-                        break
-                    continue
-                for it in data.get("items") or []:
-                    vid = (it.get("id") or {}).get("videoId")
-                    sn = it.get("snippet") or {}
-                    if not vid:
-                        continue
-                    videos.append(
-                        {
-                            "video_id": vid,
-                            "title": html_lib.unescape(sn.get("title") or ""),
-                            "description": sn.get("description") or "",
-                            "channel_title": sn.get("channelTitle") or ch["label"],
-                            "channel_id": sn.get("channelId") or ch["id"],
-                            "published_at": sn.get("publishedAt") or "",
-                            "thumbnail": ((sn.get("thumbnails") or {}).get("medium") or {}).get("url") or "",
-                            "url": f"https://www.youtube.com/watch?v={vid}",
-                        }
-                    )
-            if quota_hit:
-                return jsonify({"error": "QUOTA_EXCEEDED: YouTube Data API daily quota reached."}), 403
-            return jsonify({"engine": "youtube_api", "query": query, "videos": videos, "channel_links": []})
-        except Exception as exc:
-            return jsonify({"error": f"YouTube API request failed: {exc}"}), 502
-
+    # Direct scholar search links (always returned as convenient backup / browse drawer)
     channel_links = []
-    for ch in selected[:18]:
+    for ch in selected:
         cid = ch["id"]
         if cid.startswith("@"):
             url = f"https://www.youtube.com/{cid}/search?query={urllib.parse.quote(query)}"
@@ -865,12 +1108,109 @@ def fatwa_youtube_search():
             url = f"https://www.youtube.com/channel/{cid}/search?query={urllib.parse.quote(query)}"
         channel_links.append({"id": cid, "label": ch["label"], "search_url": url})
 
+    yt_search_url = f"https://www.youtube.com/results?search_query={urllib.parse.quote(query)}"
+    yt_key = keys["youtube_api_key"]
+    fallback_note = ""
+
+    if yt_key and selected:
+        try:
+            # Cap at 6 parallel channel queries to protect daily YouTube quota (100 units each)
+            targets = selected[:6]
+            per_ch = max_results if len(targets) == 1 else max(3, min(10, max_results // max(1, len(targets)) + 1))
+            with ThreadPoolExecutor(max_workers=min(6, len(targets))) as pool:
+                res_list = list(pool.map(lambda c: _fetch_yt_channel(c, query, yt_key, per_ch, order), targets))
+
+            quota_hit = any(x["quota_hit"] for x in res_list)
+            buckets: List[List[Dict[str, Any]]] = [x["videos"] for x in res_list if x["videos"]]
+
+            # Deduplicate & round-robin interleave across channels so one channel doesn't bury others
+            seen_ids = set()
+            videos: List[Dict[str, Any]] = []
+            round_idx = 0
+            while True:
+                added = False
+                for b in buckets:
+                    if round_idx < len(b):
+                        v = b[round_idx]
+                        if v["video_id"] not in seen_ids:
+                            seen_ids.add(v["video_id"])
+                            videos.append(v)
+                        added = True
+                if not added or len(videos) >= max_results:
+                    break
+                round_idx += 1
+
+            # Enrich duration & view count in ONE cheap call (1 quota unit for up to 50 videos)
+            if videos:
+                try:
+                    ids_str = ",".join(v["video_id"] for v in videos[:50])
+                    vr = requests.get(
+                        "https://www.googleapis.com/youtube/v3/videos",
+                        params={"key": yt_key, "part": "contentDetails,statistics", "id": ids_str},
+                        timeout=10,
+                    )
+                    if vr.ok:
+                        meta_map = {}
+                        for it in vr.json().get("items") or []:
+                            vid = it.get("id")
+                            cd = it.get("contentDetails") or {}
+                            st = it.get("statistics") or {}
+                            meta_map[vid] = (
+                                _parse_iso_duration(cd.get("duration") or ""),
+                                st.get("viewCount") or "",
+                            )
+                        for v in videos:
+                            dur, vc = meta_map.get(v["video_id"], ("", ""))
+                            v["duration"] = dur
+                            v["views_label"] = _format_views(vc)
+                            try:
+                                v["view_count"] = int(vc) if vc else None
+                            except (ValueError, TypeError):
+                                v["view_count"] = None
+                except Exception:
+                    pass
+
+            if quota_hit and not videos:
+                fallback_note = "YouTube API daily quota reached — showing direct scholar channel search links instead."
+            else:
+                if order == "date":
+                    videos.sort(key=lambda v: v.get("published_at") or "", reverse=True)
+                elif order == "viewCount":
+                    videos.sort(key=lambda v: -(v.get("view_count") or 0))
+                unique_ch = len({v["channel_id"] for v in videos})
+                note = (
+                    f"YouTube API ({order}) · {len(videos)} videos across {unique_ch} channel"
+                    + ("s" if unique_ch != 1 else "")
+                    + (f" (queried {len(targets)} of {len(selected)} channels)" if len(selected) > len(targets) else "")
+                )
+                return jsonify(
+                    {
+                        "engine": "youtube_api",
+                        "order": order,
+                        "query": query,
+                        "videos": videos,
+                        "unique_channels": unique_ch,
+                        "channel_links": channel_links,
+                        "youtube_search_url": yt_search_url,
+                        "note": note,
+                    }
+                )
+        except Exception as exc:
+            fallback_note = f"YouTube API unavailable ({type(exc).__name__}) — showing direct scholar channel links."
+
     return jsonify(
         {
             "engine": "direct_links",
+            "order": order,
             "query": query,
             "videos": [],
+            "unique_channels": 0,
             "channel_links": channel_links,
-            "note": "Zero-Key Mode: direct scholar channel search links. Click API Keys above to enter YOUTUBE_API_KEY for inline videos & player.",
+            "youtube_search_url": yt_search_url,
+            "note": fallback_note
+            or (
+                f"Zero-Key Mode: {len(channel_links)} direct scholar channel search links. "
+                "Add YOUTUBE_API_KEY via API Keys for inline thumbnails, durations, views & Studio import."
+            ),
         }
     )
