@@ -3747,6 +3747,7 @@ export function LectureStudio({
                     setNotesError('');
                     try {
                       const res = await api.listMcpTools();
+                      if (!res.ok) throw new Error(res.errors?.join('\n') || 'No library answered.');
                       const loaded = res.tools || [];
                       setMcpTools(loaded);
                       const curated = loaded.filter(

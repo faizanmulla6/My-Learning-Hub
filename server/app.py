@@ -3287,6 +3287,24 @@ def _merge_mcp_servers(conn, incoming) -> list:
     return out
 
 
+def _save_mcp_servers(conn, incoming) -> None:
+    """Save the libraries. The Qaf.ai key is also kept on its own, so both copies change together."""
+    def find(servers):
+        return next((s for s in servers if isinstance(s, dict) and s.get("id") == "qaf-ai"), None)
+
+    had_key = (find(get_settings_dict(conn)["mcp_servers"]) or {}).get("api_key")
+    servers = _merge_mcp_servers(conn, incoming)
+    provider_store.write_setting(conn, "mcp_servers", servers)
+    asked, saved = find(incoming), find(servers)
+    if saved and saved["api_key"]:
+        own_key = saved["api_key"]
+    elif had_key or not saved or asked.get("clear_key"):
+        own_key = ""
+    else:
+        return
+    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('mcp_api_key', ?)", (own_key,))
+
+
 def _clean_appearance(raw) -> Dict[str, str]:
     """Theme and navigation choices: short names only."""
     names = ("theme", "light", "dark", "dock", "size", "pinned")
@@ -3350,10 +3368,7 @@ def update_settings():
                 old = provider_store.read_setting(conn, name, {})
                 provider_store.write_setting(conn, name, clean({**old, **data[name]}))
         if "mcp_servers" in data and isinstance(data["mcp_servers"], list):
-            conn.execute(
-                "INSERT OR REPLACE INTO settings (key, value) VALUES ('mcp_servers', ?)",
-                (json.dumps(_merge_mcp_servers(conn, data["mcp_servers"])),),
-            )
+            _save_mcp_servers(conn, data["mcp_servers"])
         for merge_key in ("lang_rules", "mcp_features", "font_preferences"):
             if merge_key in data and isinstance(data[merge_key], dict):
                 existing_row = conn.execute(

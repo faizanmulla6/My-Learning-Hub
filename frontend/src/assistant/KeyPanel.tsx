@@ -20,11 +20,14 @@ export function KeyPanel({ provider, connection }: { provider: Provider; connect
   }
   const addressChanged = address.trim() !== (provider.config.base_url ?? '')
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    await connection.connect(draft)
+  const save = async (anyway = false) => {
+    if (!(await connection.connect(draft, anyway))) return
     setKey('')
     setReplacing(false)
+  }
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    void save()
   }
 
   return (
@@ -56,7 +59,7 @@ export function KeyPanel({ provider, connection }: { provider: Provider; connect
               </button>
             )}
             {result?.state === 'unreachable' && (key.trim() || addressChanged) && (
-              <button type="button" className="btn" disabled={!!busy} onClick={() => connection.connect(draft, true)}>
+              <button type="button" className="btn" disabled={!!busy} onClick={() => save(true)}>
                 Save without checking
               </button>
             )}

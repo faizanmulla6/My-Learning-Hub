@@ -24,10 +24,9 @@ export function LocalPanel({ provider, connection }: { provider: Provider; conne
   const help = START[provider.id]
   useEffect(() => setAddress(saved), [saved])
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
-    void connection.connect({ base_url: address.trim(), ...(key.trim() ? { api_key: key.trim() } : {}) })
-    setKey('')
+    if (await connection.connect({ base_url: address.trim(), ...(key.trim() ? { api_key: key.trim() } : {}) })) setKey('')
   }
 
   return (

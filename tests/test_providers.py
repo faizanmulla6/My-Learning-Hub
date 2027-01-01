@@ -552,6 +552,26 @@ class SettingsApiTest(Library):
         moved = self.call("PUT", "/api/settings", {"mcp_servers": [{**server, "url": "https://y.example/mcp"}]})
         self.assertFalse(next(s for s in moved.json["mcp_servers"] if s["id"] == "x")["key_set"])
 
+    def test_removing_the_qaf_key_removes_both_copies(self):
+        qaf = {"id": "qaf-ai", "name": "Qaf", "url": "https://api.qaf.ai/v1", "enabled": True}
+
+        def stored():
+            conn = get_connection()
+            try:
+                return conn.execute("SELECT value FROM settings WHERE key = 'mcp_api_key'").fetchone()["value"]
+            finally:
+                conn.close()
+
+        for removal in ([{**qaf, "clear_key": True}], [], [{**qaf, "url": "https://other.example/mcp"}]):
+            self.call("PUT", "/api/settings", {"mcp_servers": [{**qaf, "api_key": "qaf-secret-123456"}]})
+            self.assertEqual(stored(), "qaf-secret-123456")
+            self.call("PUT", "/api/settings", {"mcp_servers": [{**qaf, "enabled": False}]})
+            self.assertEqual(stored(), "qaf-secret-123456")
+            self.call("PUT", "/api/settings", {"mcp_servers": removal})
+            self.assertEqual(stored(), "")
+            reply = self.call("GET", "/api/settings").json
+            self.assertFalse(any(s["key_set"] for s in reply["mcp_servers"] if s["id"] == "qaf-ai"))
+
     def test_other_websites_are_blocked(self):
         reply = self.web.get("/api/providers", headers={**HOST, "Origin": "https://evil.example"})
         self.assertEqual(reply.status_code, 403)
