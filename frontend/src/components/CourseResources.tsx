@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link2, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Link2, Plus, Upload, X } from 'lucide-react';
 import { PdfInkReader } from './PdfInkReader';
 import type { Attachment } from '../types';
 import { SyncedMatn, type Passage, type SyncProps } from './SyncedMatn';
@@ -127,7 +127,7 @@ function Linker({ res }: { res: Resources }) {
         }}
         className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5"
       >
-        <option value="">Link a Book or Matn to this course…</option>
+        <option value="">Link a book or matn to this course…</option>
         <optgroup label="Books">
           {res.books.filter((b) => !has('book', b.id)).map((b) => (
             <option key={b.id} value={`book:${b.id}`}>{b.title_en} {b.title_ar}</option>
@@ -160,7 +160,7 @@ export function CourseResourcesPanel({ course }: { course: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-        <Link2 className="h-4 w-4" /> Linked Mutoon &amp; Books
+        <Link2 className="h-4 w-4" /> Linked books and mutoon
       </h3>
       <Linker res={res} />
     </div>
@@ -190,8 +190,8 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
     ...res.links
       .filter((l, i) => res.links.findIndex((x) => x.kind === l.kind && x.ref_id === l.ref_id) === i)
       .map((l) => ({ value: `${l.kind}:${l.ref_id}`, label: linkTitle(res, l) })),
-    { value: 'detailed', label: 'Detailed Notes' },
-    { value: 'concise', label: 'Concise Notes' },
+    { value: 'detailed', label: 'Detailed notes' },
+    { value: 'concise', label: 'Concise notes' },
     ...files.map((a) => ({ value: `file:${a.id}`, label: `Attachment: ${a.title}` })),
   ];
   // Fall back to the first option when the saved choice no longer exists.
@@ -221,7 +221,7 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
             onClick={() => setShowLinker((v) => !v)}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
           >
-            <Plus className="h-3.5 w-3.5" /> Link
+            <Plus className="h-3.5 w-3.5" /> Link resource
           </button>
         )}
         {toolbar}
@@ -265,7 +265,7 @@ export function StudyResourcePane({ course, lectureId, detailedNotes, conciseNot
           ) : (
             <iframe src={file.url} title={file.title} className="h-full min-h-[60vh] w-full" />
           ))}
-        {res.error && <p className="flex items-center gap-1 text-xs text-rose-700"><Trash2 className="h-3 w-3" />{res.error}</p>}
+        {res.error && <p className="text-xs text-bad-ink">{res.error}</p>}
       </div>
     </div>
   );

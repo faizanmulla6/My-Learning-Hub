@@ -96,10 +96,7 @@ export function MatnConverter() {
 
   return (
     <div className="space-y-4">
-      <div>
         <h1 className="text-xl font-bold text-slate-900">PDF to Mutoon</h1>
-        <p className="text-xs text-slate-500">Turn book pages into JSON or text, then save them as a Matn.</p>
-      </div>
 
       <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs font-semibold text-slate-700 sm:grid-cols-2">
         <label>
@@ -107,7 +104,7 @@ export function MatnConverter() {
           <input type="file" accept="application/pdf" className={box} onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </label>
         <label>
-          Or a Books Library PDF
+          Or a PDF from your books library
           <select className={box} value={bookId} disabled={!!file} onChange={(e) => setBookId(e.target.value)}>
             <option value="">Choose a book…</option>
             {books.map((b) => <option key={b.id} value={b.id}>{b.title_en}</option>)}
@@ -136,7 +133,7 @@ export function MatnConverter() {
           disabled={busy || (!file && !bookId) || end < start}
           onClick={convert}
         >
-          {busy ? 'Working…' : 'Convert'}
+          {busy ? 'Working…' : 'Convert to JSON'}
         </button>
       </div>
 

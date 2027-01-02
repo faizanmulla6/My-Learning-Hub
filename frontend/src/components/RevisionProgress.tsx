@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  Award,
+  ArrowLeft,
   BarChart3,
   CheckCircle2,
-  Clock,
-  Flame,
   Layers,
   Play,
   RotateCcw,
@@ -97,14 +95,9 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Revision & Progress
+          <h1 className="text-2xl font-bold text-slate-900">
+          Flashcards
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Spaced-repetition flashcards, daily learning targets, course completion, and weekly study reports.
-          </p>
-        </div>
 
         <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
           <button
@@ -116,7 +109,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
-            Spaced Repetition ({dueCards.length} due)
+            Spaced repetition ({dueCards.length} due)
           </button>
           <button
             onClick={() => setTab('progress')}
@@ -127,7 +120,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
             }`}
           >
             <BarChart3 className="h-3.5 w-3.5" />
-            Progress & Reports
+            Progress & reports
           </button>
         </div>
       </div>
@@ -140,7 +133,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                 <Layers className="mx-auto h-10 w-10 text-slate-400" />
                 <h3 className="text-sm font-bold text-slate-800">No flashcard decks yet</h3>
                 <p className="text-xs text-slate-500">
-                  Open any lecture in Lecture Studio and generate AI flashcards to build course decks.
+                  Open a lecture and make flashcards from its notes. They gather here by course.
                 </p>
               </div>
             ) : (
@@ -152,19 +145,17 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                     setCardIndex(0);
                     setFlipped(false);
                   }}
-                  className="group flex flex-col justify-between rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-5 text-left transition hover:border-blue-500 hover:shadow-sm"
+                  className="group flex flex-col justify-between rounded-2xl border border-blue-200 bg-white p-5 text-left transition hover:border-blue-500 hover:shadow-sm"
                 >
                   <div className="space-y-2">
-                    <span className="inline-block rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
-                      Combined Deck
-                    </span>
-                    <h3 className="text-base font-bold text-slate-900">All Courses</h3>
-                    <p className="text-xs text-slate-600">
-                      {dueCards.length} due today • {allCards.length} total cards
+                    <h3 className="text-base font-bold text-ink">All courses</h3>
+                    <p className="flex flex-wrap gap-x-3 text-xs text-slate-600">
+                      <span>{dueCards.length} due today</span>
+                      <span>{allCards.length} total cards</span>
                     </p>
                   </div>
                   <div className="mt-4 text-xs font-semibold text-blue-700 group-hover:underline">
-                    Start Studying →
+                    Start studying
                   </div>
                 </button>
 
@@ -206,7 +197,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
 
                       <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3">
                         <div className="flex items-center justify-between text-[11px] font-semibold">
-                          <span className="text-slate-500">Reviewed / Up to date</span>
+                          <span className="text-ink-3">Up to date</span>
                           <span className="font-mono-ts text-emerald-700">{pct}%</span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -231,17 +222,20 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                 setCardIndex(0);
                 setFlipped(false);
               }}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-sunken"
             >
-              ← Back to Course Decks
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to course decks
             </button>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-medium text-slate-500">
-                {selectedCourse === 'All' ? 'All Courses' : selectedCourse} •{' '}
+              <div className="flex flex-wrap gap-x-3 text-xs font-medium text-ink-3">
+                <span>{selectedCourse === 'All' ? 'All courses' : selectedCourse}</span>
+                <span>
                 {showAllCards
-                  ? `All Cards (${filteredAll.length})`
-                  : `Due for Review (${filteredDue.length})`}
+                    ? `All cards (${filteredAll.length})`
+                    : `Due for review (${filteredDue.length})`}
               </span>
+              </div>
               <button
                 onClick={() => {
                   setShowAllCards((v) => !v);
@@ -250,7 +244,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                 }}
                 className="text-xs font-semibold text-blue-600 hover:underline"
               >
-                {showAllCards ? 'Show Due Only' : `Practice All (${filteredAll.length})`}
+                {showAllCards ? 'Show due only' : `Practice all (${filteredAll.length})`}
               </button>
             </div>
           </div>
@@ -262,7 +256,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                 All due flashcards reviewed!
               </h3>
               <p className="text-xs text-slate-500">
-                Generate flashcards from any lecture in Lecture Studio, or practice all cards.
+                Make flashcards from a lecture, or practise all cards.
               </p>
             </div>
           ) : (
@@ -272,17 +266,18 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                 className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-8 min-h-[240px] flex flex-col justify-between transition hover:border-blue-400"
               >
                 <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span>
-                    {activeCard.course || 'Uncategorized'} • {activeCard.lecture_title} •{' '}
-                    {activeCard.topic}
-                  </span>
+                  <div className="flex flex-wrap gap-x-3">
+                    <span>{activeCard.course || 'Uncategorized'}</span>
+                    <span>{activeCard.lecture_title}</span>
+                    <span>{activeCard.topic}</span>
+                  </div>
                   <span className="font-mono-ts">
                     {cardIndex + 1} / {deck.length}
                   </span>
                 </div>
 
                 <div className="my-6 text-center space-y-3">
-                  <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-500">
                     {flipped ? 'Answer' : 'Question'}
                   </span>
                   <p className="text-lg font-semibold text-slate-900 leading-relaxed">
@@ -306,11 +301,11 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                   ].map((btn) => (
                     <button
                       key={btn.label}
+                      title={`Review interval: ${btn.sub.toLowerCase()}`}
                       onClick={() => handleReview(btn.q)}
                       className={`rounded-xl border py-2.5 text-center transition ${btn.cls}`}
                     >
                       <div className="text-xs font-bold">{btn.label}</div>
-                      <div className="text-[10px] opacity-75">{btn.sub}</div>
                     </button>
                   ))}
                 </div>
@@ -326,8 +321,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
                 <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Daily Study Target</span>
-                  <Clock className="h-4 w-4 text-blue-600" />
+                  <span>Daily study target</span>
                 </div>
                 <div className="text-xl font-bold text-slate-900">
                   {dashboard.targets.today_minutes} / {dashboard.targets.daily_minutes} min
@@ -351,8 +345,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
 
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
                 <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Daily Flashcards</span>
-                  <Flame className="h-4 w-4 text-amber-500" />
+                  <span>Daily flashcards</span>
                 </div>
                 <div className="text-xl font-bold text-slate-900">
                   {dashboard.targets.today_cards} / {dashboard.targets.daily_cards} cards
@@ -376,19 +369,16 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
 
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1">
                 <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Lectures Completed</span>
-                  <Award className="h-4 w-4 text-emerald-600" />
+                  <span>Lectures completed</span>
                 </div>
                 <div className="text-xl font-bold text-slate-900">
                   {dashboard.summary.completed_lectures} / {dashboard.summary.total_lectures}
                 </div>
-                <p className="text-xs text-slate-500">Total imported lectures</p>
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1">
                 <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Due Flashcards</span>
-                  <Layers className="h-4 w-4 text-indigo-600" />
+                  <span>Due flashcards</span>
                 </div>
                 <div className="text-xl font-bold text-slate-900">
                   {dashboard.summary.due_flashcards}
@@ -403,26 +393,23 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
             {dashboard.resume_lecture && (
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50/70 p-4">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={dashboard.resume_lecture.thumbnail_url}
-                    alt=""
-                    className="h-12 w-20 rounded-md object-cover bg-slate-200"
-                  />
-                  <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-700">
-                      Resume Last Watched Lecture
-                    </span>
-                    <h3 className="text-sm font-bold text-slate-900">
-                      {dashboard.resume_lecture.title}
-                    </h3>
-                  </div>
+                  {dashboard.resume_lecture.thumbnail_url && (
+                    <img
+                      src={dashboard.resume_lecture.thumbnail_url}
+                      alt=""
+                      className="h-12 w-20 rounded-md object-cover bg-slate-200"
+                    />
+                  )}
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {dashboard.resume_lecture.title}
+                  </h3>
                 </div>
                 <button
                   onClick={() => onOpenLecture(dashboard.resume_lecture!.id)}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
                 >
                   <Play className="h-3.5 w-3.5" />
-                  Resume Study
+                  Resume lecture
                 </button>
               </div>
             )}
@@ -430,7 +417,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Weekly Learning Report */}
               <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                <h3 className="text-sm font-bold text-slate-900">Weekly Learning Report</h3>
+                <h3 className="text-sm font-bold text-ink">Weekly learning report</h3>
                 <div className="flex items-end justify-between gap-2 h-40 pt-4">
                   {dashboard.weekly_report.map((day) => {
                     const heightPct = Math.max(
@@ -444,7 +431,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
                         </span>
                         <div className="flex h-24 w-full items-end justify-center">
                           <div
-                            className="w-7 rounded-t-md bg-blue-600/85 transition-all"
+                            className="w-7 rounded-t-md bg-accent transition-all"
                             style={{ height: `${heightPct}%` }}
                             title={`${day.minutes} min, ${day.cards} cards`}
                           />
@@ -458,7 +445,7 @@ export function RevisionProgress({ initialMode = 'progress', onOpenLecture }: Pr
 
               {/* Course Completion Tracking */}
               <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                <h3 className="text-sm font-bold text-slate-900">Course Completion</h3>
+                <h3 className="text-sm font-bold text-ink">Course completion</h3>
                 {dashboard.course_completion.length === 0 ? (
                   <p className="text-xs text-slate-500">No courses tracked yet.</p>
                 ) : (

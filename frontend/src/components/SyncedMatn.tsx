@@ -130,8 +130,8 @@ export function SyncedMatn({ matn, sync }: { matn: { id: number; passages: Passa
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 text-xs">
-        <button className="rounded border px-2 py-1" onClick={() => setSize((s) => Math.max(16, s - 2))}>A−</button>
-        <button className="rounded border px-2 py-1" onClick={() => setSize((s) => Math.min(48, s + 2))}>A+</button>
+        <button className="rounded border px-2 py-1" title="Smaller Arabic text" onClick={() => setSize((s) => Math.max(16, s - 2))}>A−</button>
+        <button className="rounded border px-2 py-1" title="Larger Arabic text" onClick={() => setSize((s) => Math.min(48, s + 2))}>A+</button>
         <label className="inline-flex items-center gap-1">
           <input type="checkbox" checked={showTranslation} onChange={(e) => setShowTranslation(e.target.checked)} />
           Translation

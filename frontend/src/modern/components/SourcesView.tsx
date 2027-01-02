@@ -11,7 +11,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Shamela4OfflineTab } from './Shamela4OfflineTab';
-import { FatwaSearchTab } from './FatwaSearchTab';
+import { FatwaSearchTab } from '../../components/FatwaSearchTab';
 import { PrimarySourcesTab } from './PrimarySourcesTab';
 
 const SHAMELA_CATEGORIES = [

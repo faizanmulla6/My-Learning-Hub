@@ -4,16 +4,15 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileAudio,
+  FileText,
   FolderOpen,
   GitBranch,
   LayoutGrid,
   List,
-  ListVideo,
   Pencil,
   Play,
   PlusCircle,
   Search,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
@@ -182,9 +181,10 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                 />
               </div>
               <h1 className="text-xl font-bold text-slate-900">{activeGroup.course}</h1>
-              <p className="text-xs text-slate-500">
-                {activeGroup.lectures.length} lectures • {activeGroup.notesReadyCount} AI notes ready •{' '}
-                {activeGroup.completedCount}/{activeGroup.lectures.length} completed ({pct}%)
+              <p className="flex flex-wrap gap-x-3 text-xs text-slate-500">
+                <span>{activeGroup.lectures.length} {activeGroup.lectures.length === 1 ? 'lecture' : 'lectures'}</span>
+                <span>{activeGroup.notesReadyCount} with AI notes</span>
+                <span>{activeGroup.completedCount} completed ({pct}%)</span>
               </p>
             </div>
           </div>
@@ -196,7 +196,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
               title="Open comprehensive mastery exam for this course"
             >
               <ClipboardCheck className="h-3.5 w-3.5" />
-              Exam
+              Take exam
             </button>
             <button
               onClick={() => handleRenameCourse(activeGroup.course)}
@@ -238,7 +238,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                 className={`rounded-md p-1.5 ${
                   lessonLayout === 'roadmap' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500'
                 }`}
-                title="Interactive visual roadmap"
+                title="Roadmap view"
               >
                 <GitBranch className="h-4 w-4" />
               </button>
@@ -266,7 +266,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-50 to-slate-100">
+                    <div className="flex h-full w-full items-center justify-center bg-slate-100">
                       <FileAudio className="h-10 w-10 text-emerald-600/80" />
                     </div>
                   )}
@@ -290,7 +290,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                         lec.status === 'notes_ready' ? 'text-emerald-700' : 'text-blue-600'
                       }`}
                     >
-                      {lec.status === 'notes_ready' ? 'Notes Ready' : 'Open Studio'}
+                      {lec.status === 'notes_ready' ? 'Notes ready' : 'Open studio'}
                     </span>
                   </div>
                 </div>
@@ -324,7 +324,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                 <div className="flex items-center gap-2 shrink-0">
                   {lec.status === 'notes_ready' && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                      <Sparkles className="h-3 w-3" /> Notes Ready
+                      <FileText className="h-3 w-3" /> Notes ready
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
@@ -343,10 +343,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Academic</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            All imported playlists and lectures organized as Courses. Click any course to view its lectures.
-          </p>
+          <h1 className="text-2xl font-bold text-slate-900">Academic</h1>
         </div>
 
         <button
@@ -354,7 +351,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
           className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
         >
           <PlusCircle className="h-4 w-4" />
-          Add Course / Playlist
+          Add course or playlist
         </button>
       </div>
 
@@ -380,7 +377,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              All Subjects ({courses.length})
+              All subjects ({courses.length})
             </button>
             {subjects.map((subj) => (
               <button
@@ -411,13 +408,13 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
           <FolderOpen className="mx-auto h-10 w-10 text-slate-400" />
           <h3 className="text-sm font-bold text-slate-800">No courses yet</h3>
           <p className="text-xs text-slate-500">
-            Import a YouTube playlist or lecture to create your first Course.
+            Import a YouTube playlist or lecture to create your first course.
           </p>
           <button
             onClick={onGoImport}
             className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
           >
-            Import YouTube Playlist
+            Import YouTube playlist
           </button>
         </div>
       ) : (
@@ -441,33 +438,27 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-50 to-slate-100">
+                      <div className="flex h-full w-full items-center justify-center bg-slate-100">
                         <FileAudio className="h-12 w-12 text-emerald-600/80" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
-                    <span className="absolute top-3 left-3 rounded-md bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-slate-800">
-                      {c.subject}
-                    </span>
-                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-slate-900/85 px-2.5 py-1 text-[11px] font-semibold text-white">
-                      <ListVideo className="h-3.5 w-3.5" />
-                      {c.lectures.length} {c.lectures.length === 1 ? 'Lecture' : 'Lectures'}
-                    </span>
                   </div>
 
                   <div className="p-4 space-y-2">
                     <h3 className="line-clamp-2 text-base font-bold text-slate-900 group-hover:text-blue-700">
                       {c.course}
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      {c.notesReadyCount} AI notes generated • {c.completedCount} completed
+                    <p className="flex flex-wrap gap-x-3 text-xs text-slate-500">
+                      <span>{c.subject}</span>
+                      <span>{c.lectures.length} {c.lectures.length === 1 ? 'lecture' : 'lectures'}</span>
+                      <span>{c.notesReadyCount} with AI notes</span>
                     </p>
                   </div>
                 </div>
 
                 <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold">
-                    <span className="text-slate-600">Course Progress</span>
+                    <span className="text-ink-2">Course progress</span>
                     <div className="flex items-center gap-1.5">
                       <span className="font-mono-ts text-emerald-700">{pct}%</span>
                       <button
@@ -476,7 +467,7 @@ export function CoursesView({ lectures, onOpenLecture, onGoImport, onUpdated, in
                           setExamCourse(c.course);
                         }}
                         className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
-                        title="Comprehensive Exam"
+                        title="Comprehensive exam"
                       >
                         <ClipboardCheck className="h-3 w-3" /> Exam
                       </button>

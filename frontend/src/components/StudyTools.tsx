@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Clock } from 'lucide-react';
 import type { PlayerControl } from './playerControl';
 
 const clock = (s: number) =>
@@ -23,8 +24,8 @@ export function StudyTools({ text, onChange, player }: {
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      <button type="button" className="rounded border border-slate-300 px-2 py-1 font-semibold" onClick={insert}>
-        + Timestamp
+      <button type="button" className="inline-flex items-center gap-1 rounded border border-line-strong px-2 py-1 font-semibold" onClick={insert}>
+        <Clock className="h-3.5 w-3.5" /> Insert timestamp
       </button>
       <label>
         Speed{' '}

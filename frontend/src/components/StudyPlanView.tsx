@@ -3,13 +3,19 @@ import {
   CalendarCheck,
   CheckCircle2,
   Circle,
+  ListChecks,
   Loader2,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { api } from '../api';
 import { PlanActions, TodayPanel, WeakAreas } from './PlanTools';
-import type { Lecture, StudyPlan } from '../types';
+import type { Lecture, StudyPlan, StudyPlanTask } from '../types';
+
+const TASK_TYPE_LABELS: Record<NonNullable<StudyPlanTask['type']>, string> = {
+  lecture: 'Lecture',
+  revision: 'Revision',
+  quiz: 'Quiz',
+};
 
 interface Props {
   lectures: Lecture[];
@@ -123,12 +129,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">AI Study Plans</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Generate a personalized day-by-day study schedule from your courses, daily time target, and deadline.
-        </p>
-      </div>
+      <h1 className="text-2xl font-bold text-ink">Study plan</h1>
 
       {/* Generator Form */}
       <form
@@ -143,7 +144,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
               onChange={(e) => setCourse(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
             >
-              <option value="All Courses">All Courses</option>
+              <option value="All Courses">All courses</option>
               {courseOptions.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -152,7 +153,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Plan Title (optional)</label>
+            <label className="text-xs font-semibold text-ink-2">Plan title (optional)</label>
             <input
               type="text"
               value={title}
@@ -162,7 +163,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Daily Minutes</label>
+            <label className="text-xs font-semibold text-ink-2">Daily minutes</label>
             <input
               type="number"
               min={15}
@@ -173,7 +174,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700">Target Date (optional)</label>
+            <label className="text-xs font-semibold text-ink-2">Target date (optional)</label>
             <input
               type="date"
               value={deadline}
@@ -238,10 +239,12 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-end gap-2">
+          {mode === 'ai' && (
           <p className="text-[11px] text-slate-500">
-            Uses your active AI provider (configured in Settings → AI Providers).
+              Uses the AI provider you chose in Settings.
           </p>
+          )}
           <button
             type="submit"
             disabled={generating}
@@ -250,9 +253,9 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
             {generating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Sparkles className="h-4 w-4" />
+              <ListChecks className="h-4 w-4" />
             )}
-            {generating ? 'Generating Plan...' : 'Generate Study Plan'}
+            {generating ? 'Generating plan...' : 'Generate study plan'}
           </button>
         </div>
       </form>
@@ -276,7 +279,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
           <CalendarCheck className="mx-auto h-9 w-9 text-slate-400" />
           <p className="text-sm font-semibold text-slate-700">No study plans yet</p>
           <p className="text-xs text-slate-500">
-            Pick a course above and click <strong>Generate Study Plan</strong> to create a structured daily checklist.
+            Pick a course above and click <strong>Generate study plan</strong> to create a structured daily checklist.
           </p>
         </div>
       ) : (
@@ -297,9 +300,11 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-bold text-slate-900">{plan.title}</h2>
-                    <p className="text-xs text-slate-500">
-                      {plan.course} • {plan.daily_minutes} min/day
-                      {plan.deadline ? ` • Target: ${plan.deadline}` : ''} • {doneTasks}/{totalTasks} tasks ({pct}%)
+                    <p className="flex flex-wrap gap-x-3 text-xs text-slate-500">
+                      <span>{plan.course}</span>
+                      <span>{plan.daily_minutes} min/day</span>
+                      {plan.deadline && <span>Target: {plan.deadline}</span>}
+                      <span className="tabular-nums">{doneTasks}/{totalTasks} tasks ({pct}%)</span>
                     </p>
                   </div>
                   <PlanActions
@@ -307,8 +312,10 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                     onReschedule={() => void handleReschedule(plan.id)}
                     onAddWeak={() => void handleWeak(plan.id)}
                   />
-                  <button aria-label="Delete study plan"
+                  <button
                     onClick={() => handleDelete(plan.id)}
+                    title="Delete study plan"
+                    aria-label="Delete study plan"
                     className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -365,8 +372,8 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                               <div className="mt-0.5 flex items-center gap-2 text-[10px] text-slate-500">
                                 <span>{task.minutes || 30} min</span>
                                 {task.type && (
-                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 uppercase font-semibold">
-                                    {task.type}
+                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold">
+                                    {TASK_TYPE_LABELS[task.type]}
                                   </span>
                                 )}
                                 {task.lecture_id && (
@@ -374,7 +381,7 @@ export function StudyPlanView({ lectures, onOpenLecture }: Props) {
                                     onClick={() => onOpenLecture(task.lecture_id!)}
                                     className="font-semibold text-blue-600 hover:underline"
                                   >
-                                    Open Lecture →
+                                    Open lecture
                                   </button>
                                 )}
                               </div>

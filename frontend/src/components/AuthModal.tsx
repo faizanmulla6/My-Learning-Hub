@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Loader2, LogIn, UserPlus, X } from 'lucide-react';
-import { Dialog } from '../ui/Dialog';
+import { Loader2, LogIn, UserPlus } from 'lucide-react';
 import { api, setAuthToken } from '../api';
+import { Dialog } from '../ui/Dialog';
 import type { UserAccount } from '../types';
 
 interface Props {
@@ -37,26 +37,15 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
   };
 
   return (
-    <Dialog bare title={mode === 'login' ? 'Sign in to My Learning Hub' : 'Create your account'} className="dialog-md" onClose={onClose}>
-      <div className="p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              {mode === 'login' ? 'Sign In to My Learning Hub' : 'Create Your Account'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              Each account gets its own isolated courses, notes, flashcards &amp; settings.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={onClose}
+    <Dialog
+      title={mode === 'login' ? 'Sign in to My Learning Hub' : 'Create your account'}
+      onClose={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+      <div className="space-y-4">
+        <p className="text-sm text-ink-2">
+          Each account keeps its own courses, notes, flashcards and settings.
+        </p>
 
         <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
           <button
@@ -70,7 +59,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
               mode === 'login' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Sign In
+            Sign in
           </button>
           <button
             type="button"
@@ -83,7 +72,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
               mode === 'register' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Sign Up
+            Sign up
           </button>
         </div>
 
@@ -95,10 +84,9 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === 'register' && (
-            <div className="space-y-1">
-              <label htmlFor="auth-name" className="text-xs font-semibold text-slate-700">Name</label>
+            <label className="block space-y-1.5">
+              <span className="label">Name</span>
               <input
-                id="auth-name"
                 type="text"
                 required
                 value={name}
@@ -106,25 +94,25 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
                 placeholder="Your name"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
               />
-            </div>
+            </label>
           )}
-          <div className="space-y-1">
-            <label htmlFor="auth-email" className="text-xs font-semibold text-slate-700">Email</label>
+          <label className="block space-y-1.5">
+              <span className="label">Email</span>
             <input
-              id="auth-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
             />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="auth-password" className="text-xs font-semibold text-slate-700">Password</label>
+            </label>
+          <label className="block space-y-1.5">
+              <span className="label">Password</span>
             <input
-              id="auth-password"
               type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               required
               minLength={6}
               value={password}
@@ -132,7 +120,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
               placeholder="At least 6 characters"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
             />
-          </div>
+            </label>
 
           <button
             type="submit"
@@ -146,7 +134,7 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
             ) : (
               <UserPlus className="h-4 w-4" />
             )}
-            {mode === 'login' ? 'Sign In' : 'Create Account'}
+            {mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
 
@@ -165,8 +153,10 @@ export function AuthModal({ onClose, onAuthenticated }: Props) {
           Continue with Google
         </a>
 
-        <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-          On localhost, your existing library remains accessible without signing in. For multi-user Vercel hosting, pair with hosted Postgres (Supabase/Neon).
+        <p
+          className="text-sm text-ink-2 text-center"
+        >
+          You do not need an account to use the library on this computer.
         </p>
       </div>
     </Dialog>

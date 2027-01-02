@@ -30,7 +30,7 @@ export function TodayPanel({ plans, onToggle, onOpenLecture }: {
             {task.title} ({task.minutes} min)
           </span>
           {task.lecture_id && (
-            <button className="font-semibold text-blue-700" onClick={() => onOpenLecture(task.lecture_id!)}>Open</button>
+            <button className="font-semibold text-accent-ink" onClick={() => onOpenLecture(task.lecture_id!)}>Open lecture</button>
           )}
         </div>
       ))}
@@ -93,8 +93,10 @@ export function WeakAreas({ onOpenLecture }: { onOpenLecture: (id: number) => vo
       <div className="max-h-48 overflow-auto">
         {areas.map((a) => (
           <div key={`${a.course}-${a.topic}-${a.reason}`} className="mt-2 flex items-center gap-2">
-            <span className="flex-1 text-slate-800">
-              <strong>{a.topic}</strong> • {a.course} • {a.reason}
+            <span className="flex flex-1 flex-wrap gap-x-3 text-slate-800">
+              <strong>{a.topic}</strong>
+              <span>{a.course}</span>
+              <span>{a.reason}</span>
             </span>
             {a.lecture_id && (
               <button className="font-semibold text-blue-700" onClick={() => onOpenLecture(a.lecture_id!)}>Revise</button>

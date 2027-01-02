@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { setAppearance, useAppearance } from '../theme/appearance.ts';
 import { UI_THEME_OPTIONS, classicTheme } from '../uiTheme';
 
@@ -24,7 +25,7 @@ export function ClassicThemePicker({ className = 'sm:grid-cols-2' }: { className
                 <span key={hex} className="h-4 w-4 rounded-full border border-line-strong" style={{ backgroundColor: hex }} />
               ))}
               {active && (
-                <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-on-accent">Active</span>
+                <Check className="ml-auto h-4 w-4 text-accent-ink" aria-hidden="true" />
               )}
             </span>
             <span className="block text-xs font-bold text-ink">{t.name}</span>
