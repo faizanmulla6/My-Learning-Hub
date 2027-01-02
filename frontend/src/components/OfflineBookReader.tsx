@@ -96,7 +96,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
             onClick={onBack}
             className="rounded-lg border p-2 transition hover:opacity-80"
             style={{ borderColor: theme.border, color: theme.text }}
-            title="Back to Books Library"
+            title="Back to books library"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -112,12 +112,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
             {reader && (
               <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: theme.muted }}>
                 <span dir="rtl">{reader.author_ar}</span>
-                <span>·</span>
                 <span dir="rtl">{reader.category_ar}</span>
-                <span>·</span>
-                <span dir="ltr">
-                  Page {reader.page_index + 1} of {reader.total_pages}
-                </span>
               </div>
             )}
           </div>
@@ -202,10 +197,10 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
             <button
               type="button"
               onClick={() => onSendToHifz(reader.title_ar, reader.page!.body.slice(0, 1000))}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold"
-              style={{ backgroundColor: theme.accent, color: accentTextColor }}
+              className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+              style={{ borderColor: theme.accent, color: theme.accent }}
             >
-              + Send to Hifz
+              <Plus className="h-3.5 w-3.5" /> Send to Hifz
             </button>
           )}
         </div>
@@ -227,7 +222,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
                 style={{ backgroundColor: theme.surface, borderColor: theme.accent }}
               >
                 <div className="text-xs font-bold" style={{ color: theme.accent }}>
-                  Search Hits ({reader.hits.length})
+                  Search hits ({reader.hits.length})
                 </div>
                 <div className="max-h-48 space-y-1.5 overflow-y-auto">
                   {reader.hits.map((h) => (
@@ -237,7 +232,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
                       onClick={() => void openPage(h.index)}
                       dir="rtl"
                       className="w-full rounded-lg border p-2 text-right text-xs transition hover:opacity-85"
-                      style={{ backgroundColor: theme.bg, borderColor: theme.border, color: theme.text }}
+                      style={{ backgroundColor: theme.bg, color: theme.text }}
                     >
                       <div className="font-bold" style={{ color: theme.accent }}>ص {h.page_num}</div>
                       <div className="app-arabic-body line-clamp-2 !text-sm">{h.snippet}</div>
@@ -252,11 +247,11 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
               style={{ backgroundColor: theme.surface, borderColor: theme.border }}
             >
               <div className="mb-2 text-xs font-bold" style={{ color: theme.muted }}>
-                Table of Contents ({reader.toc.length})
+                Table of contents ({reader.toc.length})
               </div>
               <div className="max-h-[540px] space-y-1 overflow-y-auto">
                 {reader.toc.length === 0 ? (
-                  <p className="text-xs" style={{ color: theme.muted }}>No TOC entries.</p>
+                  <p className="text-xs" style={{ color: theme.muted }}>No table of contents entries.</p>
                 ) : (
                   reader.toc.map((t, i) => (
                     <button
@@ -292,9 +287,9 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
                   className="mb-6 flex items-center justify-between border-b pb-3 text-xs"
                   style={{ borderColor: theme.border, color: theme.muted }}
                 >
-                  <span dir="ltr">
-                    {reader.page?.part ? `Part ${reader.page.part} · ` : ''}
-                    Page {reader.page?.page_num ?? reader.page_index + 1} / {reader.total_pages}
+                  <span dir="ltr" className="flex flex-wrap gap-x-3">
+                    {reader.page?.part && <span>Part {reader.page.part}</span>}
+                    <span>Page {reader.page?.page_num ?? reader.page_index + 1}</span>
                   </span>
                   <span dir="rtl" className="font-semibold" style={{ fontFamily: 'var(--font-books-arabic)' }}>
                     {reader.title_ar}
@@ -326,7 +321,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
                     className="inline-flex items-center gap-1 rounded-lg border px-3.5 py-1.5 text-xs font-semibold disabled:opacity-40"
                     style={{ borderColor: theme.border, color: theme.text }}
                   >
-                    <ChevronLeft className="h-4 w-4" /> Previous Page
+                    <ChevronLeft className="h-4 w-4" /> Previous page
                   </button>
                   <span className="font-mono-ts text-xs" style={{ color: theme.muted }}>
                     {reader.page_index + 1} / {reader.total_pages}
@@ -338,7 +333,7 @@ export function OfflineBookReader({ bookId, onBack, onSendToHifz, notify }: Prop
                     className="inline-flex items-center gap-1 rounded-lg border px-3.5 py-1.5 text-xs font-semibold disabled:opacity-40"
                     style={{ borderColor: theme.border, color: theme.text }}
                   >
-                    Next Page <ChevronRight className="h-4 w-4" />
+                    Next page <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
               </>

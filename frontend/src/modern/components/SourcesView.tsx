@@ -11,7 +11,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Shamela4OfflineTab } from './Shamela4OfflineTab';
-import { FatwaSearchTab } from './FatwaSearchTab';
+import { FatwaSearchTab } from '../../components/FatwaSearchTab';
 import { PrimarySourcesTab } from './PrimarySourcesTab';
 
 const SHAMELA_CATEGORIES = [
@@ -244,7 +244,7 @@ export function SourcesView({ onGoBooks }: Props) {
             tab === 'primary' ? 'bg-surface text-ok-ink shadow-sm' : 'text-ink-2 hover:text-ink'
           }`}
         >
-          <Library className="h-3.5 w-3.5" /> QuranEnc / HadeethEnc / Kutub
+          <Library className="h-3.5 w-3.5" /> QuranEnc, HadeethEnc, Kutub
         </button>
         <button
           onClick={() => setTab('shamela')}

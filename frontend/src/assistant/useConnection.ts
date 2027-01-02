@@ -52,17 +52,21 @@ export function useConnection(provider: Provider) {
     result,
     reply,
     run,
-    /** Try the settings first and only keep them if the provider accepts them. */
-    connect: (draft: ProviderDraft, anyway = false) =>
-      run('connect', async () => {
+    /** Try the settings first and only keep them if the provider accepts them. Returns whether they were saved. */
+    connect: async (draft: ProviderDraft, anyway = false): Promise<boolean> => {
+      let saved = false
+      await run('connect', async () => {
         if (!anyway) {
           const check = await providerApi.check(id, draft)
           setResult(check)
           if (check.state === 'unreachable' || (check.state === 'attention' && check.code)) return
         }
         setProviders(await providerApi.save(id, draft))
+        saved = true
         await adoptIfFirst(await recheck())
-      }),
+      })
+      return saved
+    },
     change: (draft: ProviderDraft) =>
       run('change', async () => {
         setProviders(await providerApi.save(id, draft))

@@ -2,10 +2,11 @@ import { useState } from 'react';
 import {
   Activity,
   BookOpen,
+  FileText,
   Hash,
+  Lightbulb,
   Loader2,
   ShieldCheck,
-  Sparkles,
   Tag,
   Users,
 } from 'lucide-react';
@@ -30,6 +31,12 @@ function formatTs(seconds: number): string {
   return h > 0
     ? `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${rem.toString().padStart(2, '0')}`
     : `${m.toString().padStart(2, '0')}:${rem.toString().padStart(2, '0')}`;
+}
+
+// Turns raw API keys such as "person_name" or "POSITIVE" into "Person name" / "Positive".
+function readableLabel(raw: string): string {
+  const text = (raw || '').replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export default function IntelligencePanel({
@@ -79,12 +86,9 @@ export default function IntelligencePanel({
     <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">
-            Transcript Intelligence (Transcriptr Studio)
+          <h3 className="text-sm font-semibold text-ink" title="Powered by Transcriptr Studio">
+            Transcript intelligence
           </h3>
-          <p className="text-xs text-slate-500">
-            Chapters, summary, sentiment analysis, entities, key phrases, topics &amp; content safety.
-          </p>
         </div>
         <button
           onClick={onAnalyze}
@@ -98,8 +102,8 @@ export default function IntelligencePanel({
             </>
           ) : (
             <>
-              <Sparkles className="h-3.5 w-3.5" />
-              {hasAny ? 'Re-Analyze with AI' : 'Analyze with AI'}
+              <Lightbulb className="h-3.5 w-3.5" />
+              {hasAny ? 'Re-analyze with AI' : 'Analyze with AI'}
             </>
           )}
         </button>
@@ -124,10 +128,10 @@ export default function IntelligencePanel({
           <div className="flex flex-wrap gap-1.5 border-b border-slate-100 pb-3">
             {[
               { id: 'chapters', label: `Chapters (${chapters.length})`, icon: BookOpen },
-              { id: 'summary', label: 'Summary', icon: Sparkles },
+              { id: 'summary', label: 'Summary', icon: FileText },
               { id: 'sentiment', label: `Sentiment (${sentiments.length})`, icon: Activity },
               { id: 'entities', label: `Entities (${entities.length})`, icon: Users },
-              { id: 'phrases', label: `Key Phrases (${phrases.length})`, icon: Hash },
+              { id: 'phrases', label: `Key phrases (${phrases.length})`, icon: Hash },
               { id: 'topics', label: `Topics (${sortedTopics.length})`, icon: Tag },
             ].map((t) => {
               const Icon = t.icon;
@@ -160,10 +164,9 @@ export default function IntelligencePanel({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-indigo-600">
-                          {ch.gist || `Chapter ${idx + 1}`}
-                        </span>
-                        <h4 className="text-xs font-semibold text-slate-900">{ch.headline}</h4>
+                        <h4 className="text-xs font-semibold text-ink" title={ch.gist || undefined}>
+                          {ch.headline || ch.gist || `Chapter ${idx + 1}`}
+                        </h4>
                       </div>
                       <button
                         onClick={() => onJump(ch.start)}
@@ -220,8 +223,8 @@ export default function IntelligencePanel({
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-slate-700">
-                        {s.sentiment} ({Math.round((s.confidence || 0) * 100)}%)
+                      <span className="text-[10px] font-bold text-slate-700">
+                        {readableLabel(s.sentiment)} ({Math.round((s.confidence || 0) * 100)}%)
                       </span>
                       <button
                         onClick={() => onJump(s.start)}
@@ -244,8 +247,8 @@ export default function IntelligencePanel({
               ) : (
                 Object.entries(groupedEntities).map(([etype, items]) => (
                   <div key={etype} className="space-y-1.5">
-                    <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                      {etype} ({items.length})
+                    <h4 className="text-[11px] font-bold text-slate-500">
+                      {readableLabel(etype)} ({items.length})
                     </h4>
                     <div className="flex flex-wrap gap-1.5">
                       {items.map((e, i) => (
@@ -316,8 +319,8 @@ export default function IntelligencePanel({
               <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-800">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 {safetyResults.length === 0
-                  ? 'Content Moderation: No unsafe content flagged.'
-                  : `Content Moderation: ${safetyResults.length} segment(s) flagged for review.`}
+                  ? 'Content moderation: no unsafe content flagged.'
+                  : `Content moderation: ${safetyResults.length} segment(s) flagged for review.`}
               </div>
             </div>
           )}

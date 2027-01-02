@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, FileText, Play, Sparkles } from 'lucide-react';
+import { Captions, CheckCircle2, Circle, FileText, Play } from 'lucide-react';
 import type { Lecture } from '../types';
 
 interface Props {
@@ -69,16 +69,16 @@ export function CourseRoadmapView({ lectures, onOpenLecture }: Props) {
                       }`}
                     >
                       {hasTx ? (
-                        <FileText className="h-3 w-3" />
+                        <Captions className="h-3 w-3" />
                       ) : (
                         <Circle className="h-3 w-3" />
                       )}
-                      {hasTx ? 'Transcript Ready' : 'Pending Transcript'}
+                      {hasTx ? 'Transcript ready' : 'Transcript pending'}
                     </span>
                     {hasNotes && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 font-semibold text-blue-700">
-                        <Sparkles className="h-3 w-3" />
-                        AI Notes Ready
+                        <FileText className="h-3 w-3" />
+                        AI notes ready
                       </span>
                     )}
                     {isDone && (

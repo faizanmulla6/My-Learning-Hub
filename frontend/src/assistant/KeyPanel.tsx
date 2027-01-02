@@ -18,20 +18,25 @@ export function KeyPanel({ provider, connection }: { provider: Provider; connect
     ...(key.trim() ? { api_key: key.trim() } : {}),
     ...(provider.fields.includes('base_url') ? { base_url: address.trim() } : {}),
   }
+  // What was sent is cleared or replaced once it is saved, so nothing may be typed over it meanwhile.
+  const saving = busy === 'connect'
   const addressChanged = address.trim() !== (provider.config.base_url ?? '')
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    await connection.connect(draft)
+  const save = async (anyway = false) => {
+    if (!(await connection.connect(draft, anyway))) return
     setKey('')
     setReplacing(false)
+  }
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    void save()
   }
 
   return (
     <div className="space-y-5">
       {(showKey || custom) && (
         <form className="space-y-4" onSubmit={submit}>
-          {custom && <AddressField value={address} onChange={setAddress} />}
+          {custom && <AddressField value={address} onChange={setAddress} readOnly={saving} />}
           <Field
             label={custom ? 'API key, if the server needs one' : `${provider.name} key`}
             hint={
@@ -42,12 +47,12 @@ export function KeyPanel({ provider, connection }: { provider: Provider; connect
             }
           >
             {(ids) => (
-              <SecretInput {...ids} value={key} onChange={(e) => setKey(e.target.value)} placeholder={provider.key_set ? 'A key is saved. Paste a new one to replace it' : 'Paste the key'} />
+              <SecretInput {...ids} readOnly={saving} value={key} onChange={(e) => setKey(e.target.value)} placeholder={provider.key_set ? 'A key is saved. Paste a new one to replace it' : 'Paste the key'} />
             )}
           </Field>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn btn-primary" disabled={!!busy || (custom ? !address.trim() : !key.trim())}>
-              {busy === 'connect' && <Spinner />}
+              {saving && <Spinner />}
               {provider.configured ? 'Save' : 'Connect'}
             </button>
             {replacing && (
@@ -56,7 +61,7 @@ export function KeyPanel({ provider, connection }: { provider: Provider; connect
               </button>
             )}
             {result?.state === 'unreachable' && (key.trim() || addressChanged) && (
-              <button type="button" className="btn" disabled={!!busy} onClick={() => connection.connect(draft, true)}>
+              <button type="button" className="btn" disabled={!!busy} onClick={() => save(true)}>
                 Save without checking
               </button>
             )}
@@ -132,11 +137,18 @@ export function KeyPanel({ provider, connection }: { provider: Provider; connect
   )
 }
 
-export function AddressField({ value, onChange, usual }: { value: string; onChange: (v: string) => void; usual?: string }) {
+interface AddressFieldProps {
+  value: string
+  onChange: (value: string) => void
+  usual?: string
+  readOnly?: boolean
+}
+
+export function AddressField({ value, onChange, usual, readOnly }: AddressFieldProps) {
   return (
     <Field label="Server address" hint={usual ? `Normally ${usual}` : 'For example https://models.example.com/v1'}>
       {(ids) => (
-        <input {...ids} className="field font-mono text-sm" inputMode="url" spellCheck={false} value={value} onChange={(e) => onChange(e.target.value)} />
+        <input {...ids} readOnly={readOnly} className="field font-mono text-sm" inputMode="url" spellCheck={false} value={value} onChange={(e) => onChange(e.target.value)} />
       )}
     </Field>
   )

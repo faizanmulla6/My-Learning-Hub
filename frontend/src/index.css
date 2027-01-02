@@ -512,7 +512,7 @@ body {
   margin-top: 0;
   margin-bottom: 1.25rem;
   padding: 0.85rem 1.1rem;
-  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 70%, #ecfdf5 100%);
+  background: #eff6ff;
   border: 1px solid #bfdbfe;
   border-bottom: 3px solid #2563eb;
   border-radius: 0.75rem;
@@ -897,7 +897,7 @@ body {
 }
 
 .sn-title-card {
-  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 65%, #ecfdf5 100%);
+  background: #eff6ff;
   border: 1px solid #bfdbfe;
   border-bottom: 3px solid #2563eb;
   border-radius: 0.75rem;

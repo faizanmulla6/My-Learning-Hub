@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BookOpen, HardDrive, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { Dialog } from '../ui/Dialog';
 import { PdfInkReader } from './PdfInkReader';
 import { OfflineBookReader } from './OfflineBookReader';
@@ -72,7 +72,7 @@ export function BooksView() {
   }, []);
 
   const handleDeleteOffline = async (bookId: string) => {
-    if (!window.confirm('Remove this offline Shamela4 book from your Books Library?')) return;
+    if (!window.confirm('Remove this offline Shamela4 book from your books library?')) return;
     await fetch(`/api/sources/shamela4/offline/${encodeURIComponent(bookId)}`, { method: 'DELETE' });
     if (activeOfflineId === bookId) setActiveOfflineId(null);
     await loadOfflineBooks();
@@ -202,7 +202,7 @@ export function BooksView() {
             <button
               onClick={() => void handleDeleteBook(selected.id)}
               className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
-              title="Delete Book"
+              title="Delete book"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -218,16 +218,13 @@ export function BooksView() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Classical Books Library</h1>
-          <p className="text-sm text-slate-500">
-            Organize Islamic texts &amp; sharhs with an interactive PDF Ink Reader (EN / AR editions).
-          </p>
+          <h1 className="text-2xl font-bold text-ink">Books library</h1>
         </div>
         <button
           onClick={() => setShowAdd(true)}
           className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          <Plus className="h-4 w-4" /> Add Book
+          <Plus className="h-4 w-4" /> Add book
         </button>
       </div>
 
@@ -305,7 +302,7 @@ export function BooksView() {
                 )}
               </div>
               <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-blue-600">
-                <BookOpen className="h-3.5 w-3.5" /> Open Reader &amp; Ink
+                <BookOpen className="h-3.5 w-3.5" /> Open reader
               </div>
             </button>
           ))}
@@ -315,15 +312,9 @@ export function BooksView() {
       {/* Offline Shamela4 Books Shelf (moved from Islamic Sources Hub) */}
       {offlineBooks.length > 0 && (
         <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/35 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-emerald-950">
-              <HardDrive className="h-4 w-4 text-emerald-600" />
-              Offline Shamela4 Books ({offlineBooks.length})
-            </div>
-            <span className="text-[11px] font-medium text-emerald-800/80">
-              Turath-style reader · customizable colors in Settings
-            </span>
-          </div>
+          <h2 className="text-sm font-bold text-ink" title="Reader colors can be changed in Settings">
+            Offline Shamela4 books ({offlineBooks.length})
+          </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {offlineBooks
               .filter((ob) => {
@@ -345,8 +336,9 @@ export function BooksView() {
                       <span dir="rtl" className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                         {ob.category_ar || 'كتاب'}
                       </span>
-                      <span dir="ltr" className="rounded bg-slate-100 px-1.5 py-0.5 font-mono-ts text-[10px] font-semibold text-slate-600">
-                        {ob.page_count} pages · {ob.size_kb >= 1024 ? `${(ob.size_kb / 1024).toFixed(2)} MB` : `${ob.size_kb} KB`}
+                      <span dir="ltr" className="inline-flex flex-wrap gap-x-3 rounded bg-slate-100 px-1.5 py-0.5 font-mono-ts text-[10px] font-semibold text-slate-600">
+                        <span>{ob.page_count} pages</span>
+                        <span>{ob.size_kb >= 1024 ? `${(ob.size_kb / 1024).toFixed(2)} MB` : `${ob.size_kb} KB`}</span>
                       </span>
                     </div>
                     <h3 dir="rtl" lang="ar" className="app-hadith-arabic text-right !text-lg font-bold text-slate-900 !leading-relaxed">
@@ -364,7 +356,7 @@ export function BooksView() {
                       onClick={() => setActiveOfflineId(ob.book_id)}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                     >
-                      <BookOpen className="h-3.5 w-3.5" /> Read Book
+                      <BookOpen className="h-3.5 w-3.5" /> Read book
                     </button>
                     <button
                       type="button"
@@ -388,8 +380,8 @@ export function BooksView() {
             className="space-y-3 p-6"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">Add Book to Library</h2>
-              <button type="button" aria-label="Close" onClick={() => setShowAdd(false)} className="text-slate-400 hover:text-slate-600">
+              <h2 className="text-base font-bold text-ink">Add book to library</h2>
+              <button aria-label="Close" type="button" onClick={() => setShowAdd(false)} className="text-ink-3 hover:text-ink-2">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -441,7 +433,7 @@ export function BooksView() {
                 type="submit"
                 className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
               >
-                Save Book
+                Save book
               </button>
             </div>
           </form>

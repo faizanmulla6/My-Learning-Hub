@@ -2,7 +2,7 @@ import { Check, Plus } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { api } from '../api'
 import { Spinner } from '../assistant/ConnectionResult'
-import { type ApiError, asApiError } from '../http'
+import { ApiError, asApiError } from '../http'
 import type { AppSettings, McpFeaturesConfig, McpServerConfig } from '../types'
 import { Dialog } from '../ui/Dialog'
 import { Field, SecretInput, Switch } from '../ui/fields'
@@ -79,11 +79,7 @@ export function SourcesSection({ settings }: { settings: AppSettings }) {
 
   const saveServer = async (next: McpServerConfig) => {
     const known = servers.some((s) => s.id === next.id)
-    changeSettings({
-      mcp_servers: known ? servers.map((s) => (s.id === next.id ? next : s)) : [...servers, next],
-      // The Qaf.ai key is also used outside this list.
-      ...(next.id === 'qaf-ai' && (next.api_key || next.clear_key) ? { mcp_api_key: next.api_key ?? '' } : {}),
-    })
+    changeSettings({ mcp_servers: known ? servers.map((s) => (s.id === next.id ? next : s)) : [...servers, next] })
     await flushSettings()
     setTests(({ [next.id]: _, ...rest }) => rest)
   }
@@ -92,7 +88,9 @@ export function SourcesSection({ settings }: { settings: AppSettings }) {
     let outcome: Test
     try {
       await flushSettings()
-      outcome = { state: 'ok', tools: (await api.listMcpTools({ server_id: server.id })).tools.length }
+      const { ok, tools, errors } = await api.listMcpTools({ server_id: server.id })
+      if (!ok) throw new ApiError(`${server.name} did not answer.`, { hint: 'Check its address and key, then test again.', detail: errors?.join('\n') })
+      outcome = { state: 'ok', tools: tools.length }
     } catch (caught) {
       outcome = { state: 'failed', error: asApiError(caught) }
     }

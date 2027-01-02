@@ -20,32 +20,33 @@ export function LocalPanel({ provider, connection }: { provider: Provider; conne
   const [address, setAddress] = useState(saved)
   const [key, setKey] = useState('')
   const { busy, result } = connection
+  // What was sent is cleared or replaced once it is saved, so nothing may be typed over it meanwhile.
+  const saving = busy === 'connect'
   const status = result ?? provider.status
   const help = START[provider.id]
   useEffect(() => setAddress(saved), [saved])
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
-    void connection.connect({ base_url: address.trim(), ...(key.trim() ? { api_key: key.trim() } : {}) })
-    setKey('')
+    if (await connection.connect({ base_url: address.trim(), ...(key.trim() ? { api_key: key.trim() } : {}) })) setKey('')
   }
 
   return (
     <div className="space-y-5">
       <form className="space-y-4" onSubmit={submit}>
-        <AddressField value={address} onChange={setAddress} usual={provider.default_base_url} />
+        <AddressField value={address} onChange={setAddress} usual={provider.default_base_url} readOnly={saving} />
         {provider.auth === 'optional_key' && (
           <details open={provider.key_set}>
             <summary className="w-fit text-sm underline decoration-line-strong underline-offset-4">The server asks for a key</summary>
             <div className="mt-3">
               <Field label="Server key" hint={provider.key_set ? `A key ending in ${provider.key_hint || '…'} is saved.` : 'Only if you set one up yourself.'}>
-                {(ids) => <SecretInput {...ids} value={key} onChange={(e) => setKey(e.target.value)} />}
+                {(ids) => <SecretInput {...ids} readOnly={saving} value={key} onChange={(e) => setKey(e.target.value)} />}
               </Field>
             </div>
           </details>
         )}
         <button type="submit" className="btn btn-primary" disabled={!!busy || !address.trim()}>
-          {busy === 'connect' && <Spinner />}
+          {saving && <Spinner />}
           {provider.configured ? 'Save and check' : 'Connect'}
         </button>
       </form>

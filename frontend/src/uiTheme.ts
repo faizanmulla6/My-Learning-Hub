@@ -12,26 +12,26 @@ export interface UiThemeOption {
 export const UI_THEME_OPTIONS: UiThemeOption[] = [
   {
     id: 'classic',
-    name: 'Classic Cobalt (Default)',
-    subtitle: 'Clean white & cobalt blue study studio.',
+    name: 'Cobalt',
+    subtitle: 'White and cobalt blue',
     swatches: ['#f7f8fa', '#ffffff', '#2563eb'],
   },
   {
     id: 'emerald',
-    name: 'Fahm Emerald Sanctuary',
-    subtitle: 'Deep emerald, antique gold & subtle Islamic lattice.',
+    name: 'Emerald Sanctuary',
+    subtitle: 'Dark emerald and gold',
     swatches: ['#06140f', '#0a2219', '#e8c36a'],
   },
   {
     id: 'dark',
-    name: 'Fahm Deep Forest',
-    subtitle: 'Calm forest slate with muted gold accents.',
+    name: 'Deep Forest',
+    subtitle: 'Dark green and muted gold',
     swatches: ['#102b25', '#17372f', '#d1b976'],
   },
   {
     id: 'light',
-    name: 'Fahm Warm Parchment',
-    subtitle: 'Warm ivory paper, deep green & antique gold.',
+    name: 'Warm Parchment',
+    subtitle: 'Ivory, deep green and gold',
     swatches: ['#f7f6f0', '#0c4d41', '#9e7634'],
   },
 ];

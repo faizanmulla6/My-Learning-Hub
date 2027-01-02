@@ -840,6 +840,10 @@ def fatwa_web_search():
             + [s["domain"] for s in enabled_sites if not s.get("custom")]
         )
 
+    # An empty list would search the whole web, which nobody asked for here.
+    if not chosen and mode != "broad":
+        return jsonify({"error": "None of these sites are turned on. Turn one on, or search the whole web."}), 400
+
     scoped_query = f"({' OR '.join(f'site:{d}' for d in chosen[:12])}) {query}" if chosen else query
     google_url = f"https://www.google.com/search?q={urllib.parse.quote(scoped_query)}"
     ddg_url = f"https://duckduckgo.com/?q={urllib.parse.quote(scoped_query)}"
@@ -888,9 +892,7 @@ def fatwa_web_search():
                     "google_url": google_url,
                     "ddg_url": ddg_url,
                     "note": (
-                        f"Tavily ({tv.get('depth', depth)}) · {len(items)} results across {unique_sites} site"
-                        + ("s" if unique_sites != 1 else "")
-                        + (f" (searched {len(chosen)} curated)" if chosen else " (broad web)")
+                        _count_note(len(items), "result", unique_sites, "site")
                     ),
                 }
             )
@@ -903,7 +905,7 @@ def fatwa_web_search():
                     "ddg_url": ddg_url,
                 }
             ), status if status >= 400 else 502
-        fallback_note = f"{tv.get('error') or 'Tavily unavailable'} — fell back to DuckDuckGo (Zero-Key)."
+        fallback_note = f"{(tv.get('error') or 'Tavily did not answer').rstrip('.')}. These results are from DuckDuckGo."
 
     # 2. Legacy Google CSE (only when explicitly selected before Jan 1, 2027 shutdown)
     if engine_pref == "google_cse":
@@ -978,9 +980,8 @@ def fatwa_web_search():
             "ddg_url": ddg_url,
             "note": fallback_note
             or (
-                f"DuckDuckGo (Zero-Key) · {len(items)} results across {unique_sites} site"
-                + ("s" if unique_sites != 1 else "")
-                + ("" if tavily_key else " — add a free Tavily API key (1,000/mo) via API Keys for broader multi-site coverage.")
+                _count_note(len(items), "result", unique_sites, "site")
+                + ("" if tavily_key else " A free Tavily key finds more.")
             ),
         }
     )
@@ -995,6 +996,11 @@ def _parse_iso_duration(iso: str) -> str:
     if h > 0:
         return f"{h}:{mins:02d}:{secs:02d}"
     return f"{mins}:{secs:02d}"
+
+
+def _count_note(items: int, item: str, places: int, place: str) -> str:
+    """For example: 12 results from 1 site."""
+    return f"{items} {item}{'' if items == 1 else 's'} from {places} {place}{'' if places == 1 else 's'}."
 
 
 def _format_views(raw: str) -> str:
@@ -1171,7 +1177,7 @@ def fatwa_youtube_search():
                     pass
 
             if quota_hit and not videos:
-                fallback_note = "YouTube API daily quota reached — showing direct scholar channel search links instead."
+                fallback_note = "YouTube's daily limit is reached. Open a channel's search below instead."
             else:
                 if order == "date":
                     videos.sort(key=lambda v: v.get("published_at") or "", reverse=True)
@@ -1179,9 +1185,8 @@ def fatwa_youtube_search():
                     videos.sort(key=lambda v: -(v.get("view_count") or 0))
                 unique_ch = len({v["channel_id"] for v in videos})
                 note = (
-                    f"YouTube API ({order}) · {len(videos)} videos across {unique_ch} channel"
-                    + ("s" if unique_ch != 1 else "")
-                    + (f" (queried {len(targets)} of {len(selected)} channels)" if len(selected) > len(targets) else "")
+                    _count_note(len(videos), "video", unique_ch, "channel")
+                    + (f" Searched {len(targets)} of {len(selected)} channels." if len(selected) > len(targets) else "")
                 )
                 return jsonify(
                     {
@@ -1196,7 +1201,7 @@ def fatwa_youtube_search():
                     }
                 )
         except Exception as exc:
-            fallback_note = f"YouTube API unavailable ({type(exc).__name__}) — showing direct scholar channel links."
+            fallback_note = f"YouTube did not answer ({type(exc).__name__}). Open a channel's search below instead."
 
     return jsonify(
         {
@@ -1209,8 +1214,7 @@ def fatwa_youtube_search():
             "youtube_search_url": yt_search_url,
             "note": fallback_note
             or (
-                f"Zero-Key Mode: {len(channel_links)} direct scholar channel search links. "
-                "Add YOUTUBE_API_KEY via API Keys for inline thumbnails, durations, views & Studio import."
+                "Add a YouTube key to see videos here. Until then, each link opens that channel's search."
             ),
         }
     )

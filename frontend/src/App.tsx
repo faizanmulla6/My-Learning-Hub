@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { api, setAuthToken } from './api';
-import { refreshProviders, useProviders } from './assistant/provider-store';
+import { refreshProviders } from './assistant/provider-store';
 import { AuthModal } from './components/AuthModal';
 import { DashboardView } from './components/DashboardView';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -34,7 +34,6 @@ export function App() {
   const route = useRoute();
   const { view, detail } = route;
   const { settings } = useSettings();
-  const { active } = useProviders();
   const { subjects, reload: reloadSubjects } = useSubjects();
   const [lectures, setLectures] = useState<Lecture[]>([]);
   const [progress, setProgress] = useState<ProgressDashboard | null>(null);
@@ -83,10 +82,6 @@ export function App() {
     await start();
   };
 
-  const activeProviderLabel = active
-    ? `${active.name}${active.config.model ? ` (${active.config.model})` : ''}`
-    : 'Not configured';
-
   const page = () => {
     switch (view) {
       case 'dashboard':
@@ -94,7 +89,6 @@ export function App() {
           <DashboardView
             lectures={lectures}
             progress={progress}
-            activeProviderLabel={activeProviderLabel}
             onNavigate={go}
             onOpenLecture={openLecture}
           />
