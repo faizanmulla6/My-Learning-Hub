@@ -151,17 +151,34 @@ function FacetList({ title, all, total, items, value, onChange }: FacetListProps
   );
 }
 
-interface ResultBarProps<T extends string> {
+interface SortSelectProps<T extends string> {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}
+
+function SortSelect<T extends string>({ value, options, onChange }: SortSelectProps<T>) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      Sort by
+      <select className="field w-auto" value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+interface ResultBarProps {
   note: string;
-  sort: T;
-  sorts: { value: T; label: string }[];
-  onSort: (sort: T) => void;
+  sort?: ReactNode;
   groupLabel: string;
   grouped: boolean;
   onGrouped: (grouped: boolean) => void;
 }
 
-function ResultBar<T extends string>({ note, sort, sorts, onSort, groupLabel, grouped, onGrouped }: ResultBarProps<T>) {
+function ResultBar({ note, sort, groupLabel, grouped, onGrouped }: ResultBarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
       <p className="text-ink-2" role="status">{note}</p>
@@ -170,14 +187,7 @@ function ResultBar<T extends string>({ note, sort, sorts, onSort, groupLabel, gr
           <input type="checkbox" checked={grouped} onChange={(e) => onGrouped(e.target.checked)} />
           {groupLabel}
         </label>
-        <label className="flex items-center gap-2">
-          Sort by
-          <select className="field w-auto" value={sort} onChange={(e) => onSort(e.target.value as T)}>
-            {sorts.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        </label>
+        {sort}
       </div>
     </div>
   );
@@ -392,14 +402,21 @@ export function FatwaSearchTab({ notify }: Props) {
   }, []);
 
   const enabledSites = useMemo(() => sites.filter((s) => s.enabled !== false), [sites]);
+  const hasOwnSites = enabledSites.some((s) => s.custom);
+  // "My sites" is not offered once the last one is deleted or turned off.
+  const scope = lang === 'custom' && !hasOwnSites ? 'all' : lang;
+  const chosenSites = useMemo(
+    () => selectedSites.filter((domain) => enabledSites.some((s) => s.domain === domain)),
+    [selectedSites, enabledSites]
+  );
   const enabledChannels = useMemo(() => channels.filter((c) => c.enabled !== false), [channels]);
 
   const pickerSites = useMemo(
     () =>
       enabledSites
-        .filter((s) => lang === 'all' || (lang === 'custom' ? s.custom : s.lang === lang))
+        .filter((s) => scope === 'all' || (scope === 'custom' ? s.custom : s.lang === scope))
         .map((s) => ({ id: s.domain, label: s.label })),
-    [enabledSites, lang]
+    [enabledSites, scope]
   );
 
   const managedSites = useMemo(() => {
@@ -514,14 +531,15 @@ export function FatwaSearchTab({ notify }: Props) {
     try {
       const sp = new URLSearchParams({
         q,
-        lang,
+        lang: scope,
         mode: searchScope,
-        engine: searchEngine,
+        // The choice is hidden without a Tavily key, so it must not be sent either.
+        engine: apis.tavily_api ? searchEngine : 'auto',
         depth: searchDepth,
         answer: wantAnswer ? '1' : '0',
       });
-      if (searchScope === 'scholars' && selectedSites.length > 0) {
-        sp.set('sites', selectedSites.join(','));
+      if (searchScope === 'scholars' && chosenSites.length > 0) {
+        sp.set('sites', chosenSites.join(','));
       }
       const r = await fetch(`/api/sources/fatwa/search?${sp.toString()}`);
       const d = await r.json();
@@ -964,8 +982,8 @@ export function FatwaSearchTab({ notify }: Props) {
             <Choices
               label="Sites to search"
               hideLabel
-              value={searchScope === 'broad' ? 'broad' : lang}
-              options={SCOPES.filter((s) => s.value !== 'custom' || enabledSites.some((site) => site.custom))}
+              value={searchScope === 'broad' ? 'broad' : scope}
+              options={SCOPES.filter((s) => s.value !== 'custom' || hasOwnSites)}
               onChange={(next) => {
                 setSearchScope(next === 'broad' ? 'broad' : 'scholars');
                 if (next !== 'broad') setLang(next);
@@ -974,7 +992,7 @@ export function FatwaSearchTab({ notify }: Props) {
             />
             {searchScope === 'scholars' && (
               <button type="button" className="link text-sm" onClick={() => setShowPicker(true)}>
-                {selectedSites.length > 0 ? `${selectedSites.length} ${selectedSites.length === 1 ? 'site' : 'sites'} chosen` : 'Choose sites'}
+                {chosenSites.length > 0 ? `${chosenSites.length} ${chosenSites.length === 1 ? 'site' : 'sites'} chosen` : 'Choose sites'}
               </button>
             )}
           </div>
@@ -998,6 +1016,22 @@ export function FatwaSearchTab({ notify }: Props) {
             <button type="button" className="link text-sm" onClick={() => setShowChannelPicker(true)}>
               {selectedChannels.length > 4 ? `and ${selectedChannels.length - 4} more` : selectedChannels.length > 0 ? 'Change channels' : 'Choose channels'}
             </button>
+            {apis.youtube_api && (
+              <div className="ms-auto">
+                <SortSelect
+                  value={ytOrder}
+                  options={[
+                    { value: 'relevance', label: 'Best match' },
+                    { value: 'date', label: 'Newest' },
+                    { value: 'viewCount', label: 'Most viewed' },
+                  ]}
+                  onChange={(next) => {
+                    setYtOrder(next);
+                    if (hasSearched && query.trim()) void runYoutubeSearch(next);
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -1064,13 +1098,17 @@ export function FatwaSearchTab({ notify }: Props) {
             <div className="min-w-0 flex-1 space-y-4">
               <ResultBar
                 note={note}
-                sort={sortBy}
-                sorts={[
-                  { value: 'diverse', label: 'Mixed sites' },
-                  { value: 'score', label: 'Best match' },
-                  { value: 'site', label: 'Site name' },
-                ]}
-                onSort={setSortBy}
+                sort={
+                  <SortSelect
+                    value={sortBy}
+                    options={[
+                      { value: 'diverse', label: 'Mixed sites' },
+                      { value: 'score', label: 'Best match' },
+                      { value: 'site', label: 'Site name' },
+                    ]}
+                    onChange={setSortBy}
+                  />
+                }
                 groupLabel="Group by site"
                 grouped={viewLayout === 'grouped'}
                 onGrouped={(on) => setViewLayout(on ? 'grouped' : 'list')}
@@ -1140,16 +1178,6 @@ export function FatwaSearchTab({ notify }: Props) {
             <div className="min-w-0 flex-1 space-y-4">
               <ResultBar
                 note={note}
-                sort={ytOrder}
-                sorts={[
-                  { value: 'relevance', label: 'Best match' },
-                  { value: 'date', label: 'Newest' },
-                  { value: 'viewCount', label: 'Most viewed' },
-                ]}
-                onSort={(next) => {
-                  setYtOrder(next);
-                  if (apis.youtube_api && query.trim()) void runYoutubeSearch(next);
-                }}
                 groupLabel="Group by channel"
                 grouped={ytViewLayout === 'grouped'}
                 onGrouped={(on) => setYtViewLayout(on ? 'grouped' : 'grid')}
@@ -1203,7 +1231,7 @@ export function FatwaSearchTab({ notify }: Props) {
           title="Choose sites"
           filterLabel="Filter sites"
           items={pickerSites}
-          chosen={selectedSites}
+          chosen={chosenSites}
           onChange={setSelectedSites}
           onEdit={() => {
             setShowPicker(false);

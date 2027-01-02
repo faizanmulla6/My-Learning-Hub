@@ -1939,7 +1939,7 @@ def generate_notes_route(lecture_id: int):
                     tx_text = "\n".join(s["text"] for s in segments)
                     qaf_key = ""
                     for srv in settings.get("mcp_servers", []):
-                        if "api.qaf.ai" in (srv.get("url") or "") and srv.get("api_key"):
+                        if _is_qaf_address(srv.get("url")) and srv.get("api_key"):
                             qaf_key = srv["api_key"]
                             break
                     rep = cross_check_notes(
@@ -3351,18 +3351,30 @@ def _merge_mcp_servers(conn, incoming) -> list:
     return out
 
 
+def _is_qaf_address(url) -> bool:
+    """Whether a library is Qaf.ai itself. A look-alike address must not share its key."""
+    try:
+        return urllib.parse.urlsplit(str(url or "").strip()).hostname == "api.qaf.ai"
+    except ValueError:
+        return False
+
+
 def _save_mcp_servers(conn, incoming) -> None:
-    """Save the libraries. The Qaf.ai key is also kept on its own, so both copies change together."""
+    """Save the libraries. The Qaf.ai key is also kept on its own, so both copies change together.
+
+    That copy is only ever sent to Qaf.ai, so it goes when the library points anywhere else.
+    """
     def find(servers):
         return next((s for s in servers if isinstance(s, dict) and s.get("id") == "qaf-ai"), None)
 
-    had_key = (find(get_settings_dict(conn)["mcp_servers"]) or {}).get("api_key")
+    old = find(get_settings_dict(conn)["mcp_servers"]) or {}
     servers = _merge_mcp_servers(conn, incoming)
     provider_store.write_setting(conn, "mcp_servers", servers)
     asked, saved = find(incoming), find(servers)
-    if saved and saved["api_key"]:
+    at_qaf = bool(saved) and _is_qaf_address(saved.get("url"))
+    if at_qaf and saved["api_key"]:
         own_key = saved["api_key"]
-    elif had_key or not saved or asked.get("clear_key"):
+    elif not at_qaf or old.get("api_key") or old.get("url") != saved.get("url") or asked.get("clear_key"):
         own_key = ""
     else:
         return
@@ -3772,7 +3784,7 @@ def _mcp_init_session(req, url: str, headers: Dict[str, str]) -> str:
 def _mcp_rpc(url: str, api_key: str, method: str, params: Dict[str, Any] = None):
     import requests as req
 
-    if "api.qaf.ai" in url and (api_key.startswith("qaf_sk_") or "/v1" in url):
+    if _is_qaf_address(url) and (api_key.startswith("qaf_sk_") or "/v1" in url):
         return _qaf_v1_rpc(api_key, method, params)
 
     headers = {
@@ -3913,7 +3925,7 @@ def verify_lecture_references(lecture_id: int):
         settings = get_settings_dict(conn)
         qaf_key = ""
         for srv in settings.get("mcp_servers", []):
-            if "api.qaf.ai" in (srv.get("url") or "") and srv.get("api_key"):
+            if _is_qaf_address(srv.get("url")) and srv.get("api_key"):
                 qaf_key = srv["api_key"]
                 break
         if not qaf_key:

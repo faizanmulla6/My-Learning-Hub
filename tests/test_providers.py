@@ -572,6 +572,37 @@ class SettingsApiTest(Library):
             reply = self.call("GET", "/api/settings").json
             self.assertFalse(any(s["key_set"] for s in reply["mcp_servers"] if s["id"] == "qaf-ai"))
 
+    def test_the_qaf_key_is_only_shared_with_qaf(self):
+        qaf = {"id": "qaf-ai", "name": "Qaf", "url": "https://api.qaf.ai/v1", "enabled": True}
+
+        def own_key(value=None):
+            conn = get_connection()
+            try:
+                if value is not None:
+                    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('mcp_api_key', ?)", (value,))
+                    conn.commit()
+                row = conn.execute("SELECT value FROM settings WHERE key = 'mcp_api_key'").fetchone()
+                return row["value"] if row else ""
+            finally:
+                conn.close()
+
+        for url in ("https://other.example/mcp", "https://api.qaf.ai.evil.example/v1", "https://evil.example/api.qaf.ai/v1"):
+            self.call("PUT", "/api/settings", {"mcp_servers": [{**qaf, "url": url, "api_key": "other-secret-123"}]})
+            self.assertEqual(own_key(), "", url)
+
+        # A key kept only on its own survives unrelated edits, and goes when the address changes.
+        self.call("PUT", "/api/settings", {"mcp_servers": [qaf]})
+        own_key("qaf-secret-123456")
+        self.call("PUT", "/api/settings", {"mcp_servers": [{**qaf, "enabled": False}]})
+        self.assertEqual(own_key(), "qaf-secret-123456")
+        self.call("PUT", "/api/settings", {"mcp_servers": [{**qaf, "url": "https://other.example/mcp"}]})
+        self.assertEqual(own_key(), "")
+
+    def test_an_empty_site_list_never_searches_the_whole_web(self):
+        reply = self.web.get("/api/sources/fatwa/search?q=witr&lang=custom&engine=duckduckgo", headers=HOST)
+        self.assertEqual(reply.status_code, 400)
+        self.assertIn("turned on", reply.json["error"])
+
     def test_other_websites_are_blocked(self):
         reply = self.web.get("/api/providers", headers={**HOST, "Origin": "https://evil.example"})
         self.assertEqual(reply.status_code, 403)

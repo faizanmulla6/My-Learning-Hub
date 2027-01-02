@@ -840,6 +840,10 @@ def fatwa_web_search():
             + [s["domain"] for s in enabled_sites if not s.get("custom")]
         )
 
+    # An empty list would search the whole web, which nobody asked for here.
+    if not chosen and mode != "broad":
+        return jsonify({"error": "None of these sites are turned on. Turn one on, or search the whole web."}), 400
+
     scoped_query = f"({' OR '.join(f'site:{d}' for d in chosen[:12])}) {query}" if chosen else query
     google_url = f"https://www.google.com/search?q={urllib.parse.quote(scoped_query)}"
     ddg_url = f"https://duckduckgo.com/?q={urllib.parse.quote(scoped_query)}"
